@@ -43,7 +43,7 @@ export const actions: Actions = {
 			if (!payloadRaw) return fail(400, { error: 'Missing invoice verification payload.' });
 			const payload = JSON.parse(payloadRaw);
 			const updated = await procurementStore.verifyAndPostInvoice(actor, payload);
-			return { ok: true, action: 'verifyInvoice', invoiceId: updated.id };
+			return { ok: true, action: 'verifyInvoice', invoiceId: updated?.id };
 		} catch (err) {
 			return fail(400, {
 				error: err instanceof Error ? err.message : 'Failed to verify invoice.'
@@ -61,7 +61,7 @@ export const actions: Actions = {
 			if (!payloadRaw) return fail(400, { error: 'Missing purchase order payload.' });
 			const payload = JSON.parse(payloadRaw);
 			const po = await procurementStore.createPurchaseOrder(actor, payload);
-			return { ok: true, action: 'createOrder', poId: po.id, poNumber: po.poNumber };
+			return { ok: true, action: 'createOrder', poId: po?.id, poNumber: po?.poNumber };
 		} catch (err) {
 			return fail(400, {
 				error: err instanceof Error ? err.message : 'Failed to create purchase order.'
@@ -77,12 +77,7 @@ export const actions: Actions = {
 			const fd = await request.formData();
 			const poId = String(fd.get('poId') || '').trim();
 			const status = String(fd.get('status') || '').trim() as
-				| 'draft'
-				| 'approved'
-				| 'sent'
-				| 'partially_received'
-				| 'received'
-				| 'cancelled';
+				'draft' | 'approved' | 'sent' | 'partially_received' | 'received' | 'cancelled';
 			await procurementStore.updatePurchaseOrderStatus(actor, poId, status);
 			return { ok: true, action: 'updateOrderStatus' };
 		} catch (err) {

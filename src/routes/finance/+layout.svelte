@@ -49,7 +49,7 @@
 				{@const isActive =
 					page.url.pathname === tab.href || page.url.pathname.startsWith(`${tab.href}/`)}
 				{#if i > 0}
-					<span aria-hidden="true" class="shrink-0 text-[10px] text-white/20 select-none">|</span>
+					<span aria-hidden="true" class="shrink-0 text-[10px] text-mint-soft select-none">|</span>
 				{/if}
 				<a
 					href={tab.href}

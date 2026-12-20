@@ -5,11 +5,11 @@ import type { StatementDirection, StatementParseOutput, StatementTransactionRow 
 function extractOfxTag(block: string, tag: string): string | null {
 	const xmlRe = new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, 'i');
 	const xmlMatch = block.match(xmlRe);
-	if (xmlMatch) return xmlMatch[1].trim();
+	if (xmlMatch?.[1]) return xmlMatch[1].trim();
 
 	const sgmlRe = new RegExp(`<${tag}>([^<\\r\\n]+)`, 'i');
 	const sgmlMatch = block.match(sgmlRe);
-	return sgmlMatch ? sgmlMatch[1].trim() : null;
+	return sgmlMatch?.[1] ? sgmlMatch[1].trim() : null;
 }
 
 export function isOfxOrQfxContent(content: string): boolean {
@@ -43,7 +43,7 @@ export function parseOfxStatement(content: string, bankHint?: string): Statement
 	const ledgerBalBlockMatch = content.match(
 		/<LEDGERBAL>([\s\S]*?)(?:<\/LEDGERBAL>|<AVAILBAL>|<\/STMTRS>|$)/i
 	);
-	const closingBalancePence = ledgerBalBlockMatch
+	const closingBalancePence = ledgerBalBlockMatch?.[1]
 		? parseMoneyToPence(extractOfxTag(ledgerBalBlockMatch[1], 'BALAMT'))
 		: null;
 
@@ -51,14 +51,16 @@ export function parseOfxStatement(content: string, bankHint?: string): Statement
 	const xmlTrnRe = /<STMTTRN>([\s\S]*?)<\/STMTTRN>/gi;
 	let match: RegExpExecArray | null;
 	while ((match = xmlTrnRe.exec(content)) !== null) {
-		trnBlocks.push(match[1]);
+		if (match[1]) trnBlocks.push(match[1]);
 	}
 
 	if (trnBlocks.length === 0) {
 		const parts = content.split(/<STMTTRN>/i);
 		for (let i = 1; i < parts.length; i++) {
-			const endIdx = parts[i].search(/<\/BANKTRANLIST>|<LEDGERBAL>/i);
-			trnBlocks.push(endIdx >= 0 ? parts[i].slice(0, endIdx) : parts[i]);
+			const part = parts[i];
+			if (!part) continue;
+			const endIdx = part.search(/<\/BANKTRANLIST>|<LEDGERBAL>/i);
+			trnBlocks.push(endIdx >= 0 ? part.slice(0, endIdx) : part);
 		}
 	}
 
@@ -109,8 +111,8 @@ export function parseOfxStatement(content: string, bankHint?: string): Statement
 		.map((r) => r.date)
 		.filter((d): d is string => d !== null)
 		.sort();
-	if (!periodStart && validDates.length > 0) periodStart = validDates[0];
-	if (!periodEnd && validDates.length > 0) periodEnd = validDates[validDates.length - 1];
+	if (!periodStart && validDates.length > 0) periodStart = validDates[0] ?? null;
+	if (!periodEnd && validDates.length > 0) periodEnd = validDates.at(-1) ?? null;
 
 	return {
 		bankName,
@@ -149,7 +151,7 @@ export function parseQifStatement(content: string, bankHint?: string): Statement
 		let ref: string | null = null;
 
 		for (const line of lines) {
-			const code = line[0].toUpperCase();
+			const code = (line[0] ?? '').toUpperCase();
 			const val = line.slice(1).trim();
 			if (code === 'D') rawDate = val;
 			else if (code === 'T' || code === 'U') rawAmount = rawAmount ?? val;

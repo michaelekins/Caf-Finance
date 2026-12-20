@@ -7,7 +7,8 @@ export interface RankedFocusItem {
 	signal: AndonSignal;
 	pillar: FocusPillar;
 	priorityScore: number;
-	priorityRankLabel: 'Urgent · Safety' | 'High · Money & Cash' | 'Medium · Daily Ops' | 'Low · Improvements';
+	priorityRankLabel:
+		'Urgent · Safety' | 'High · Money & Cash' | 'Medium · Daily Ops' | 'Low · Improvements';
 }
 
 const DOMAIN_BASE_SCORE: Record<AndonDomain, number> = {
@@ -81,7 +82,9 @@ export function buildRoleFocusQueue(
 				priorityRankLabel: rankLabelForScore(priorityScore)
 			};
 		})
-		.sort((a, b) => b.priorityScore - a.priorityScore || a.signal.title.localeCompare(b.signal.title));
+		.sort(
+			(a, b) => b.priorityScore - a.priorityScore || a.signal.title.localeCompare(b.signal.title)
+		);
 }
 
 /**

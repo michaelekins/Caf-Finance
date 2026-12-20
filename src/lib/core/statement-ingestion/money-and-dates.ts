@@ -96,12 +96,12 @@ export function parseMoneyToPence(raw: string | null | undefined): number | null
 	s = s.replace(/^(?:GBP|USD|EUR)\s*/i, '').replace(/[£$€,\s]/g, '');
 	if (!/^\d+(?:\.\d+)?$/.test(s)) return null;
 
-	const [wholeStr, fracRaw = ''] = s.split('.');
+	const [wholeStr = '0', fracRaw = ''] = s.split('.');
 	const whole = Number.parseInt(wholeStr, 10);
 	if (!Number.isSafeInteger(whole)) return null;
 
 	const paddedFrac = (fracRaw + '00').slice(0, 2);
-	const thirdDigit = fracRaw.length >= 3 ? Number.parseInt(fracRaw[2], 10) : 0;
+	const thirdDigit = fracRaw.length >= 3 ? Number.parseInt(fracRaw[2] ?? '0', 10) : 0;
 	let pence = whole * 100 + Number.parseInt(paddedFrac, 10);
 	if (thirdDigit >= 5) {
 		pence += 1;
@@ -153,9 +153,9 @@ export function parseUkStatementDate(raw: string | null | undefined): string | n
 	const isoMatch = trimmed.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T\s].*)?$/);
 	if (isoMatch) {
 		return formatIsoDate(
-			Number.parseInt(isoMatch[1], 10),
-			Number.parseInt(isoMatch[2], 10),
-			Number.parseInt(isoMatch[3], 10)
+			Number.parseInt(isoMatch[1] ?? '', 10),
+			Number.parseInt(isoMatch[2] ?? '', 10),
+			Number.parseInt(isoMatch[3] ?? '', 10)
 		);
 	}
 
@@ -163,30 +163,32 @@ export function parseUkStatementDate(raw: string | null | undefined): string | n
 	const ofxMatch = trimmed.match(/^(\d{4})(\d{2})(\d{2})(?:\d{4,6})?(?:\.\d+)?(?:\[[^\]]*\])?$/);
 	if (ofxMatch) {
 		return formatIsoDate(
-			Number.parseInt(ofxMatch[1], 10),
-			Number.parseInt(ofxMatch[2], 10),
-			Number.parseInt(ofxMatch[3], 10)
+			Number.parseInt(ofxMatch[1] ?? '', 10),
+			Number.parseInt(ofxMatch[2] ?? '', 10),
+			Number.parseInt(ofxMatch[3] ?? '', 10)
 		);
 	}
 
 	// 3. UK numeric DMY: dd/MM/yyyy, d/M/yyyy, dd-MM-yyyy, dd.MM.yyyy, dd/MM'yy (QIF)
 	const dmyMatch = trimmed.match(/^(\d{1,2})[/\-.'\s](\d{1,2})[/\-.'\s](\d{2}|\d{4})(?:[T\s].*)?$/);
 	if (dmyMatch) {
-		const day = Number.parseInt(dmyMatch[1], 10);
-		const month = Number.parseInt(dmyMatch[2], 10);
-		const rawYear = Number.parseInt(dmyMatch[3], 10);
-		const year = dmyMatch[3].length === 2 ? normaliseTwoDigitYear(rawYear) : rawYear;
+		const day = Number.parseInt(dmyMatch[1] ?? '', 10);
+		const month = Number.parseInt(dmyMatch[2] ?? '', 10);
+		const yrStr = dmyMatch[3] ?? '';
+		const rawYear = Number.parseInt(yrStr, 10);
+		const year = yrStr.length === 2 ? normaliseTwoDigitYear(rawYear) : rawYear;
 		return formatIsoDate(year, month, day);
 	}
 
 	// 4. Textual UK date: "06 Jul 2026", "6 July 2026", "06-Jul-26", "06/Jul/2026"
 	const textMatch = trimmed.match(/^(\d{1,2})[\s\-/]+([A-Za-z]{3,9})[\s\-,/]+(\d{2}|\d{4})$/);
 	if (textMatch) {
-		const day = Number.parseInt(textMatch[1], 10);
-		const month = MONTH_LOOKUP[textMatch[2].toLowerCase()];
+		const day = Number.parseInt(textMatch[1] ?? '', 10);
+		const month = MONTH_LOOKUP[(textMatch[2] ?? '').toLowerCase()];
 		if (!month) return null;
-		const rawYear = Number.parseInt(textMatch[3], 10);
-		const year = textMatch[3].length === 2 ? normaliseTwoDigitYear(rawYear) : rawYear;
+		const yrStr = textMatch[3] ?? '';
+		const rawYear = Number.parseInt(yrStr, 10);
+		const year = yrStr.length === 2 ? normaliseTwoDigitYear(rawYear) : rawYear;
 		return formatIsoDate(year, month, day);
 	}
 
@@ -207,8 +209,8 @@ export function resolveDayMonthWithPeriod(
 	const m = dayMonthRaw.trim().match(/^(\d{1,2})\s+([A-Za-z]{3,9})$/);
 	if (!m) return parseUkStatementDate(dayMonthRaw);
 
-	const day = Number.parseInt(m[1], 10);
-	const month = MONTH_LOOKUP[m[2].toLowerCase()];
+	const day = Number.parseInt(m[1] ?? '', 10);
+	const month = MONTH_LOOKUP[(m[2] ?? '').toLowerCase()];
 	if (!month) return null;
 
 	if (periodStart && periodEnd) {
@@ -248,8 +250,8 @@ export function resolveDayMonthWithPeriod(
 export function formatMonthYearLabel(isoMonthOrDate: string): string {
 	const m = isoMonthOrDate.match(/^(\d{4})-(\d{2})/);
 	if (!m) return isoMonthOrDate;
-	const year = Number.parseInt(m[1], 10);
-	const monthIdx = Number.parseInt(m[2], 10) - 1;
+	const year = Number.parseInt(m[1] ?? '', 10);
+	const monthIdx = Number.parseInt(m[2] ?? '', 10) - 1;
 	if (monthIdx < 0 || monthIdx > 11) return isoMonthOrDate;
 	return `${SHORT_MONTH_NAMES[monthIdx]} ${year}`;
 }
@@ -257,9 +259,9 @@ export function formatMonthYearLabel(isoMonthOrDate: string): string {
 export function formatShortUkDate(isoDate: string): string {
 	const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
 	if (!m) return isoDate;
-	const year = Number.parseInt(m[1], 10);
-	const monthIdx = Number.parseInt(m[2], 10) - 1;
-	const day = m[3];
+	const year = Number.parseInt(m[1] ?? '', 10);
+	const monthIdx = Number.parseInt(m[2] ?? '', 10) - 1;
+	const day = m[3] ?? '';
 	if (monthIdx < 0 || monthIdx > 11) return isoDate;
 	return `${day} ${SHORT_MONTH_NAMES[monthIdx]} ${year}`;
 }
@@ -277,9 +279,9 @@ export function deriveUkTaxYearFromIsoDate(isoDate: string | null | undefined): 
 	if (!isoDate) return null;
 	const m = isoDate.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
 	if (!m) return null;
-	const year = Number.parseInt(m[1], 10);
-	const month = Number.parseInt(m[2], 10);
-	const day = Number.parseInt(m[3], 10);
+	const year = Number.parseInt(m[1] ?? '', 10);
+	const month = Number.parseInt(m[2] ?? '', 10);
+	const day = Number.parseInt(m[3] ?? '', 10);
 	if (!isValidCalendarDate(year, month, day)) return null;
 
 	const startYear = month < 4 || (month === 4 && day < 6) ? year - 1 : year;
@@ -315,7 +317,7 @@ export function deriveStatementTaxYearSummary(
 	}
 
 	const taxYears = Array.from(counts.keys()).sort();
-	let primaryTaxYear = taxYears[taxYears.length - 1];
+	let primaryTaxYear = taxYears.at(-1) ?? fallbackTaxYear;
 	let bestCount = -1;
 	for (const ty of taxYears) {
 		const c = counts.get(ty) ?? 0;

@@ -38,8 +38,6 @@
 	let searchQuery = $state('');
 	let statusFilter = $state<'all' | 'passed' | 'remaining'>('all');
 
-	const branchName = $derived(data.branch?.name ?? data.branchId);
-
 	const totalSections = $derived(data.sections.length);
 	const passedSections = $derived(data.sections.filter((s) => s.passed).length);
 	const passProgressPct = $derived(
@@ -160,7 +158,6 @@
 		return tone;
 	}
 </script>
-
 
 <div class="space-y-6">
 	<!-- Deep Espresso-Pine Header & Overall Quiz Progress Banner -->
@@ -552,7 +549,9 @@
 						</div>
 
 						<div class="rounded-xl border border-status-danger/45 bg-status-danger-soft/60 p-3.5">
-							<p class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-ink-primary uppercase">
+							<p
+								class="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-ink-primary uppercase"
+							>
 								<span class="size-2 rounded-full bg-status-danger"></span>
 								Gas Emergency &amp; 999
 							</p>

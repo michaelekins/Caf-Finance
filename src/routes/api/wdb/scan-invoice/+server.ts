@@ -10,7 +10,10 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		const fd = await request.formData();
 		const file = fd.get('file');
 		if (!(file instanceof File) || file.size === 0) {
-			return json({ error: 'Upload or photograph a delivery note or invoice first.' }, { status: 400 });
+			return json(
+				{ error: 'Upload or photograph a delivery note or invoice first.' },
+				{ status: 400 }
+			);
 		}
 		if (file.size > 10 * 1024 * 1024) {
 			return json({ error: 'File must be under 10 MB.' }, { status: 400 });

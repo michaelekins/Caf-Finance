@@ -243,6 +243,8 @@ describe('buildPnlHierarchy', () => {
 		expect(res.comparisonTotals?.operatingOut).toBe(2000);
 
 		const cogs = res.sections.operating_out[0];
+		expect(cogs).toBeDefined();
+		if (!cogs) throw new Error('expected cogs');
 		expect(cogs.category).toBe('Cost of Goods Sold');
 		expect(cogs.total).toBe(2500);
 		expect(cogs.comparisonTotal).toBe(2000);
@@ -251,10 +253,10 @@ describe('buildPnlHierarchy', () => {
 		expect(cogs.byMonth['2026-03']).toBe(2500);
 
 		expect(cogs.subcats).toHaveLength(2);
-		expect(cogs.subcats[0].subcat).toBe('Coffee & Beans');
-		expect(cogs.subcats[0].total).toBe(1800);
-		expect(cogs.subcats[0].delta).toBe(-200);
-		expect(cogs.subcats[0].suppliers[0].supplier).toBe('Roaster Co');
-		expect(cogs.subcats[0].suppliers[0].transactions).toHaveLength(1);
+		expect(cogs.subcats[0]?.subcat).toBe('Coffee & Beans');
+		expect(cogs.subcats[0]?.total).toBe(1800);
+		expect(cogs.subcats[0]?.delta).toBe(-200);
+		expect(cogs.subcats[0]?.suppliers[0]?.supplier).toBe('Roaster Co');
+		expect(cogs.subcats[0]?.suppliers[0]?.transactions).toHaveLength(1);
 	});
 });

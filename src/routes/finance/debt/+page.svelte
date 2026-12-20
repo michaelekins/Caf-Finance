@@ -1,12 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import {
-		Download,
-		Pencil,
-		Plus,
-		Trash2,
-		X
-	} from '@lucide/svelte';
+	import { Download, Pencil, Plus, Trash2, X } from '@lucide/svelte';
 	import AndonPageStrip from '#lib/components/AndonPageStrip.svelte';
 	import ContextStatBar from '#lib/components/ContextStatBar.svelte';
 	import SimpleSvgChart from '#lib/components/SimpleSvgChart.svelte';
@@ -119,7 +113,6 @@
 	}
 </script>
 
-
 <div class="space-y-5">
 	{#if form?.success}
 		<div
@@ -137,7 +130,11 @@
 	{/if}
 
 	<!-- ANDON Debt Control -->
-	<AndonPageStrip signals={liveDebtSignal} canResolve={data.andon.canResolve} title="Loans & Interest Alerts" />
+	<AndonPageStrip
+		signals={liveDebtSignal}
+		canResolve={data.andon.canResolve}
+		title="Loans & Interest Alerts"
+	/>
 
 	<!-- Quiet Context Strip -->
 	<ContextStatBar
@@ -177,11 +174,7 @@
 				<div class="space-y-1.5">
 					<span class="text-xs font-semibold text-ink-muted">Repayment Strategy</span>
 					<div class="grid grid-cols-3 gap-1.5">
-						{#each [
-							{ id: 'avalanche', label: 'Highest Interest' },
-							{ id: 'snowball', label: 'Smallest Balance' },
-							{ id: 'priority', label: 'By Priority' }
-						] as const as strat (strat.id)}
+						{#each [{ id: 'avalanche', label: 'Highest Interest' }, { id: 'snowball', label: 'Smallest Balance' }, { id: 'priority', label: 'By Priority' }] as const as strat (strat.id)}
 							<button
 								type="button"
 								onclick={() => (strategy = strat.id)}

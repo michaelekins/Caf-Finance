@@ -97,8 +97,9 @@
 				<span>Auto-Draft Rota</span>
 			</Dialog.Title>
 			<Dialog.Description>
-				Generates a draft rota for <strong>{branchName}</strong> (Week ending {formatUKDate(weekEnding)})
-				— review and tweak it before saving.
+				Generates a draft rota for <strong>{branchName}</strong> (Week ending {formatUKDate(
+					weekEnding
+				)}) — review and tweak it before saving.
 			</Dialog.Description>
 		</Dialog.Header>
 
@@ -135,11 +136,7 @@
 				</div>
 
 				<label class="flex items-center gap-2 text-xs text-ink-muted">
-					<input
-						type="checkbox"
-						bind:checked={preserveLockedCodes}
-						class="accent-sage-accent"
-					/>
+					<input type="checkbox" bind:checked={preserveLockedCodes} class="accent-sage-accent" />
 					<span>Keep any Holiday (H), Sick (S) or Off (X) already entered on this week</span>
 				</label>
 			</div>
@@ -168,7 +165,9 @@
 					</div>
 
 					{#if draft.warnings.length > 0}
-						<div class="space-y-1.5 rounded-xl border border-status-warn/50 bg-status-warn-soft p-3">
+						<div
+							class="space-y-1.5 rounded-xl border border-status-warn/50 bg-status-warn-soft p-3"
+						>
 							<p class="text-xs font-bold text-ink-primary">
 								Coverage Warnings ({draft.warnings.length})
 							</p>
@@ -184,7 +183,9 @@
 										{/if}
 										<span>
 											{#if w.staffName}<strong>{w.staffName}</strong>{/if}
-											{#if w.day} ({w.day}){/if}{#if w.staffName || w.day}: {/if}
+											{#if w.day}
+												({w.day}){/if}{#if w.staffName || w.day}:
+											{/if}
 											{w.message}
 										</span>
 									</li>
@@ -208,7 +209,9 @@
 					<div class="overflow-x-auto rounded-xl border border-border-sage bg-white">
 						<table class="w-full border-collapse text-left text-xs">
 							<thead>
-								<tr class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase">
+								<tr
+									class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase"
+								>
 									<th class="px-3 py-2">Staff</th>
 									<th class="px-2 py-2 text-right">Min</th>
 									{#each DAY_KEYS as day (day)}
@@ -242,7 +245,7 @@
 										{/each}
 										<td
 											class="px-3 py-2 text-right font-bold {belowContract
-												? 'text-status-warn'
+												? 'text-ink-primary'
 												: 'text-pine-dark'}"
 										>
 											{formatNumber(rowTotal, 1)}h

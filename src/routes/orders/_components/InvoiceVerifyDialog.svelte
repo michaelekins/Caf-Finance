@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { AlertTriangle, CheckCircle2, FileText, Plus, Trash2, X } from '@lucide/svelte';
 	import { parseNumeric, round2 } from '#lib/domain/calculations';
 	import { validateInvoiceTotals } from '#lib/domain/procurement';
@@ -25,14 +26,12 @@
 	interface Props {
 		invoice: {
 			id: string;
-			branchId: string;
 			supplierId: string | null;
 			supplierNameRaw: string;
 			invoiceNumber: string;
 			invoiceDate: string | null;
 			dueDate: string | null;
 			isCreditNote: boolean;
-			status: string;
 			netTotalGbp: string;
 			vatTotalGbp: string;
 			grossTotalGbp: string;
@@ -72,43 +71,47 @@
 
 	let { invoice, suppliers, inventoryItems, canVerify, onClose, onVerified }: Props = $props();
 
-	let supplierId = $state(invoice.supplierId ?? '');
-	let supplierNameRaw = $state(invoice.supplierNameRaw ?? '');
-	let invoiceNumber = $state(invoice.invoiceNumber ?? '');
-	let invoiceDate = $state(invoice.invoiceDate ?? new Date().toISOString().slice(0, 10));
-	let dueDate = $state(invoice.dueDate ?? '');
-	let isCreditNote = $state(invoice.isCreditNote);
-	let netTotalGbp = $state(parseNumeric(invoice.netTotalGbp));
-	let vatTotalGbp = $state(parseNumeric(invoice.vatTotalGbp));
-	let grossTotalGbp = $state(parseNumeric(invoice.grossTotalGbp));
-	let cooksafeTempC = $state(invoice.cooksafeTempC ?? '');
-	let cooksafeStatus = $state(invoice.cooksafeStatus || 'na');
-	let cooksafeNotes = $state(invoice.cooksafeNotes || '');
-	let creditNoteNeededGbp = $state(parseNumeric(invoice.creditNoteNeededGbp));
-	let creditNoteNotes = $state(invoice.creditNoteNotes || '');
-	let postToWdb = $state(!invoice.postedToWdbAt);
+	let supplierId = $state(untrack(() => invoice.supplierId ?? ''));
+	let supplierNameRaw = $state(untrack(() => invoice.supplierNameRaw ?? ''));
+	let invoiceNumber = $state(untrack(() => invoice.invoiceNumber ?? ''));
+	let invoiceDate = $state(
+		untrack(() => invoice.invoiceDate ?? new Date().toISOString().slice(0, 10))
+	);
+	let dueDate = $state(untrack(() => invoice.dueDate ?? ''));
+	let isCreditNote = $state(untrack(() => invoice.isCreditNote));
+	let netTotalGbp = $state(untrack(() => parseNumeric(invoice.netTotalGbp)));
+	let vatTotalGbp = $state(untrack(() => parseNumeric(invoice.vatTotalGbp)));
+	let grossTotalGbp = $state(untrack(() => parseNumeric(invoice.grossTotalGbp)));
+	let cooksafeTempC = $state(untrack(() => invoice.cooksafeTempC ?? ''));
+	let cooksafeStatus = $state(untrack(() => invoice.cooksafeStatus || 'na'));
+	let cooksafeNotes = $state(untrack(() => invoice.cooksafeNotes || ''));
+	let creditNoteNeededGbp = $state(untrack(() => parseNumeric(invoice.creditNoteNeededGbp)));
+	let creditNoteNotes = $state(untrack(() => invoice.creditNoteNotes || ''));
+	let postToWdb = $state(untrack(() => !invoice.postedToWdbAt));
 	let autoCreateCatalogueItems = $state(true);
 	let saving = $state(false);
 	let errorMsg = $state('');
 
 	let lines = $state<EditableLine[]>(
-		invoice.lines.map((l) => ({
-			id: l.id,
-			supplierSku: l.supplierSku || '',
-			rawDescription: l.rawDescription || '',
-			inventoryItemId: l.inventoryItemId,
-			quantity: parseNumeric(l.quantity) || 1,
-			packDescription: l.packDescription || '',
-			packUnits: parseNumeric(l.packUnits) || 1,
-			baseUnit: l.baseUnit || 'unit',
-			unitPriceGbp: parseNumeric(l.unitPriceGbp),
-			vatRatePct: parseNumeric(l.vatRatePct),
-			lineTotalGbp: parseNumeric(l.lineTotalGbp),
-			shortDeliveredQty: parseNumeric(l.shortDeliveredQty),
-			damagedQty: parseNumeric(l.damagedQty),
-			priceDeltaPct: l.priceDeltaPct != null ? parseNumeric(l.priceDeltaPct) : null,
-			notes: l.notes || ''
-		}))
+		untrack(() =>
+			invoice.lines.map((l) => ({
+				id: l.id,
+				supplierSku: l.supplierSku || '',
+				rawDescription: l.rawDescription || '',
+				inventoryItemId: l.inventoryItemId,
+				quantity: parseNumeric(l.quantity) || 1,
+				packDescription: l.packDescription || '',
+				packUnits: parseNumeric(l.packUnits) || 1,
+				baseUnit: l.baseUnit || 'unit',
+				unitPriceGbp: parseNumeric(l.unitPriceGbp),
+				vatRatePct: parseNumeric(l.vatRatePct),
+				lineTotalGbp: parseNumeric(l.lineTotalGbp),
+				shortDeliveredQty: parseNumeric(l.shortDeliveredQty),
+				damagedQty: parseNumeric(l.damagedQty),
+				priceDeltaPct: l.priceDeltaPct != null ? parseNumeric(l.priceDeltaPct) : null,
+				notes: l.notes || ''
+			}))
+		)
 	);
 
 	const validation = $derived(
@@ -156,7 +159,10 @@
 	function syncTotalsFromLines() {
 		const net = round2(lines.reduce((s, l) => s + (Number(l.lineTotalGbp) || 0), 0));
 		const vat = round2(
-			lines.reduce((s, l) => s + (Number(l.lineTotalGbp) || 0) * ((Number(l.vatRatePct) || 0) / 100), 0)
+			lines.reduce(
+				(s, l) => s + (Number(l.lineTotalGbp) || 0) * ((Number(l.vatRatePct) || 0) / 100),
+				0
+			)
 		);
 		netTotalGbp = net;
 		vatTotalGbp = vat;
@@ -217,7 +223,8 @@
 					Invoice & Delivery Verification
 				</p>
 				<h2 class="text-base font-bold">
-					{supplierNameRaw || 'Supplier Invoice'} {invoiceNumber ? `· #${invoiceNumber}` : ''}
+					{supplierNameRaw || 'Supplier Invoice'}
+					{invoiceNumber ? `· #${invoiceNumber}` : ''}
 				</h2>
 			</div>
 			<button
@@ -257,7 +264,7 @@
 						<img
 							src={`/api/procurement/invoices/${invoice.id}/file`}
 							alt="Captured supplier invoice"
-							class="max-h-[480px] w-full rounded-lg border border-[#D5E2DC] object-contain bg-[#F4F8F6]"
+							class="max-h-[480px] w-full rounded-lg border border-[#D5E2DC] bg-[#F4F8F6] object-contain"
 						/>
 					{/if}
 				</div>
@@ -266,32 +273,40 @@
 			<!-- Editable Verification Form -->
 			<div class="space-y-4 {invoice.hasFile ? 'lg:col-span-8' : 'lg:col-span-12'}">
 				{#if errorMsg}
-					<div class="rounded-lg border border-[#C0322B]/30 bg-[#FCEBEC] px-3.5 py-2.5 text-sm text-[#C0322B]">
+					<div
+						class="rounded-lg border border-[#C0322B]/30 bg-[#FCEBEC] px-3.5 py-2.5 text-sm text-[#17221D]"
+					>
 						{errorMsg}
 					</div>
 				{/if}
 
 				{#if validation.warnings.length > 0}
-					<div class="rounded-xl border border-[#B86E08]/30 bg-[#FEF4E2] p-3 text-xs text-[#7A4904]">
+					<div
+						class="rounded-xl border border-[#B86E08]/30 bg-[#FEF4E2] p-3 text-xs text-[#7A4904]"
+					>
 						<div class="flex items-center gap-1.5 font-semibold">
 							<AlertTriangle class="size-4 shrink-0 text-[#B86E08]" />
 							Cross-Check Notices
 						</div>
-						<ul class="mt-1 list-disc pl-5 space-y-0.5">
-							{#each validation.warnings as w}
+						<ul class="mt-1 list-disc space-y-0.5 pl-5">
+							{#each validation.warnings as w, i (i)}
 								<li>{w}</li>
 							{/each}
 						</ul>
 					</div>
 				{:else}
-					<div class="flex items-center gap-2 rounded-xl border border-[#147852]/30 bg-[#E6F5EE] px-3.5 py-2 text-xs font-medium text-[#147852]">
+					<div
+						class="flex items-center gap-2 rounded-xl border border-[#147852]/30 bg-[#E6F5EE] px-3.5 py-2 text-xs font-medium text-[#17221D]"
+					>
 						<CheckCircle2 class="size-4 shrink-0" />
 						Totals balanced{invoice.dextNetGbp ? ' and matched to Dext CSV ground truth' : ''}.
 					</div>
 				{/if}
 
 				<!-- Header Fields -->
-				<div class="grid grid-cols-1 gap-3 rounded-xl border border-[#D5E2DC] bg-white p-4 sm:grid-cols-3">
+				<div
+					class="grid grid-cols-1 gap-3 rounded-xl border border-[#D5E2DC] bg-white p-4 sm:grid-cols-3"
+				>
 					<div>
 						<label class="block text-[11px] font-semibold text-[#4C6158] uppercase">
 							Matched Supplier
@@ -417,7 +432,7 @@
 							<button
 								type="button"
 								onclick={syncTotalsFromLines}
-								class="rounded-lg border border-[#D5E2DC] bg-[#F4F8F6] px-2.5 py-1 text-xs font-medium text-[#2E6F56] hover:bg-[#EAF2EE]"
+								class="rounded-lg border border-[#D5E2DC] bg-[#F4F8F6] px-2.5 py-1 text-xs font-medium text-[#17221D] hover:bg-[#EAF2EE]"
 							>
 								Sum Lines → Totals
 							</button>
@@ -434,7 +449,9 @@
 					<div class="overflow-x-auto">
 						<table class="w-full text-xs">
 							<thead>
-								<tr class="border-b border-[#D5E2DC] bg-[#F4F8F6] text-left text-[11px] font-semibold text-[#4C6158] uppercase">
+								<tr
+									class="border-b border-[#D5E2DC] bg-[#F4F8F6] text-left text-[11px] font-semibold text-[#4C6158] uppercase"
+								>
 									<th class="px-2 py-2">SKU</th>
 									<th class="px-2 py-2">Description</th>
 									<th class="px-2 py-2">Catalogue Link</th>
@@ -448,7 +465,7 @@
 								</tr>
 							</thead>
 							<tbody class="divide-y divide-[#D5E2DC]">
-								{#each lines as line, idx}
+								{#each lines as line, idx (idx)}
 									<tr class="hover:bg-[#F4F8F6]/60">
 										<td class="px-1.5 py-1.5">
 											<input
@@ -464,7 +481,9 @@
 												class="w-44 rounded border border-[#D5E2DC] px-1.5 py-1 text-xs font-medium"
 											/>
 											{#if line.priceDeltaPct !== null && line.priceDeltaPct >= 5}
-												<span class="mt-0.5 inline-block rounded bg-[#FCEBEC] px-1.5 py-0.5 text-[10px] font-semibold text-[#C0322B]">
+												<span
+													class="mt-0.5 inline-block rounded bg-[#FCEBEC] px-1.5 py-0.5 text-[10px] font-semibold text-[#17221D]"
+												>
 													+{line.priceDeltaPct.toFixed(1)}% vs avg
 												</span>
 											{/if}
@@ -535,7 +554,7 @@
 											<button
 												type="button"
 												onclick={() => removeLine(idx)}
-												class="rounded p-1 text-[#748A80] hover:bg-[#FCEBEC] hover:text-[#C0322B]"
+												class="rounded p-1 text-[#17221D] hover:bg-[#FCEBEC] hover:text-[#17221D]"
 												aria-label="Remove line"
 											>
 												<Trash2 class="size-3.5" />
@@ -549,7 +568,9 @@
 				</div>
 
 				<!-- Posting Options -->
-				<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D5E2DC] bg-[#EAF2EE] px-4 py-3 text-xs">
+				<div
+					class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D5E2DC] bg-[#EAF2EE] px-4 py-3 text-xs"
+				>
 					<div class="flex flex-wrap items-center gap-4">
 						<label class="flex items-center gap-2 font-medium text-[#17221D]">
 							<input type="checkbox" bind:checked={postToWdb} class="rounded accent-[#2E6F56]" />

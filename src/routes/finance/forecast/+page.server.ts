@@ -3,7 +3,11 @@ import { parseNumeric, round2 } from '#lib/domain/calculations';
 import type { ForecastScenarioConfig } from '#lib/domain/types';
 import { requirePermission, toStoreActor } from '#lib/server/auth/guards';
 import { financeStore, settingsStore } from '#lib/server/stores';
-import { DEFAULT_FORECAST_LEVERS, type ForecastBaseMonth, type ForecastLevers } from '../finance-meta';
+import {
+	DEFAULT_FORECAST_LEVERS,
+	type ForecastBaseMonth,
+	type ForecastLevers
+} from '../finance-meta';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {

@@ -1,12 +1,6 @@
 <script lang="ts">
-	import {
-		AlertTriangle,
-		ArrowRight,
-		Sparkles,
-		Star,
-		TrendingUp,
-		Truck
-	} from '@lucide/svelte';
+	import { SvelteMap } from 'svelte/reactivity';
+	import { AlertTriangle, ArrowRight, Sparkles, Star, TrendingUp, Truck } from '@lucide/svelte';
 	import { formatGBP, formatPct } from '#lib/format';
 	import type { MatrixPoint, MatrixQuadrant } from './MenuEngineeringMatrix.svelte';
 
@@ -39,15 +33,11 @@
 	}: Props = $props();
 
 	const marginSqueeze = $derived(
-		points
-			.filter((p) => p.quadrant === 'margin_squeeze')
-			.sort((a, b) => a.gpPct - b.gpPct)
+		points.filter((p) => p.quadrant === 'margin_squeeze').sort((a, b) => a.gpPct - b.gpPct)
 	);
 
 	const watchlist = $derived(
-		points
-			.filter((p) => p.quadrant === 'watchlist')
-			.sort((a, b) => a.gpPct - b.gpPct)
+		points.filter((p) => p.quadrant === 'watchlist').sort((a, b) => a.gpPct - b.gpPct)
 	);
 
 	const topStars = $derived(
@@ -65,7 +55,7 @@
 	);
 
 	const weakestCategory = $derived.by(() => {
-		const map = new Map<string, { sum: number; count: number; below: number }>();
+		const map = new SvelteMap<string, { sum: number; count: number; below: number }>();
 		for (const p of points) {
 			const cur = map.get(p.category) ?? { sum: 0, count: 0, below: 0 };
 			cur.sum += p.gpPct;
@@ -85,7 +75,7 @@
 	});
 
 	const topRiskSupplier = $derived.by(() => {
-		const map = new Map<string, { total: number; below: number; avgGpSum: number }>();
+		const map = new SvelteMap<string, { total: number; below: number; avgGpSum: number }>();
 		for (const p of points) {
 			const sup = p.primarySupplier.trim();
 			if (!sup) continue;
@@ -117,7 +107,7 @@
 	<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
 		<div class="flex items-center gap-2">
 			<div
-				class="flex size-8 items-center justify-center rounded-xl bg-surface-tint text-sage-accent"
+				class="flex size-8 items-center justify-center rounded-xl bg-surface-tint text-ink-primary"
 			>
 				<Sparkles class="size-4" />
 			</div>
@@ -138,9 +128,11 @@
 					{cashMarginDelta >= 0 ? '+' : ''}{formatGBP(cashMarginDelta)}/item cash profit
 				</span>
 				{#if rescuedCount > 0}
-					· <span class="text-status-pass">{rescuedCount} items rescued above {targetGpPct}%</span>
+					· <span class="text-ink-primary">{rescuedCount} items rescued above {targetGpPct}%</span>
 				{:else if rescuedCount < 0}
-					· <span class="text-status-danger">{Math.abs(rescuedCount)} more items slip below {targetGpPct}%</span>
+					· <span class="text-ink-primary">
+						{Math.abs(rescuedCount)} more items slip below {targetGpPct}%
+					</span>
 				{/if}
 			</div>
 		{/if}
@@ -148,14 +140,18 @@
 
 	<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
 		<!-- 1. Priority Repricing (Margin Squeeze) -->
-		<div class="flex flex-col justify-between rounded-xl border border-status-danger/30 bg-status-danger-soft/45 p-4">
+		<div
+			class="flex flex-col justify-between rounded-xl border border-status-danger/30 bg-status-danger-soft/45 p-4"
+		>
 			<div class="space-y-2.5">
 				<div class="flex items-center justify-between gap-2">
-					<span class="inline-flex items-center gap-1.5 text-xs font-bold text-status-danger">
+					<span class="inline-flex items-center gap-1.5 text-xs font-bold text-ink-primary">
 						<AlertTriangle class="size-3.5" />
 						Low Margin (Reprice)
 					</span>
-					<span class="rounded-full bg-status-danger/15 px-2 py-0.5 text-[11px] font-bold text-status-danger tabular-nums">
+					<span
+						class="rounded-full bg-status-danger/15 px-2 py-0.5 text-[11px] font-bold text-ink-primary tabular-nums"
+					>
 						{marginSqueeze.length}
 					</span>
 				</div>
@@ -170,7 +166,9 @@
 					<ul class="space-y-1.5">
 						{#each marginSqueeze.slice(0, 3) as item (item.id)}
 							{@const uplift = Math.max(0, item.suggestedPriceIncVat - item.simPrice)}
-							<li class="flex items-center justify-between gap-2 rounded-lg bg-white/85 px-2.5 py-1.5 text-[11px]">
+							<li
+								class="flex items-center justify-between gap-2 rounded-lg bg-white/85 px-2.5 py-1.5 text-[11px]"
+							>
 								<button
 									type="button"
 									onclick={() => onEditItem(item.id)}
@@ -191,7 +189,7 @@
 				<button
 					type="button"
 					onclick={() => onFilterQuadrant('margin_squeeze')}
-					class="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-status-danger hover:underline"
+					class="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-ink-primary hover:underline"
 				>
 					Filter all {marginSqueeze.length} Low Margin (Reprice) items
 					<ArrowRight class="size-3" />
@@ -200,14 +198,18 @@
 		</div>
 
 		<!-- 2. Everyday Watchlist (Small Nudges) -->
-		<div class="flex flex-col justify-between rounded-xl border border-status-warn/30 bg-status-warn-soft/50 p-4">
+		<div
+			class="flex flex-col justify-between rounded-xl border border-status-warn/30 bg-status-warn-soft/50 p-4"
+		>
 			<div class="space-y-2.5">
 				<div class="flex items-center justify-between gap-2">
-					<span class="inline-flex items-center gap-1.5 text-xs font-bold text-status-warn">
+					<span class="inline-flex items-center gap-1.5 text-xs font-bold text-ink-primary">
 						<TrendingUp class="size-3.5" />
 						Low Margin (Low Price)
 					</span>
-					<span class="rounded-full bg-status-warn/15 px-2 py-0.5 text-[11px] font-bold text-status-warn tabular-nums">
+					<span
+						class="rounded-full bg-status-warn/15 px-2 py-0.5 text-[11px] font-bold text-ink-primary tabular-nums"
+					>
 						{watchlist.length}
 					</span>
 				</div>
@@ -217,11 +219,14 @@
 					</p>
 				{:else}
 					<p class="text-[11px] text-ink-muted">
-						Lower-priced items below target — small £0.20–£0.50 nudges or bundle swaps recover margin:
+						Lower-priced items below target — small £0.20–£0.50 nudges or bundle swaps recover
+						margin:
 					</p>
 					<ul class="space-y-1.5">
 						{#each watchlist.slice(0, 3) as item (item.id)}
-							<li class="flex items-center justify-between gap-2 rounded-lg bg-white/85 px-2.5 py-1.5 text-[11px]">
+							<li
+								class="flex items-center justify-between gap-2 rounded-lg bg-white/85 px-2.5 py-1.5 text-[11px]"
+							>
 								<button
 									type="button"
 									onclick={() => onEditItem(item.id)}
@@ -230,7 +235,7 @@
 								>
 									{item.item}
 								</button>
-								<span class="shrink-0 font-semibold text-status-warn tabular-nums">
+								<span class="shrink-0 font-semibold text-ink-primary tabular-nums">
 									{formatGBP(item.simPrice)} → {formatGBP(item.suggestedPriceIncVat)}
 								</span>
 							</li>
@@ -242,7 +247,7 @@
 				<button
 					type="button"
 					onclick={() => onFilterQuadrant('watchlist')}
-					class="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-status-warn hover:underline"
+					class="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-ink-primary hover:underline"
 				>
 					Filter all {watchlist.length} Low Margin (Low Price) items
 					<ArrowRight class="size-3" />
@@ -251,14 +256,18 @@
 		</div>
 
 		<!-- 3. Promote Stars & Bundle Cash Cows -->
-		<div class="flex flex-col justify-between rounded-xl border border-status-pass/30 bg-status-pass-soft/55 p-4">
+		<div
+			class="flex flex-col justify-between rounded-xl border border-status-pass/30 bg-status-pass-soft/55 p-4"
+		>
 			<div class="space-y-2.5">
 				<div class="flex items-center justify-between gap-2">
-					<span class="inline-flex items-center gap-1.5 text-xs font-bold text-status-pass">
+					<span class="inline-flex items-center gap-1.5 text-xs font-bold text-ink-primary">
 						<Star class="size-3.5" />
 						Promote High Profit &amp; High Margin
 					</span>
-					<span class="rounded-full bg-status-pass/15 px-2 py-0.5 text-[11px] font-bold text-status-pass tabular-nums">
+					<span
+						class="rounded-full bg-status-pass/15 px-2 py-0.5 text-[11px] font-bold text-ink-primary tabular-nums"
+					>
 						{topStars.length > 0 ? points.filter((p) => p.quadrant === 'stars').length : 0} ★
 					</span>
 				</div>
@@ -270,7 +279,9 @@
 					</p>
 					<ul class="space-y-1.5">
 						{#each topStars.slice(0, 2) as star (star.id)}
-							<li class="flex items-center justify-between gap-2 rounded-lg bg-white/85 px-2.5 py-1.5 text-[11px]">
+							<li
+								class="flex items-center justify-between gap-2 rounded-lg bg-white/85 px-2.5 py-1.5 text-[11px]"
+							>
 								<span class="truncate font-semibold text-ink-primary">★ {star.item}</span>
 								<span class="shrink-0 font-semibold text-status-pass tabular-nums">
 									+{formatGBP(star.gpAmount)} ({formatPct(star.gpPct)})
@@ -278,7 +289,9 @@
 							</li>
 						{/each}
 						{#if topCashCows[0]}
-							<li class="flex items-center justify-between gap-2 rounded-lg bg-white/85 px-2.5 py-1.5 text-[11px]">
+							<li
+								class="flex items-center justify-between gap-2 rounded-lg bg-white/85 px-2.5 py-1.5 text-[11px]"
+							>
 								<span class="truncate font-semibold text-ink-primary">● {topCashCows[0].item}</span>
 								<span class="shrink-0 font-semibold text-sage-accent tabular-nums">
 									{formatPct(topCashCows[0].gpPct)} margin
@@ -291,7 +304,7 @@
 			<button
 				type="button"
 				onclick={() => onFilterQuadrant('stars')}
-				class="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-status-pass hover:underline"
+				class="mt-3 inline-flex items-center gap-1 text-[11px] font-bold text-ink-primary hover:underline"
 			>
 				View all High Profit
 				<ArrowRight class="size-3" />
@@ -299,7 +312,9 @@
 		</div>
 
 		<!-- 4. Category & Supplier Leverage -->
-		<div class="flex flex-col justify-between rounded-xl border border-border-strong bg-surface-subtle p-4">
+		<div
+			class="flex flex-col justify-between rounded-xl border border-border-strong bg-surface-subtle p-4"
+		>
 			<div class="space-y-2.5">
 				<div class="flex items-center justify-between gap-2">
 					<span class="inline-flex items-center gap-1.5 text-xs font-bold text-pine-dark">
@@ -314,7 +329,8 @@
 								Lowest-margin section: {weakestCategory.category}
 							</div>
 							<div class="mt-0.5 tabular-nums">
-								Avg <strong>{formatPct(weakestCategory.avgGp)}</strong> margin ({weakestCategory.below} of
+								Avg <strong>{formatPct(weakestCategory.avgGp)}</strong> margin ({weakestCategory.below}
+								of
 								{weakestCategory.count} below target).
 							</div>
 							<button

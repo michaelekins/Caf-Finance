@@ -18,7 +18,6 @@
 	);
 </script>
 
-
 <div class="grid min-h-screen bg-canvas lg:grid-cols-12">
 	<!-- Brand Panel -->
 	<div

@@ -1,8 +1,5 @@
 import { parseNumeric, round2 } from '#lib/domain/calculations';
-import {
-	parsePeriodFromSearchParams,
-	type FinanceTxnItem
-} from '#lib/domain/finance-periods';
+import { parsePeriodFromSearchParams, type FinanceTxnItem } from '#lib/domain/finance-periods';
 import { hasPermission } from '#lib/permissions';
 import { requirePermission, toStoreActor } from '#lib/server/auth/guards';
 import { financeStore } from '#lib/server/stores';
@@ -188,8 +185,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		initialView,
 		closingBalance: data.closingBalance,
 		statementCount: data.statements.length,
-		latestPeriodEnd:
-			data.statements.length > 0 ? data.statements[data.statements.length - 1].periodEnd : null,
+		latestPeriodEnd: data.statements.at(-1)?.periodEnd ?? null,
 		partialMonths: data.partialMonths
 	};
 };

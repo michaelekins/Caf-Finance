@@ -178,9 +178,9 @@ function extractStatementPeriodFromText(pdfText: string): {
 		/(\d{1,2}\s+[A-Za-z]{3,9})\s*(?:to|–|-)\s*(\d{1,2}\s+[A-Za-z]{3,9}\s+\d{4})/i
 	);
 	if (shortCrossRange) {
-		const end = parseUkStatementDate(shortCrossRange[2]);
+		const end = parseUkStatementDate(shortCrossRange[2] ?? '');
 		if (end) {
-			const start = resolveDayMonthWithPeriod(shortCrossRange[1], null, end);
+			const start = resolveDayMonthWithPeriod(shortCrossRange[1] ?? '', null, end);
 			return {
 				periodStart: start,
 				periodEnd: end,
@@ -190,7 +190,7 @@ function extractStatementPeriodFromText(pdfText: string): {
 	}
 
 	const yearMatch = pdfText.match(/(?:Period Covered|Statement Date|Summary)[^\n\r]*?(\d{4})/i);
-	const fallbackYear = yearMatch ? Number.parseInt(yearMatch[1], 10) : null;
+	const fallbackYear = yearMatch?.[1] ? Number.parseInt(yearMatch[1], 10) : null;
 	return { periodStart: null, periodEnd: null, fallbackYear };
 }
 
@@ -267,8 +267,8 @@ export function parseRbsPdfStatementText(pdfText: string): StatementParseOutput 
 	for (const rawLine of tableLines) {
 		const dateMatch = rawLine.match(dateRegex);
 		if (dateMatch) {
-			currentDateStr = dateMatch[1];
-			currentLines.push(dateMatch[2]);
+			currentDateStr = dateMatch[1] ?? '';
+			currentLines.push(dateMatch[2] ?? '');
 		} else {
 			currentLines.push(rawLine);
 		}
@@ -276,8 +276,8 @@ export function parseRbsPdfStatementText(pdfText: string): StatementParseOutput 
 		const tokens = rawLine.trimEnd().split(/\s+/);
 		let endsWithBalance = false;
 		if (tokens.length >= 2) {
-			const last = tokens[tokens.length - 1];
-			const prev = tokens[tokens.length - 2];
+			const last = tokens[tokens.length - 1] ?? '';
+			const prev = tokens[tokens.length - 2] ?? '';
 			if (last === 'OD' && numberFormatRegex.test(prev)) endsWithBalance = true;
 			else if (numberFormatRegex.test(last)) endsWithBalance = true;
 		}
@@ -310,19 +310,22 @@ export function parseRbsPdfStatementText(pdfText: string): StatementParseOutput 
 
 			if (numericTokens.length === 0) {
 				descParts.push(l.trim());
-			} else if (numericTokens.length === 1) {
-				const textPortion = tokens.slice(0, numericTokens[0].index).join(' ');
+			} else if (numericTokens.length === 1 && numericTokens[0]) {
+				const firstTok = numericTokens[0];
+				const textPortion = tokens.slice(0, firstTok.index).join(' ');
 				if (textPortion) descParts.push(textPortion);
 				const isOd = tokens[tokens.length - 1] === 'OD';
-				extractedBalancePence = isOd ? -numericTokens[0].pence : numericTokens[0].pence;
+				extractedBalancePence = isOd ? -firstTok.pence : firstTok.pence;
 			} else {
 				const txToken = numericTokens[numericTokens.length - 2];
 				const balToken = numericTokens[numericTokens.length - 1];
-				const textPortion = tokens.slice(0, txToken.index).join(' ');
-				if (textPortion) descParts.push(textPortion);
-				extractedAmountPence = txToken.pence;
-				const isOd = tokens[tokens.length - 1] === 'OD';
-				extractedBalancePence = isOd ? -balToken.pence : balToken.pence;
+				if (txToken && balToken) {
+					const textPortion = tokens.slice(0, txToken.index).join(' ');
+					if (textPortion) descParts.push(textPortion);
+					extractedAmountPence = txToken.pence;
+					const isOd = tokens[tokens.length - 1] === 'OD';
+					extractedBalancePence = isOd ? -balToken.pence : balToken.pence;
+				}
 			}
 		}
 
@@ -534,17 +537,18 @@ export function parsePositionedPdfPages(
 			const dateMatch = lineText.match(/^(\d{2}\/\d{2}\/\d{4})\s+/);
 			if (!dateMatch) continue;
 
-			const isoDate = parseUkStatementDate(dateMatch[1]);
+			const isoDate = parseUkStatementDate(dateMatch[1] ?? '');
 			const amountItems = line.items.filter((it) => /^-?£?[\d,]+\.\d{2}$/.test(it.text));
 			if (amountItems.length === 0) continue;
 
 			const txItem = amountItems[0];
+			if (!txItem) continue;
 			const txPence = parseMoneyToPence(txItem.text);
 			if (txPence === null || txPence === 0) continue;
 
 			const balItem =
 				amountItems.length >= 2
-					? amountItems[amountItems.length - 1]
+					? (amountItems[amountItems.length - 1] ?? null)
 					: txItem.x >= midOutBal
 						? txItem
 						: null;
@@ -561,7 +565,8 @@ export function parsePositionedPdfPages(
 			const isCredit =
 				activeAnchors.creditX < activeAnchors.debitX ? txItem.x < midInOut : txItem.x > midInOut;
 
-			const descItems = line.items.filter((it) => it.x > line.items[0].x && it.x < txItem.x);
+			const firstItemX = line.items[0]?.x ?? 0;
+			const descItems = line.items.filter((it) => it.x > firstItemX && it.x < txItem.x);
 			let rawDesc = descItems
 				.map((it) => it.text)
 				.join(' ')
@@ -667,8 +672,8 @@ export function parseStarlingPdfStatementText(pdfText: string): StatementParseOu
 	for (const line of lines) {
 		const m = line.match(txRegex);
 		if (!m) continue;
-		const dateStr = m[1];
-		let rawDesc = m[2].trim();
+		const dateStr = m[1] ?? '';
+		let rawDesc = (m[2] ?? '').trim();
 		for (const prefix of STARLING_TRANSACTION_TYPES) {
 			if (rawDesc.toUpperCase().startsWith(prefix)) {
 				rawDesc = rawDesc.slice(prefix.length).trim();
@@ -715,10 +720,9 @@ export function parseStarlingPdfStatementText(pdfText: string): StatementParseOu
 				for (let mask = 0; mask < totalCombos; mask++) {
 					let sumPence = 0;
 					for (let i = 0; i < n; i++) {
-						sumPence +=
-							(mask & (1 << i)) !== 0
-								? day.transactions[i].amountPence
-								: -day.transactions[i].amountPence;
+						const t = day.transactions[i];
+						if (!t) continue;
+						sumPence += (mask & (1 << i)) !== 0 ? t.amountPence : -t.amountPence;
 					}
 					if (sumPence === deltaPence) {
 						matchedMask = mask;
@@ -728,7 +732,8 @@ export function parseStarlingPdfStatementText(pdfText: string): StatementParseOu
 
 				if (matchedMask !== null) {
 					for (let i = 0; i < n; i++) {
-						day.transactions[i].direction = (matchedMask & (1 << i)) !== 0 ? 'credit' : 'debit';
+						const t = day.transactions[i];
+						if (t) t.direction = (matchedMask & (1 << i)) !== 0 ? 'credit' : 'debit';
 					}
 					runningBalPence = targetEnd;
 				}
@@ -746,6 +751,7 @@ export function parseStarlingPdfStatementText(pdfText: string): StatementParseOu
 
 		for (let i = 0; i < day.transactions.length; i++) {
 			const tx = day.transactions[i];
+			if (!tx) continue;
 			const direction = tx.direction ?? inferDirectionByKeyword(tx.desc);
 			const isLastOfDay = i === day.transactions.length - 1;
 			rows.push({

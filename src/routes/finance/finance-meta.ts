@@ -229,7 +229,7 @@ export function computeForecastProjection(
 	overrides: Readonly<Record<string, number>> = {}
 ): ForecastProjectedRow[] {
 	const rows: ForecastProjectedRow[] = [];
-	let runningBalance = baseMonths.length > 0 ? baseMonths[0].openingBalance : 8507.62;
+	let runningBalance = baseMonths[0]?.openingBalance ?? 8507.62;
 
 	for (const base of baseMonths) {
 		const mm = base.month.slice(5, 7);
@@ -522,9 +522,10 @@ function normalizeRbsDate(raw: string): string {
 	if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
 	const ukMatch = trimmed.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
 	if (ukMatch) {
-		const dd = ukMatch[1].padStart(2, '0');
-		const mm = ukMatch[2].padStart(2, '0');
-		const yyyy = ukMatch[3].length === 2 ? `20${ukMatch[3]}` : ukMatch[3];
+		const dd = (ukMatch[1] ?? '').padStart(2, '0');
+		const mm = (ukMatch[2] ?? '').padStart(2, '0');
+		const yr = ukMatch[3] ?? '';
+		const yyyy = yr.length === 2 ? `20${yr}` : yr;
 		return `${yyyy}-${mm}-${dd}`;
 	}
 	const d = new Date(trimmed);
@@ -573,7 +574,13 @@ export function autoClassifyBankRow(
 	}
 
 	if (paidIn > 0) {
-		if (upper.includes('CARD') || upper.includes('TYL') || upper.includes('DOJO') || upper.includes('STRIPE') || upper.includes('SQUARE')) {
+		if (
+			upper.includes('CARD') ||
+			upper.includes('TYL') ||
+			upper.includes('DOJO') ||
+			upper.includes('STRIPE') ||
+			upper.includes('SQUARE')
+		) {
 			return {
 				flowType: 'Operating Income',
 				category: 'Card Takings',
@@ -600,7 +607,12 @@ export function autoClassifyBankRow(
 		};
 	}
 
-	if (upper.includes('HMRC') || upper.includes('VAT') || upper.includes('PAYE') || upper.includes('TAX')) {
+	if (
+		upper.includes('HMRC') ||
+		upper.includes('VAT') ||
+		upper.includes('PAYE') ||
+		upper.includes('TAX')
+	) {
 		return {
 			flowType: 'Operating Expense',
 			category: 'Taxes & Statutory',
@@ -618,7 +630,12 @@ export function autoClassifyBankRow(
 			costBehavior: 'Fixed'
 		};
 	}
-	if (upper.includes('ENERGY') || upper.includes('ELECTRIC') || upper.includes('GAS') || upper.includes('WATER')) {
+	if (
+		upper.includes('ENERGY') ||
+		upper.includes('ELECTRIC') ||
+		upper.includes('GAS') ||
+		upper.includes('WATER')
+	) {
 		return {
 			flowType: 'Operating Expense',
 			category: 'Utilities & Waste',
@@ -667,7 +684,9 @@ export function parseRbsStatementCsv(
 		.filter((l) => l.length > 0);
 	if (rawLines.length < 2) return [];
 
-	const headers = splitCsvLine(rawLines[0]).map((h) => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+	const headers = splitCsvLine(rawLines[0] ?? '').map((h) =>
+		h.toLowerCase().replace(/[^a-z0-9]/g, '')
+	);
 	const idxDate = headers.findIndex((h) => h === 'date' || h === 'txndate' || h.includes('date'));
 	const idxDesc = headers.findIndex(
 		(h) => h === 'description' || h === 'details' || h.includes('desc')
@@ -684,7 +703,9 @@ export function parseRbsStatementCsv(
 
 	const rows: ParsedRbsCsvRow[] = [];
 	for (let i = 1; i < rawLines.length; i++) {
-		const cols = splitCsvLine(rawLines[i]);
+		const rawLine = rawLines[i];
+		if (!rawLine) continue;
+		const cols = splitCsvLine(rawLine);
 		const txnDate = normalizeRbsDate(cols[idxDate] ?? '');
 		if (!txnDate) continue;
 		const description = (cols[idxDesc] ?? '').trim();

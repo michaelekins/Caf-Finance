@@ -1,6 +1,5 @@
 import { fail, isHttpError } from '@sveltejs/kit';
 import { z } from 'zod';
-import { and, asc, eq, or } from 'drizzle-orm';
 import {
 	getWeekStartFromEndingISO,
 	parseNumeric,
@@ -11,8 +10,8 @@ import { normalizeStaffContractProfile } from '#lib/domain/rota-ai';
 import { DAY_KEYS, type DayNumberMap, type DayStringMap } from '#lib/domain/types';
 import { hasPermission } from '#lib/permissions';
 import { requireActiveBranch, requirePermission, toStoreActor } from '#lib/server/auth/guards';
-import { db, schema } from '#lib/server/db';
 import { branchesStore, wdbStore, type RotaEntrySaveInput } from '#lib/server/stores';
+import { listActiveRotaStaff } from '#lib/server/stores/rota.store';
 import {
 	computeDailyGrossSales,
 	normalizeDayNumberMap,
@@ -113,24 +112,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const canExport = hasPermission(ctx.user, 'rota', 'export');
 	const canWdb = hasPermission(ctx.user, 'wdb', 'read');
 
-	const branchTeamRows = canManage
-		? await db
-				.select({
-					id: schema.user.id,
-					name: schema.user.name,
-					displayName: schema.user.displayName,
-					jobTitle: schema.user.jobTitle,
-					schedulingProfile: schema.user.schedulingProfile
-				})
-				.from(schema.user)
-				.where(
-					and(
-						eq(schema.user.active, true),
-						or(eq(schema.user.branchAccess, branchId), eq(schema.user.branchAccess, 'all'))
-					)
-				)
-				.orderBy(asc(schema.user.name))
-		: [];
+	const branchTeamRows = canManage ? await listActiveRotaStaff(actor, branchId) : [];
 
 	const branchTeam = branchTeamRows.map((u) => {
 		const sp = normalizeStaffContractProfile(u.schedulingProfile);
@@ -216,6 +198,7 @@ export const actions: Actions = {
 		const entries: RotaEntrySaveInput[] = [];
 		for (let i = 0; i < parsed.data.length; i++) {
 			const row = parsed.data[i];
+			if (!row) continue;
 			const trimmedName = row.staffName.trim();
 			const normKey = trimmedName.toLowerCase();
 			if (!trimmedName || seenNames.has(normKey)) {

@@ -28,10 +28,7 @@
 	import { Label } from '#lib/components/ui/label';
 	import * as Tabs from '#lib/components/ui/tabs';
 	import { CONTRACT_TYPES, CONTRACT_TYPE_LABELS } from '#lib/domain/rota-ai';
-	import {
-		STAFF_DOCUMENT_TYPES,
-		STAFF_DOCUMENT_TYPE_LABELS
-	} from '#lib/domain/staff-profile';
+	import { STAFF_DOCUMENT_TYPES, STAFF_DOCUMENT_TYPE_LABELS } from '#lib/domain/staff-profile';
 	import { DAY_KEYS } from '#lib/domain/types';
 	import { formatNumber, formatUKDate } from '#lib/format';
 	import { ROTA_ROLE_PRESETS } from '../../rota/_components/rota-helpers';
@@ -76,8 +73,7 @@
 		const docId =
 			(form as { uploadedDocumentId?: string; retryDocumentId?: string } | null)
 				?.uploadedDocumentId ??
-			(form as { uploadedDocumentId?: string; retryDocumentId?: string } | null)
-				?.retryDocumentId;
+			(form as { uploadedDocumentId?: string; retryDocumentId?: string } | null)?.retryDocumentId;
 		if (docId) {
 			activeTab = 'contract';
 			kickQueue(docId);
@@ -557,7 +553,7 @@
 											{/if}
 										</p>
 										{#if doc.extractionError}
-											<p class="mt-1 text-xs text-status-danger">
+											<p class="mt-1 text-xs text-ink-primary">
 												Last error: {doc.extractionError}
 											</p>
 										{/if}
@@ -697,7 +693,10 @@
 									</div>
 									<div class="flex items-center gap-2">
 										<span class="text-ink-muted">{sk.totalCompletions} times</span>
-										<StatusPill tone={sk.grade >= 3 ? 'pass' : 'info'} label={`Level ${sk.grade}`} />
+										<StatusPill
+											tone={sk.grade >= 3 ? 'pass' : 'info'}
+											label={`Level ${sk.grade}`}
+										/>
 									</div>
 								</div>
 							{/each}
@@ -715,7 +714,9 @@
 				{:else}
 					<table class="w-full border-collapse text-left text-xs">
 						<thead>
-							<tr class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase">
+							<tr
+								class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase"
+							>
 								<th class="px-4 py-3">Week Ending</th>
 								<th class="px-3 py-3">Role</th>
 								{#each DAY_KEYS as d (d)}
@@ -763,7 +764,13 @@
 							<div class="grid gap-3 sm:grid-cols-2">
 								<div class="space-y-1">
 									<Label for="acc-name" class="text-xs">Full name</Label>
-									<Input id="acc-name" name="name" required value={member.name} class="h-9 text-xs" />
+									<Input
+										id="acc-name"
+										name="name"
+										required
+										value={member.name}
+										class="h-9 text-xs"
+									/>
 								</div>
 								<div class="space-y-1">
 									<Label for="acc-display" class="text-xs">Display name</Label>
@@ -784,10 +791,16 @@
 										name="role"
 										class="h-9 w-full rounded-lg border border-border-mid bg-surface-subtle px-2.5 text-xs"
 									>
-										<option value="staff" selected={member.role === 'staff'}>Staff / Keyholder</option>
+										<option value="staff" selected={member.role === 'staff'}>
+											Staff / Keyholder
+										</option>
 										{#if data.isAdmin}
-											<option value="manager" selected={member.role === 'manager'}>Café Manager</option>
-											<option value="admin" selected={member.role === 'admin'}>Owner / Admin</option>
+											<option value="manager" selected={member.role === 'manager'}>
+												Café Manager
+											</option>
+											<option value="admin" selected={member.role === 'admin'}>
+												Owner / Admin
+											</option>
 										{/if}
 									</select>
 								</div>
@@ -802,7 +815,9 @@
 											<option value={b.id} selected={member.branchAccess === b.id}>{b.name}</option>
 										{/each}
 										{#if data.isAdmin}
-											<option value="all" selected={member.branchAccess === 'all'}>All Branches</option>
+											<option value="all" selected={member.branchAccess === 'all'}>
+												All Branches
+											</option>
 										{/if}
 									</select>
 								</div>
@@ -811,7 +826,12 @@
 							<div class="grid gap-3 sm:grid-cols-2">
 								<div class="space-y-1">
 									<Label for="acc-title" class="text-xs">Job title</Label>
-									<Input id="acc-title" name="jobTitle" value={member.jobTitle} class="h-9 text-xs" />
+									<Input
+										id="acc-title"
+										name="jobTitle"
+										value={member.jobTitle}
+										class="h-9 text-xs"
+									/>
 								</div>
 								<div class="space-y-1">
 									<Label for="acc-phone" class="text-xs">Phone</Label>
@@ -841,18 +861,16 @@
 									placeholder="New password (min 8 chars)"
 									class="h-9 flex-1 text-xs"
 								/>
-								<Button type="submit" variant="outline" class="h-9 text-xs">
-									Reset Password
-								</Button>
+								<Button type="submit" variant="outline" class="h-9 text-xs">Reset Password</Button>
 							</form>
 						</div>
 
 						<div class="rounded-2xl border border-border-sage bg-white p-5 shadow-xs">
 							<h2 class="text-sm font-bold text-pine-dark">Archive &amp; Retention</h2>
 							<p class="mt-1 text-xs text-ink-muted">
-								<strong>Recommended:</strong> Archiving revokes login access and removes them from
-								active rotas while preserving uploaded contracts, HR documents, training sign-offs,
-								and payroll history for UK compliance retention.
+								<strong>Recommended:</strong> Archiving revokes login access and removes them from active
+								rotas while preserving uploaded contracts, HR documents, training sign-offs, and payroll
+								history for UK compliance retention.
 							</p>
 							<div class="mt-3 flex flex-wrap items-center gap-2">
 								<form method="POST" action="?/toggleActive" use:enhance>

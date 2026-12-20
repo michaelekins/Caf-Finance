@@ -1,25 +1,18 @@
 import { error } from '@sveltejs/kit';
-import { eq } from 'drizzle-orm';
-import { assertStoreAccess, requirePermission, toStoreActor } from '#lib/server/auth/guards';
-import { db } from '#lib/server/db';
-import { supplierInvoices } from '#lib/server/db/schema';
+import { requirePermission, toStoreActor } from '#lib/server/auth/guards';
 import { loadInvoiceFileBytes } from '#lib/server/invoice-storage';
+import { procurementStore } from '#lib/server/stores';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ params, locals }) => {
 	const ctx = requirePermission(locals, 'procurement', 'read');
 	const actor = toStoreActor(ctx.user);
 
-	const [inv] = await db
-		.select()
-		.from(supplierInvoices)
-		.where(eq(supplierInvoices.id, params.invoiceId))
-		.limit(1);
+	const inv = await procurementStore.getSupplierInvoiceById(actor, params.invoiceId);
 
 	if (!inv) {
 		throw error(404, 'Invoice not found.');
 	}
-	assertStoreAccess(actor, { resource: 'procurement', action: 'read', branchId: inv.branchId });
 
 	const bytes = await loadInvoiceFileBytes({
 		storageProvider: inv.storageProvider,

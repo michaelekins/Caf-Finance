@@ -1,10 +1,6 @@
 import { error } from '@sveltejs/kit';
 import { and, asc, desc, eq, gte, inArray, isNull, lte, or } from 'drizzle-orm';
-import {
-	parseNumeric,
-	snapToSundayISO,
-	toNumericString
-} from '#lib/domain/calculations';
+import { parseNumeric, snapToSundayISO, toNumericString } from '#lib/domain/calculations';
 import {
 	applyInspectionOutcomeToSkill,
 	canUserInspectTemplate,
@@ -168,7 +164,10 @@ export interface ChecksDashboardData {
 }
 
 function sanitizeQuickNotes(notes?: string[]): string[] {
-	return (notes ?? []).map((n) => n.trim()).filter(Boolean).slice(0, 12);
+	return (notes ?? [])
+		.map((n) => n.trim())
+		.filter(Boolean)
+		.slice(0, 12);
 }
 
 function sanitizeTutorialSteps(steps?: TutorialStepDef[]): TutorialStepDef[] {
@@ -209,7 +208,10 @@ export async function listCheckTemplates(
 }
 
 async function ensureDefaultShiftPatterns(): Promise<void> {
-	const existing = await db.select({ id: schema.shiftPatterns.id }).from(schema.shiftPatterns).limit(1);
+	const existing = await db
+		.select({ id: schema.shiftPatterns.id })
+		.from(schema.shiftPatterns)
+		.limit(1);
 	if (existing.length > 0) return;
 
 	await db.insert(schema.shiftPatterns).values(
@@ -354,10 +356,7 @@ export async function getChecksDashboard(
 					eq(schema.rotaEntries.weekEnding, weekEnding)
 				)
 			),
-		db
-			.select()
-			.from(schema.staffTaskSkills)
-			.where(eq(schema.staffTaskSkills.userId, actor.id))
+		db.select().from(schema.staffTaskSkills).where(eq(schema.staffTaskSkills.userId, actor.id))
 	]);
 
 	const templateIds = templates.map((t) => t.id);
@@ -530,11 +529,15 @@ export async function createCheckTemplate(
 			checkType: input.checkType,
 			unitLabel: (input.unitLabel ?? '').trim(),
 			targetMin:
-				input.targetMin !== null && input.targetMin !== undefined && Number.isFinite(input.targetMin)
+				input.targetMin !== null &&
+				input.targetMin !== undefined &&
+				Number.isFinite(input.targetMin)
 					? toNumericString(input.targetMin, 2)
 					: null,
 			targetMax:
-				input.targetMax !== null && input.targetMax !== undefined && Number.isFinite(input.targetMax)
+				input.targetMax !== null &&
+				input.targetMax !== undefined &&
+				Number.isFinite(input.targetMax)
 					? toNumericString(input.targetMax, 2)
 					: null,
 			checklistItems,
@@ -548,6 +551,7 @@ export async function createCheckTemplate(
 		})
 		.returning();
 
+	if (!created) throw new Error('Failed to create check template.');
 	await writeAuditLog({
 		actor,
 		eventType: 'check_template_created',
@@ -620,6 +624,7 @@ export async function updateCheckTemplate(
 		.where(eq(schema.checkTemplates.id, templateId))
 		.returning();
 
+	if (!updated) throw new Error('Check template not found.');
 	await writeAuditLog({
 		actor,
 		eventType: 'check_template_updated',
@@ -662,6 +667,7 @@ export async function toggleCheckTemplate(
 		.where(eq(schema.checkTemplates.id, templateId))
 		.returning();
 
+	if (!updated) throw new Error('Check template not found.');
 	return updated;
 }
 
@@ -732,6 +738,7 @@ export async function createShiftPattern(
 		})
 		.returning();
 
+	if (!created) throw new Error('Failed to create shift pattern.');
 	await writeAuditLog({
 		actor,
 		eventType: 'shift_pattern_created',
@@ -774,6 +781,7 @@ export async function toggleShiftPattern(
 		.where(eq(schema.shiftPatterns.id, patternId))
 		.returning();
 
+	if (!updated) throw new Error('Shift pattern not found.');
 	return updated;
 }
 
@@ -861,6 +869,7 @@ export async function createTaskAssignment(
 		})
 		.returning();
 
+	if (!created) throw new Error('Failed to create task assignment.');
 	await writeAuditLog({
 		actor,
 		eventType: 'task_assignment_created',
@@ -899,6 +908,7 @@ export async function toggleTaskAssignment(
 		.where(eq(schema.taskAssignments.id, assignmentId))
 		.returning();
 
+	if (!updated) throw new Error('Task assignment not found.');
 	return updated;
 }
 
@@ -991,10 +1001,7 @@ export async function logCheckCompletion(
 
 	const correctiveAction = (input.correctiveAction ?? '').trim();
 	if (resolvedStatus !== 'pass' && template.requiresCorrectiveAction && !correctiveAction) {
-		error(
-			400,
-			'A corrective action note is mandatory whenever a check records Caution or Fail.'
-		);
+		error(400, 'A corrective action note is mandatory whenever a check records Caution or Fail.');
 	}
 
 	const now = new Date();
@@ -1042,6 +1049,7 @@ export async function logCheckCompletion(
 			.where(eq(schema.checkCompletions.id, reworkId))
 			.returning();
 
+		if (!resubmitted) throw new Error('Task completion not found.');
 		await writeAuditLog({
 			actor,
 			eventType: 'task_rework_resubmitted',
@@ -1159,6 +1167,7 @@ export async function logCheckCompletion(
 		detail: `Completed "${template.title}" on ${input.checkDate} (${resolvedStatus.toUpperCase()}, ${workflowStatus})${numericValueStr ? ` — ${numericValueStr}${template.unitLabel}` : ''}`
 	});
 
+	if (!created) throw new Error('Failed to create check completion.');
 	if (resolvedStatus !== 'pass') {
 		const summary =
 			[correctiveAction, (input.notes ?? '').trim()].filter(Boolean).join(' — ') ||
@@ -1256,7 +1265,8 @@ export async function inspectCheckCompletion(
 					consecutiveClean: outcome.nextConsecutiveClean,
 					turnsSinceInspection: outcome.nextTurnsSinceInspection,
 					totalInspections: targetSkill.totalInspections + 1,
-					lastInspectedAt: existing.completedByUserId === actor.id ? now : targetSkill.lastInspectedAt,
+					lastInspectedAt:
+						existing.completedByUserId === actor.id ? now : targetSkill.lastInspectedAt,
 					updatedAt: now
 				})
 				.where(eq(schema.staffTaskSkills.id, targetSkill.id));
@@ -1334,12 +1344,11 @@ export async function inspectCheckCompletion(
 		.where(eq(schema.checkCompletions.id, existing.id))
 		.returning();
 
-	const gradeNote =
-		promoted
-			? ` · Promoted ${existing.completedByName} to Grade ${gradeAfter}`
-			: demoted
-				? ` · Stepped ${existing.completedByName} down to Grade ${gradeAfter}`
-				: '';
+	const gradeNote = promoted
+		? ` · Promoted ${existing.completedByName} to Grade ${gradeAfter}`
+		: demoted
+			? ` · Stepped ${existing.completedByName} down to Grade ${gradeAfter}`
+			: '';
 
 	await writeAuditLog({
 		actor,
@@ -1350,6 +1359,8 @@ export async function inspectCheckCompletion(
 		detail: `Inspected "${template?.title ?? existing.id}" (${existing.completedByName}): ${input.verdict}${isSelfInspection ? ' [self-inspection]' : ''}${gradeNote}`
 	});
 
+	if (!updatedCompletion) throw new Error('Failed to update check completion.');
+	if (!inspection) throw new Error('Failed to create inspection record.');
 	return {
 		completion: updatedCompletion,
 		inspection,
@@ -1395,6 +1406,7 @@ export async function verifyCheckCompletion(
 		detail: `Verified compliance check completion on ${existing.checkDate} (originally logged by ${existing.completedByName})`
 	});
 
+	if (!updated) throw new Error('Check completion not found.');
 	return updated;
 }
 
@@ -1433,6 +1445,7 @@ export async function setStaffTaskSkillGrade(
 			})
 			.where(eq(schema.staffTaskSkills.id, existing.id))
 			.returning();
+		if (!updated) throw new Error('Failed to update staff task skill.');
 		saved = updated;
 	} else {
 		const [inserted] = await db
@@ -1450,6 +1463,7 @@ export async function setStaffTaskSkillGrade(
 				updatedAt: now
 			})
 			.returning();
+		if (!inserted) throw new Error('Failed to insert staff task skill.');
 		saved = inserted;
 	}
 
@@ -1589,6 +1603,7 @@ export async function updateTaskIssueStatus(
 		detail: `${input.status === 'resolved' ? 'Resolved' : 'Acknowledged'} issue on "${existing.title}"${note ? ` — ${note}` : ''}`
 	});
 
+	if (!updated) throw new Error('Task issue not found.');
 	return updated;
 }
 
@@ -1705,7 +1720,8 @@ export async function getTaskAuditReport(
 			completedByName: c.completedByName,
 			completedAt: c.completedAt.toISOString(),
 			inspectedByName: insp?.inspectorName ?? c.verifiedByName ?? null,
-			inspectedAt: insp?.inspectedAt.toISOString() ?? (c.verifiedAt ? c.verifiedAt.toISOString() : null),
+			inspectedAt:
+				insp?.inspectedAt.toISOString() ?? (c.verifiedAt ? c.verifiedAt.toISOString() : null),
 			inspectionVerdict: insp?.verdict ?? null,
 			inspectionNotes: insp
 				? [...(insp.selectedPresets ?? []), insp.notes].filter(Boolean).join(' · ')

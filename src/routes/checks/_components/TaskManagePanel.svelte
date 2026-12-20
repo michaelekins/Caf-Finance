@@ -121,7 +121,15 @@
 		filterStatus = 'all';
 	}
 
-	const ROLE_OPTIONS = ['Manager', 'Supervisor', 'Keyholder', 'Barista', 'Server', 'Kitchen', 'Cleaner'];
+	const ROLE_OPTIONS = [
+		'Manager',
+		'Supervisor',
+		'Keyholder',
+		'Barista',
+		'Server',
+		'Kitchen',
+		'Cleaner'
+	];
 
 	function openEditTemplate(tpl: CheckTemplateRow): void {
 		editingTemplate = tpl;
@@ -165,12 +173,15 @@
 
 <div class="space-y-4">
 	<!-- Sub-navigation pills -->
-	<div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border-sage bg-white p-2.5 shadow-xs">
+	<div
+		class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border-sage bg-white p-2.5 shadow-xs"
+	>
 		<div class="flex flex-wrap gap-1.5">
 			<button
 				type="button"
 				onclick={() => (section = 'templates')}
-				class="min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold transition {section === 'templates'
+				class="min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold transition {section ===
+				'templates'
 					? 'bg-pine-dark text-white'
 					: 'bg-surface-subtle text-ink-muted hover:text-ink-primary'}"
 			>
@@ -179,7 +190,8 @@
 			<button
 				type="button"
 				onclick={() => (section = 'assignments')}
-				class="min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold transition {section === 'assignments'
+				class="min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold transition {section ===
+				'assignments'
 					? 'bg-pine-dark text-white'
 					: 'bg-surface-subtle text-ink-muted hover:text-ink-primary'}"
 			>
@@ -188,7 +200,8 @@
 			<button
 				type="button"
 				onclick={() => (section = 'patterns')}
-				class="min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold transition {section === 'patterns'
+				class="min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold transition {section ===
+				'patterns'
 					? 'bg-pine-dark text-white'
 					: 'bg-surface-subtle text-ink-muted hover:text-ink-primary'}"
 			>
@@ -197,7 +210,8 @@
 			<button
 				type="button"
 				onclick={() => (section = 'team_skills')}
-				class="min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold transition {section === 'team_skills'
+				class="min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold transition {section ===
+				'team_skills'
 					? 'bg-pine-dark text-white'
 					: 'bg-surface-subtle text-ink-muted hover:text-ink-primary'}"
 			>
@@ -206,7 +220,8 @@
 			<button
 				type="button"
 				onclick={() => (section = 'grades')}
-				class="min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold transition {section === 'grades'
+				class="min-h-10 rounded-xl px-3.5 py-2 text-xs font-semibold transition {section ===
+				'grades'
 					? 'bg-pine-dark text-white'
 					: 'bg-surface-subtle text-ink-muted hover:text-ink-primary'}"
 			>
@@ -326,7 +341,9 @@
 			<div class="space-y-2.5 lg:col-span-3">
 				{#each assignments as asg (asg.id)}
 					{@const tpl = templateMap.get(asg.templateId)}
-					<div class="flex items-center justify-between gap-3 rounded-2xl border border-border-sage bg-white px-4 py-3 shadow-xs">
+					<div
+						class="flex items-center justify-between gap-3 rounded-2xl border border-border-sage bg-white px-4 py-3 shadow-xs"
+					>
 						<div class="min-w-0 flex-1">
 							<div class="flex items-center gap-2">
 								<p class="truncate text-sm font-bold text-ink-primary">
@@ -362,8 +379,11 @@
 						</div>
 					</div>
 				{:else}
-					<div class="rounded-2xl border border-dashed border-border-mid bg-white p-6 text-center text-xs text-ink-muted">
-						No task assignments created yet for {branchName}. Assign tasks to Open, Mid, Close, roles, or individuals on the left.
+					<div
+						class="rounded-2xl border border-dashed border-border-mid bg-white p-6 text-center text-xs text-ink-muted"
+					>
+						No task assignments created yet for {branchName}. Assign tasks to Open, Mid, Close,
+						roles, or individuals on the left.
 					</div>
 				{/each}
 			</div>
@@ -428,10 +448,14 @@
 
 			<div class="space-y-2.5 lg:col-span-3">
 				{#each shiftPatterns as pat (pat.id)}
-					<div class="flex items-center justify-between gap-3 rounded-2xl border border-border-sage bg-white px-4 py-3 shadow-xs">
+					<div
+						class="flex items-center justify-between gap-3 rounded-2xl border border-border-sage bg-white px-4 py-3 shadow-xs"
+					>
 						<div>
 							<div class="flex items-center gap-2">
-								<span class="rounded-md bg-pine-dark px-2 py-0.5 text-[10px] font-bold text-mint-soft">
+								<span
+									class="rounded-md bg-pine-dark px-2 py-0.5 text-[10px] font-bold text-mint-soft"
+								>
 									{pat.code}
 								</span>
 								<p class="text-sm font-bold text-ink-primary">{pat.name}</p>
@@ -473,9 +497,13 @@
 		<!-- TASKS & INSPECTION CRITERIA -->
 		<div class="space-y-3">
 			<!-- Search & Filter Bar -->
-			<div class="flex flex-col gap-2.5 rounded-2xl border border-border-sage bg-white p-3 shadow-xs sm:flex-row sm:flex-wrap sm:items-center">
+			<div
+				class="flex flex-col gap-2.5 rounded-2xl border border-border-sage bg-white p-3 shadow-xs sm:flex-row sm:flex-wrap sm:items-center"
+			>
 				<div class="relative min-w-0 flex-1 sm:min-w-52">
-					<Search class="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-ink-light" />
+					<Search
+						class="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-ink-light"
+					/>
 					<input
 						type="search"
 						bind:value={taskSearch}
@@ -533,7 +561,8 @@
 
 			{#if hasActiveTaskFilters}
 				<p class="px-1 text-xs text-ink-muted">
-					Showing <strong class="text-ink-primary">{filteredTemplates.length}</strong> of {templates.length} tasks
+					Showing <strong class="text-ink-primary">{filteredTemplates.length}</strong> of {templates.length}
+					tasks
 				</p>
 			{/if}
 
@@ -558,52 +587,66 @@
 			{:else}
 				<div class="space-y-2.5">
 					{#each filteredTemplates as tpl (tpl.id)}
-				<div class="flex flex-col gap-3 rounded-2xl border border-border-sage bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-					<div class="space-y-1">
-						<div class="flex flex-wrap items-center gap-2">
-							<h3 class="text-sm font-bold text-ink-primary">{tpl.title}</h3>
-							<StatusPill tone={tpl.active ? 'pass' : 'neutral'} label={tpl.active ? 'Active' : 'Archived'} />
-							<StatusPill
-								tone={tpl.inspectionMode === 'always' ? 'caution' : tpl.inspectionMode === 'none' ? 'neutral' : 'info'}
-								label={tpl.inspectionMode === 'always' ? 'Every time' : tpl.inspectionMode === 'none' ? 'No check' : 'By skill'}
-							/>
-						</div>
-						<p class="text-xs text-ink-muted">
-							{tpl.category} · {tpl.frequency} · {(tpl.inspectionPoints ?? []).length} check points · {tpl.branchId ? branchName : 'All Branches'}
-						</p>
-					</div>
-
-					<div class="flex flex-wrap items-center gap-1.5">
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							onclick={() => openEditTemplate(tpl)}
-							class="h-8 border-sage-accent/45 text-[11px] text-ink-primary hover:bg-surface-tint"
+						<div
+							class="flex flex-col gap-3 rounded-2xl border border-border-sage bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between"
 						>
-							<Settings2 class="mr-1 size-3.5" />
-							Edit Checks &amp; Guide
-						</Button>
-						<form method="POST" action="?/toggleTemplate" use:enhance>
-							<input type="hidden" name="templateId" value={tpl.id} />
-							<input type="hidden" name="active" value={String(!tpl.active)} />
-							<Button type="submit" variant="outline" size="sm" class="h-8 text-[11px]">
-								{tpl.active ? 'Archive' : 'Activate'}
-							</Button>
-						</form>
-						<form method="POST" action="?/deleteTemplate" use:enhance>
-							<input type="hidden" name="templateId" value={tpl.id} />
-							<Button
-								type="submit"
-								variant="outline"
-								size="sm"
-								class="h-8 border-status-danger/40 text-[11px] text-status-danger hover:border-status-danger hover:bg-status-danger hover:text-white"
-							>
-								<Trash2 class="size-3.5" />
-							</Button>
-						</form>
-					</div>
-				</div>
+							<div class="space-y-1">
+								<div class="flex flex-wrap items-center gap-2">
+									<h3 class="text-sm font-bold text-ink-primary">{tpl.title}</h3>
+									<StatusPill
+										tone={tpl.active ? 'pass' : 'neutral'}
+										label={tpl.active ? 'Active' : 'Archived'}
+									/>
+									<StatusPill
+										tone={tpl.inspectionMode === 'always'
+											? 'caution'
+											: tpl.inspectionMode === 'none'
+												? 'neutral'
+												: 'info'}
+										label={tpl.inspectionMode === 'always'
+											? 'Every time'
+											: tpl.inspectionMode === 'none'
+												? 'No check'
+												: 'By skill'}
+									/>
+								</div>
+								<p class="text-xs text-ink-muted">
+									{tpl.category} · {tpl.frequency} · {(tpl.inspectionPoints ?? []).length} check points
+									· {tpl.branchId ? branchName : 'All Branches'}
+								</p>
+							</div>
+
+							<div class="flex flex-wrap items-center gap-1.5">
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									onclick={() => openEditTemplate(tpl)}
+									class="h-8 border-sage-accent/45 text-[11px] text-ink-primary hover:bg-surface-tint"
+								>
+									<Settings2 class="mr-1 size-3.5" />
+									Edit Checks &amp; Guide
+								</Button>
+								<form method="POST" action="?/toggleTemplate" use:enhance>
+									<input type="hidden" name="templateId" value={tpl.id} />
+									<input type="hidden" name="active" value={String(!tpl.active)} />
+									<Button type="submit" variant="outline" size="sm" class="h-8 text-[11px]">
+										{tpl.active ? 'Archive' : 'Activate'}
+									</Button>
+								</form>
+								<form method="POST" action="?/deleteTemplate" use:enhance>
+									<input type="hidden" name="templateId" value={tpl.id} />
+									<Button
+										type="submit"
+										variant="outline"
+										size="sm"
+										class="h-8 border-status-danger/40 text-[11px] text-status-danger hover:border-status-danger hover:bg-status-danger hover:text-white"
+									>
+										<Trash2 class="size-3.5" />
+									</Button>
+								</form>
+							</div>
+						</div>
 					{/each}
 				</div>
 			{/if}
@@ -627,9 +670,7 @@
 			use:enhance
 			class="space-y-4 rounded-2xl border border-border-sage bg-white p-5 shadow-xs"
 		>
-			<h3 class="text-sm font-bold text-ink-primary">
-				How Often Each Skill Level Is Inspected
-			</h3>
+			<h3 class="text-sm font-bold text-ink-primary">How Often Each Skill Level Is Inspected</h3>
 
 			<div class="grid gap-3 sm:grid-cols-2">
 				{#each [0, 1, 2, 3] as const as g (g)}
@@ -670,7 +711,9 @@
 									/>
 								{:else}
 									<Label class="text-[11px]">Level</Label>
-									<div class="flex h-10 items-center rounded-lg border border-border-sage bg-white/70 px-3 text-[11px] font-medium text-ink-muted">
+									<div
+										class="flex h-10 items-center rounded-lg border border-border-sage bg-white/70 px-3 text-[11px] font-medium text-ink-muted"
+									>
 										Top level
 									</div>
 								{/if}
@@ -751,12 +794,7 @@
 
 				<div class="space-y-1.5">
 					<Label for="edit-notes" class="text-xs">Quick-tap notes for staff (one per line)</Label>
-					<Textarea
-						id="edit-notes"
-						name="quickNotesRaw"
-						bind:value={editQuickNotesRaw}
-						rows={3}
-					/>
+					<Textarea id="edit-notes" name="quickNotesRaw" bind:value={editQuickNotesRaw} rows={3} />
 				</div>
 
 				<div class="space-y-2">
@@ -775,7 +813,9 @@
 					</div>
 					<input type="hidden" name="tutorialStepsRaw" value={serializedTutorialSteps} />
 					{#if editTutorialSteps.length === 0}
-						<p class="rounded-xl border border-dashed border-border-mid bg-surface-subtle px-3 py-2.5 text-xs text-ink-muted">
+						<p
+							class="rounded-xl border border-dashed border-border-mid bg-surface-subtle px-3 py-2.5 text-xs text-ink-muted"
+						>
 							No custom steps yet. Click Add Step to build a guide.
 						</p>
 					{:else}
@@ -788,7 +828,7 @@
 											type="button"
 											onclick={() => removeTutorialStep(idx)}
 											aria-label={`Remove step ${idx + 1}`}
-											class="text-ink-muted transition hover:text-status-danger"
+											class="text-ink-muted transition hover:text-ink-primary"
 										>
 											<X class="size-3.5" />
 										</button>

@@ -23,12 +23,7 @@ export const STAFF_DOCUMENT_TYPE_LABELS: Record<StaffDocumentType, string> = {
 	other: 'Other HR Document'
 };
 
-export type ExtractionStatus =
-	| 'pending'
-	| 'processing'
-	| 'completed'
-	| 'failed'
-	| 'not_applicable';
+export type ExtractionStatus = 'pending' | 'processing' | 'completed' | 'failed' | 'not_applicable';
 
 export interface ExtractedContractTerms {
 	contractType: ContractType | null;
@@ -84,7 +79,7 @@ const extractedContractSchema = z.object({
 function stripMarkdownFences(raw: string): string {
 	const trimmed = raw.trim();
 	const match = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-	return match ? match[1].trim() : trimmed;
+	return match?.[1] ? match[1].trim() : trimmed;
 }
 
 export function parseContractExtractionJson(rawText: string): ExtractedContractTerms {
@@ -128,7 +123,7 @@ export function parseContractExtractionJson(rawText: string): ExtractedContractT
 export function computeNextRetryDelayMs(attemptNumber: number): number {
 	const scheduleSeconds = [30, 120, 300, 900, 1800, 3600];
 	const idx = Math.max(0, Math.min(attemptNumber - 1, scheduleSeconds.length - 1));
-	return scheduleSeconds[idx] * 1000;
+	return (scheduleSeconds[idx] ?? 60) * 1000;
 }
 
 export interface StaffHoursMetrics {

@@ -20,7 +20,11 @@ export function hashTillToken(rawToken: string): string {
 	return createHash('sha256').update(rawToken.trim()).digest('hex');
 }
 
-export function generateTillToken(): { plainToken: string; tokenPrefix: string; tokenHash: string } {
+export function generateTillToken(): {
+	plainToken: string;
+	tokenPrefix: string;
+	tokenHash: string;
+} {
 	const secret = randomBytes(32).toString('base64url');
 	const plainToken = `${TILL_TOKEN_PREFIX}${secret}`;
 	const tokenPrefix = plainToken.slice(0, 15);
@@ -79,6 +83,7 @@ export async function createTillDevice(
 		})
 		.returning();
 
+	if (!device) throw new Error('Failed to create till device.');
 	await writeAuditLog({
 		actor,
 		eventType: 'till_device_created',

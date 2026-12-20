@@ -25,7 +25,8 @@ export const variables = defineEnvVars({
 	},
 	GEMINI_SCANNER_API_KEY: {
 		schema: optionalString,
-		description: 'Google AI Studio API key for Close Day Z-read and invoice vision scanning (server-only)'
+		description:
+			'Google AI Studio API key for Close Day Z-read and invoice vision scanning (server-only)'
 	},
 	SUPABASE_URL: {
 		schema: optionalString,
@@ -37,6 +38,7 @@ export const variables = defineEnvVars({
 	},
 	SUPABASE_INVOICE_BUCKET: {
 		schema: optionalString,
-		description: 'Optional Supabase Storage bucket name for supplier invoices (defaults to supplier-invoices)'
+		description:
+			'Optional Supabase Storage bucket name for supplier invoices (defaults to supplier-invoices)'
 	}
 });

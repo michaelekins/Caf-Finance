@@ -2,10 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { error } from '@sveltejs/kit';
 import { hashPassword } from 'better-auth/crypto';
 import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
-import {
-	normalizeStaffContractProfile,
-	type StaffContractProfile
-} from '#lib/domain/rota-ai';
+import { normalizeStaffContractProfile, type StaffContractProfile } from '#lib/domain/rota-ai';
 import type { AuditSeverity, BranchScope } from '#lib/domain/types';
 import { assertCanManageTargetUser, assertStoreAccess } from '#lib/server/auth/guards';
 import { db, schema, type AuditLogRow, type UserRow } from '#lib/server/db';
@@ -177,6 +174,7 @@ export async function createUser(
 		return u;
 	});
 
+	if (!created) throw new Error('Failed to create user.');
 	await writeAuditLog({
 		actor,
 		eventType: 'profile_created',
@@ -261,6 +259,7 @@ export async function updateUser(
 		.where(eq(schema.user.id, targetUserId))
 		.returning();
 
+	if (!updated) throw new Error('User not found.');
 	await writeAuditLog({
 		actor,
 		eventType: input.customPermissions ? 'permissions_updated' : 'profile_updated',
@@ -318,6 +317,7 @@ export async function setUserActive(
 		return u;
 	});
 
+	if (!updated) throw new Error('User not found.');
 	await writeAuditLog({
 		actor,
 		eventType: 'profile_status_changed',

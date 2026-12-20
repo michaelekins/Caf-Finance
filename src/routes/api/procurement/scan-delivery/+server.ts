@@ -13,9 +13,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		const branchId = String(fd.get('branchId') || locals.activeBranch || 'battlefield').trim();
 		const purchaseOrderId = String(fd.get('purchaseOrderId') || '').trim() || null;
 		const cooksafeStatusRaw = String(fd.get('cooksafeStatus') || 'na').trim();
-		const cooksafeStatus = (['na', 'pass', 'caution', 'rejected'].includes(cooksafeStatusRaw)
-			? cooksafeStatusRaw
-			: 'na') as 'na' | 'pass' | 'caution' | 'rejected';
+		const cooksafeStatus = (
+			['na', 'pass', 'caution', 'rejected'].includes(cooksafeStatusRaw) ? cooksafeStatusRaw : 'na'
+		) as 'na' | 'pass' | 'caution' | 'rejected';
 		const cooksafeTempRaw = String(fd.get('cooksafeTempC') || '').trim();
 		const cooksafeTempC =
 			cooksafeTempRaw !== '' && Number.isFinite(Number(cooksafeTempRaw))
@@ -24,8 +24,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		const cooksafeNotes = String(fd.get('cooksafeNotes') || '').trim();
 		const sourceRaw = String(fd.get('source') || 'camera').trim();
 		const source = (['camera', 'upload'].includes(sourceRaw) ? sourceRaw : 'camera') as
-			| 'camera'
-			| 'upload';
+			'camera' | 'upload';
 
 		const rawFiles = fd.getAll('files').filter((f): f is File => f instanceof File && f.size > 0);
 		if (rawFiles.length === 0) {

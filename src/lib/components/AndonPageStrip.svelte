@@ -38,7 +38,9 @@
 				<details
 					class="rounded-xl border border-border-sage bg-surface-subtle/80 px-4 py-2 text-xs text-ink-muted"
 				>
-					<summary class="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold">
+					<summary
+						class="flex cursor-pointer list-none items-center justify-between gap-2 font-semibold"
+					>
 						<span class="inline-flex items-center gap-2">
 							<CheckCircle2 class="size-3.5 text-sage-accent" />
 							<span>

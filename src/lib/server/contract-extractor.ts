@@ -1,11 +1,16 @@
 import { env } from '$env/dynamic/private';
-import { and, asc, eq, lte } from 'drizzle-orm';
 import {
 	computeNextRetryDelayMs,
 	parseContractExtractionJson,
 	type ExtractedContractTerms
 } from '#lib/domain/staff-profile';
-import { db, schema } from '#lib/server/db';
+import {
+	claimStaffDocumentJob,
+	completeStaffDocumentJob,
+	failStaffDocumentJob,
+	listDueStaffDocumentJobs,
+	requeueStaffDocumentJob
+} from '#lib/server/stores/contract-jobs.store';
 
 const CONTRACT_EXTRACTION_PROMPT = `
 You are extracting structured UK employment contract terms for a café staff member (Spill The Beans).
@@ -71,11 +76,7 @@ export async function extractContractWithGemini(
 ): Promise<{ terms: ExtractedContractTerms; model: string }> {
 	const apiKey = (env.GEMINI_SCANNER_API_KEY ?? process.env.GEMINI_SCANNER_API_KEY)?.trim();
 	if (!apiKey) {
-		throw new ContractExtractionError(
-			'GEMINI_SCANNER_API_KEY is not configured.',
-			false,
-			503
-		);
+		throw new ContractExtractionError('GEMINI_SCANNER_API_KEY is not configured.', false, 503);
 	}
 
 	let lastMessage = 'Gemini could not extract contract terms.';
@@ -84,6 +85,7 @@ export async function extractContractWithGemini(
 
 	for (let i = 0; i < CONTRACT_MODELS.length; i++) {
 		const model = CONTRACT_MODELS[i];
+		if (!model) continue;
 		const hasNext = i < CONTRACT_MODELS.length - 1;
 		const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
@@ -131,8 +133,7 @@ export async function extractContractWithGemini(
 
 			lastStatus = response.status;
 			lastRetryable = RETRYABLE_STATUS_CODES.has(response.status);
-			lastMessage =
-				data?.error?.message || `Gemini (${model}) returned HTTP ${response.status}.`;
+			lastMessage = data?.error?.message || `Gemini (${model}) returned HTTP ${response.status}.`;
 
 			if (hasNext && lastRetryable) continue;
 			break;
@@ -173,28 +174,11 @@ export async function processStaffDocumentExtractionQueue(options?: {
 	const limit = options?.limit ?? 3;
 	const now = new Date();
 
-	const dueJobs = options?.documentId
-		? await db
-				.select()
-				.from(schema.staffDocuments)
-				.where(
-					and(
-						eq(schema.staffDocuments.id, options.documentId),
-						eq(schema.staffDocuments.extractionStatus, 'pending')
-					)
-				)
-				.limit(1)
-		: await db
-				.select()
-				.from(schema.staffDocuments)
-				.where(
-					and(
-						eq(schema.staffDocuments.extractionStatus, 'pending'),
-						lte(schema.staffDocuments.nextRetryAt, now)
-					)
-				)
-				.orderBy(asc(schema.staffDocuments.nextRetryAt))
-				.limit(limit);
+	const dueJobs = await listDueStaffDocumentJobs({
+		documentId: options?.documentId,
+		limit,
+		now
+	});
 
 	const result: QueueProcessResult = {
 		processed: 0,
@@ -205,20 +189,7 @@ export async function processStaffDocumentExtractionQueue(options?: {
 
 	for (const job of dueJobs) {
 		// Atomic claim so concurrent workers don't double-process the same job
-		const [claimed] = await db
-			.update(schema.staffDocuments)
-			.set({
-				extractionStatus: 'processing',
-				lastAttemptedAt: new Date(),
-				updatedAt: new Date()
-			})
-			.where(
-				and(
-					eq(schema.staffDocuments.id, job.id),
-					eq(schema.staffDocuments.extractionStatus, 'pending')
-				)
-			)
-			.returning();
+		const claimed = await claimStaffDocumentJob(job.id);
 
 		if (!claimed) continue;
 		result.processed += 1;
@@ -231,19 +202,7 @@ export async function processStaffDocumentExtractionQueue(options?: {
 				claimed.mimeType
 			);
 
-			await db
-				.update(schema.staffDocuments)
-				.set({
-					extractionStatus: 'completed',
-					extractionAttempts: nextAttempt,
-					extractedAt: new Date(),
-					extractedModel: model,
-					extractedTerms: terms,
-					extractionError: null,
-					nextRetryAt: null,
-					updatedAt: new Date()
-				})
-				.where(eq(schema.staffDocuments.id, claimed.id));
+			await completeStaffDocumentJob(claimed.id, nextAttempt, model, terms);
 
 			result.completed += 1;
 		} catch (err) {
@@ -252,29 +211,16 @@ export async function processStaffDocumentExtractionQueue(options?: {
 			const exhausted = !retryable || nextAttempt >= claimed.maxAttempts;
 
 			if (exhausted) {
-				await db
-					.update(schema.staffDocuments)
-					.set({
-						extractionStatus: 'failed',
-						extractionAttempts: nextAttempt,
-						extractionError: message,
-						nextRetryAt: null,
-						updatedAt: new Date()
-					})
-					.where(eq(schema.staffDocuments.id, claimed.id));
+				await failStaffDocumentJob(claimed.id, nextAttempt, message);
 				result.failed += 1;
 			} else {
 				const delayMs = computeNextRetryDelayMs(nextAttempt);
-				await db
-					.update(schema.staffDocuments)
-					.set({
-						extractionStatus: 'pending',
-						extractionAttempts: nextAttempt,
-						extractionError: message,
-						nextRetryAt: new Date(Date.now() + delayMs),
-						updatedAt: new Date()
-					})
-					.where(eq(schema.staffDocuments.id, claimed.id));
+				await requeueStaffDocumentJob(
+					claimed.id,
+					nextAttempt,
+					message,
+					new Date(Date.now() + delayMs)
+				);
 				result.requeued += 1;
 			}
 		}

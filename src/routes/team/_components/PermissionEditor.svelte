@@ -18,9 +18,7 @@
 	const visibleGroups = $derived(
 		CONFIGURABLE_PERMISSION_GROUPS.map((group) => ({
 			...group,
-			items: group.items.filter((item) =>
-				hasPermission(currentUser, item.resource, item.action)
-			)
+			items: group.items.filter((item) => hasPermission(currentUser, item.resource, item.action))
 		})).filter((group) => group.items.length > 0)
 	);
 
@@ -46,9 +44,7 @@
 	<div class="rounded-xl border border-[#D5E2DC] bg-[#F4F8F6] p-3.5">
 		<div class="mb-2.5 flex items-center justify-between gap-2">
 			<div>
-				<p class="text-xs font-semibold tracking-wide text-[#17221D] uppercase">
-					Page Access
-				</p>
+				<p class="text-xs font-semibold tracking-wide text-[#17221D] uppercase">Page Access</p>
 				<p class="text-[11px] text-[#4C6158]">
 					Toggle which areas this {targetRole} account can see and use.
 				</p>
@@ -77,7 +73,7 @@
 								</span>
 								{#if checked !== isDefault}
 									<span
-										class="rounded bg-[#EAF2EE] px-1.5 py-0.5 text-[10px] font-medium text-[#2E6F56]"
+										class="rounded bg-[#EAF2EE] px-1.5 py-0.5 text-[10px] font-medium text-[#17221D]"
 									>
 										{checked ? 'Allowed' : 'Blocked'}
 									</span>

@@ -187,6 +187,7 @@ export async function draftRotaWithGemini(req: RotaDraftRequest): Promise<RotaDr
 
 	for (let i = 0; i < ROTA_MODELS.length; i++) {
 		const model = ROTA_MODELS[i];
+		if (!model) continue;
 		const hasNextModel = i < ROTA_MODELS.length - 1;
 
 		try {
@@ -229,10 +230,7 @@ export async function draftRotaWithGemini(req: RotaDraftRequest): Promise<RotaDr
 		);
 	}
 	if (lastStatus === 429) {
-		throw new RotaAiError(
-			'Gemini rate limit reached. Please wait a minute and try again.',
-			429
-		);
+		throw new RotaAiError('Gemini rate limit reached. Please wait a minute and try again.', 429);
 	}
 
 	throw new RotaAiError(lastErrorMessage, lastStatus >= 400 && lastStatus < 600 ? lastStatus : 502);

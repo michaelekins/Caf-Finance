@@ -6,18 +6,12 @@
 		Check,
 		CheckCircle2,
 		Download,
-		KeyRound,
-		Lock,
 		Minus,
-		Pencil,
 		Search,
 		Shield,
 		ShieldCheck,
-		Trash2,
-		UserCheck,
 		UserPlus,
-		Users,
-		UserX
+		Users
 	} from '@lucide/svelte';
 	import ContextStatBar from '#lib/components/ContextStatBar.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
@@ -26,10 +20,7 @@
 	import { Input } from '#lib/components/ui/input';
 	import { Label } from '#lib/components/ui/label';
 	import * as Tabs from '#lib/components/ui/tabs';
-	import {
-		CONTRACT_TYPES,
-		CONTRACT_TYPE_LABELS
-	} from '#lib/domain/rota-ai';
+	import { CONTRACT_TYPES, CONTRACT_TYPE_LABELS } from '#lib/domain/rota-ai';
 	import { DAY_KEYS, type AppRole, type AuditSeverity, type BranchScope } from '#lib/domain/types';
 	import { ROTA_ROLE_PRESETS } from '../rota/_components/rota-helpers';
 	import { formatUKDate } from '#lib/format';
@@ -100,7 +91,7 @@
 		return `/api/export/audit-logs?${params.toString()}`;
 	});
 
-	const financePermOptions = [
+	const _financePermOptions = [
 		{ key: 'pnl', label: '1. P&L Overview' },
 		{ key: 'wdbAnalytics', label: '2. Historical WDB Analytics' },
 		{ key: 'menu', label: '3. Menu & Margin' },
@@ -223,16 +214,16 @@
 		}
 	];
 
-	function canManage(target: TeamUser): boolean {
+	function _canManage(target: TeamUser): boolean {
 		if (!currentUser) return false;
 		return canManageTargetUser(currentUser, target);
 	}
 
-	function isLastActiveAdmin(target: TeamUser): boolean {
+	function _isLastActiveAdmin(target: TeamUser): boolean {
 		return target.role === 'admin' && target.active && data.activeAdminCount <= 1;
 	}
 
-	function openEdit(user: TeamUser): void {
+	function _openEdit(user: TeamUser): void {
 		editTarget = user;
 		editRole = user.role;
 		editBranch = user.branchAccess;
@@ -263,7 +254,6 @@
 	}
 </script>
 
-
 <div class="space-y-6">
 	<!-- Header Banner -->
 	<section
@@ -293,7 +283,9 @@
 					>
 						<span>More ▾</span>
 					</summary>
-					<div class="absolute right-0 z-20 mt-2 w-48 rounded-xl border border-[#D5E2DC] bg-white p-1.5 shadow-lg">
+					<div
+						class="absolute right-0 z-20 mt-2 w-48 rounded-xl border border-[#D5E2DC] bg-white p-1.5 shadow-lg"
+					>
 						<a
 							href="/api/export/team?format=csv"
 							class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#17221D] hover:bg-[#EAF2EE]"
@@ -436,8 +428,6 @@
 						<tbody class="divide-y divide-border-sage">
 							{#each filteredUsers as member (member.id)}
 								{@const isSelf = currentUser?.id === member.id}
-								{@const manageable = canManage(member)}
-								{@const lastAdmin = isLastActiveAdmin(member)}
 								{@const sp = member.schedulingProfile}
 								<tr class="transition-colors hover:bg-surface-subtle/70">
 									<td class="px-4 py-3.5">
@@ -485,18 +475,24 @@
 												{CONTRACT_TYPE_LABELS[sp.contractType]}
 												{#if sp.minWeeklyHrs > 0 || sp.maxWeeklyHrs !== null}
 													<span class="text-ink-muted">
-														· {sp.minWeeklyHrs}h{sp.maxWeeklyHrs !== null ? `–${sp.maxWeeklyHrs}h` : '+'}
+														· {sp.minWeeklyHrs}h{sp.maxWeeklyHrs !== null
+															? `–${sp.maxWeeklyHrs}h`
+															: '+'}
 													</span>
 												{/if}
 											</div>
 											<div class="flex flex-wrap gap-1 text-[11px] text-ink-muted">
 												{#if sp.canOpen}
-													<span class="rounded bg-status-pass-soft px-1.5 py-0.5 font-medium text-status-pass">
+													<span
+														class="rounded bg-status-pass-soft px-1.5 py-0.5 font-medium text-ink-primary"
+													>
 														Opener
 													</span>
 												{/if}
 												{#if sp.canClose}
-													<span class="rounded bg-pine-mid px-1.5 py-0.5 font-medium text-mint-light">
+													<span
+														class="rounded bg-pine-mid px-1.5 py-0.5 font-medium text-mint-light"
+													>
 														Closer
 													</span>
 												{/if}
@@ -666,9 +662,7 @@
 					class="flex flex-wrap items-center justify-between gap-3 border-b border-border-sage bg-surface-subtle px-5 py-4"
 				>
 					<div>
-						<h2 class="text-sm font-bold text-ink-primary">
-							Role Permissions Summary
-						</h2>
+						<h2 class="text-sm font-bold text-ink-primary">Role Permissions Summary</h2>
 						<p class="mt-0.5 text-xs text-ink-muted">
 							Applied automatically across every screen, report, and branch action.
 						</p>
@@ -679,7 +673,7 @@
 							variant="outline"
 							size="sm"
 							onclick={() => (activeTab = 'members')}
-							class="border-sage-accent/40 text-sage-accent hover:bg-sage-soft"
+							class="hover:bg-sage-soft border-sage-accent/40 text-ink-primary"
 						>
 							Edit User Access
 						</Button>
@@ -875,11 +869,29 @@
 				<div class="grid gap-3 sm:grid-cols-2">
 					<div class="space-y-1">
 						<Label for="create-min-hrs" class="text-xs">Min weekly hours</Label>
-						<Input id="create-min-hrs" name="minWeeklyHrs" type="number" min="0" max="80" step="0.5" value="0" class="bg-white" />
+						<Input
+							id="create-min-hrs"
+							name="minWeeklyHrs"
+							type="number"
+							min="0"
+							max="80"
+							step="0.5"
+							value="0"
+							class="bg-white"
+						/>
 					</div>
 					<div class="space-y-1">
 						<Label for="create-max-hrs" class="text-xs">Max weekly hours (optional)</Label>
-						<Input id="create-max-hrs" name="maxWeeklyHrs" type="number" min="0" max="80" step="0.5" placeholder="No cap" class="bg-white" />
+						<Input
+							id="create-max-hrs"
+							name="maxWeeklyHrs"
+							type="number"
+							min="0"
+							max="80"
+							step="0.5"
+							placeholder="No cap"
+							class="bg-white"
+						/>
 					</div>
 				</div>
 				<div class="flex flex-wrap items-center gap-4 text-xs text-ink-primary">
@@ -896,7 +908,9 @@
 					<span class="text-xs font-medium text-ink-primary">Recurring unavailable days</span>
 					<div class="flex flex-wrap gap-2">
 						{#each DAY_KEYS as day (day)}
-							<label class="flex items-center gap-1 rounded-md border border-border-mid bg-white px-2 py-1 text-xs">
+							<label
+								class="flex items-center gap-1 rounded-md border border-border-mid bg-white px-2 py-1 text-xs"
+							>
 								<input type="checkbox" name={`unavail_${day}`} class="accent-sage-accent" />
 								<span>{day}</span>
 							</label>
@@ -1016,10 +1030,7 @@
 								class="h-9 w-full rounded-lg border border-border-mid bg-white px-2.5 text-xs"
 							>
 								{#each CONTRACT_TYPES as ct (ct)}
-									<option
-										value={ct}
-										selected={ct === editTarget.schedulingProfile.contractType}
-									>
+									<option value={ct} selected={ct === editTarget.schedulingProfile.contractType}>
 										{CONTRACT_TYPE_LABELS[ct]}
 									</option>
 								{/each}

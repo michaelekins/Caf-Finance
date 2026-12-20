@@ -1,11 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import {
-		CheckCircle2,
-		Download,
-		Lock,
-		Upload
-	} from '@lucide/svelte';
+	import { CheckCircle2, Download, Lock, Upload } from '@lucide/svelte';
 	import AndonPageStrip from '#lib/components/AndonPageStrip.svelte';
 	import ContextStatBar from '#lib/components/ContextStatBar.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
@@ -34,8 +29,7 @@
 		const paidIn = data.statements.reduce((s, r) => s + r.paidIn, 0);
 		const withdrawn = data.statements.reduce((s, r) => s + r.withdrawn, 0);
 		const txns = data.statements.reduce((s, r) => s + r.txnCount, 0);
-		const finalClose =
-			data.statements.length > 0 ? data.statements[data.statements.length - 1].newBalance : 0;
+		const finalClose = data.statements.at(-1)?.newBalance ?? 0;
 		const allPennyExact = data.statements.every(
 			(s) => Math.abs(s.pennyVariance) < 0.005 && s.chainOk
 		);
@@ -43,7 +37,6 @@
 	});
 	const auditSignals = $derived(data.andon.signals.filter((s) => s.id === 'books_integrity'));
 </script>
-
 
 <div class="space-y-5">
 	{#if form?.success}
@@ -98,11 +91,10 @@
 			class="flex flex-wrap items-center justify-between gap-2 border-b border-border-sage px-5 py-4"
 		>
 			<div>
-				<h2 class="text-base font-bold text-ink-primary">
-					Bank Statement Check
-				</h2>
+				<h2 class="text-base font-bold text-ink-primary">Bank Statement Check</h2>
 				<p class="text-xs text-ink-muted">
-					Checks that each statement&apos;s opening and closing balances match the prior statement to the penny
+					Checks that each statement&apos;s opening and closing balances match the prior statement
+					to the penny
 				</p>
 			</div>
 			<a
@@ -292,9 +284,7 @@
 				<div class="flex items-center gap-2">
 					<Upload class="size-4 text-sage-accent" />
 					<div>
-						<h2 class="text-base font-bold text-ink-primary">
-							Import Bank Statement (CSV)
-						</h2>
+						<h2 class="text-base font-bold text-ink-primary">Import Bank Statement (CSV)</h2>
 						<p class="text-xs text-ink-muted">
 							Upload or paste a bank CSV export (`Date, Description, Value, Balance` or `PaidIn,
 							Withdrawn`). Classified using your rules in Settings; existing IDs are skipped.

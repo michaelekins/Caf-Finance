@@ -44,7 +44,7 @@ export function parseNumeric(value: string | number | null | undefined): number 
 
 function parseIsoDateUTC(iso: string): Date {
 	const clean = iso.slice(0, 10);
-	const [y, m, d] = clean.split('-').map(Number);
+	const [y = 1970, m = 1, d = 1] = clean.split('-').map(Number);
 	return new Date(Date.UTC(y, (m || 1) - 1, d || 1));
 }
 
@@ -92,7 +92,7 @@ export function getReadingDateForDay(weekCommencingMonday: string, dayKey: DayKe
 
 export function getTodayDayKey(date = new Date()): DayKey {
 	const map: readonly DayKey[] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-	return map[date.getDay()];
+	return map[date.getDay()] ?? 'Mon';
 }
 
 // ============================================================================

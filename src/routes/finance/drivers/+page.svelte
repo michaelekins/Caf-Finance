@@ -9,10 +9,7 @@
 	import SimpleSvgChart from '#lib/components/SimpleSvgChart.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
 	import { round2 } from '#lib/domain/calculations';
-	import {
-		periodToSearchParams,
-		type FinancePeriodSelection
-	} from '#lib/domain/finance-periods';
+	import { periodToSearchParams, type FinancePeriodSelection } from '#lib/domain/finance-periods';
 	import { downloadFile, formatGBP, formatNumber, formatPct, toCsv } from '#lib/format';
 	import { formatMonthShort } from '../finance-meta';
 	import type { PageProps } from './$types';
@@ -28,11 +25,11 @@
 		const params = new SvelteURLSearchParams();
 		params.set('category', category);
 		const months = data.resolvedPeriod.months;
-		if (months.length === 1) {
+		if (months.length === 1 && months[0]) {
 			params.set('month', months[0]);
 		} else if (months.length > 1) {
-			params.set('monthFrom', months[0]);
-			params.set('monthTo', months[months.length - 1]);
+			params.set('monthFrom', months[0] ?? '');
+			params.set('monthTo', months.at(-1) ?? '');
 		}
 		return `/finance/ledger?${params.toString()}`;
 	}
@@ -140,7 +137,6 @@
 	}
 </script>
 
-
 <div class="space-y-5">
 	<!-- Historic Period Selector -->
 	<FinancePeriodBar
@@ -167,10 +163,26 @@
 	<!-- Quiet Context Strip -->
 	<ContextStatBar
 		items={[
-			{ label: 'Food + Staff Cost', value: formatPct(primeCostPct), subtext: `Target ≤ ${data.andon.thresholds.primeCostCautionPct}%` },
-			{ label: 'Food & Packaging', value: formatPct(cogsShare), subtext: `Target ≤ ${data.andon.thresholds.cogsMaxPct}%` },
-			{ label: 'Staff Cost', value: formatPct(labourShare), subtext: `Target ≤ ${data.andon.thresholds.labourMaxPct}%` },
-			{ label: `${data.resolvedPeriod.shortLabel} Revenue`, value: formatGBP(data.totalRevenue), subtext: `Costs ${formatGBP(data.totalOpOutflows)}` }
+			{
+				label: 'Food + Staff Cost',
+				value: formatPct(primeCostPct),
+				subtext: `Target ≤ ${data.andon.thresholds.primeCostCautionPct}%`
+			},
+			{
+				label: 'Food & Packaging',
+				value: formatPct(cogsShare),
+				subtext: `Target ≤ ${data.andon.thresholds.cogsMaxPct}%`
+			},
+			{
+				label: 'Staff Cost',
+				value: formatPct(labourShare),
+				subtext: `Target ≤ ${data.andon.thresholds.labourMaxPct}%`
+			},
+			{
+				label: `${data.resolvedPeriod.shortLabel} Revenue`,
+				value: formatGBP(data.totalRevenue),
+				subtext: `Costs ${formatGBP(data.totalOpOutflows)}`
+			}
 		]}
 	/>
 
@@ -196,7 +208,9 @@
 						{@const tone = benchTone(b.actualPct, b.high)}
 						<tr>
 							<td class="px-4 py-2.5 font-semibold text-ink-primary">{b.name}</td>
-							<td class="px-4 py-2.5 text-right font-bold tabular-nums">{formatPct(b.actualPct)}</td>
+							<td class="px-4 py-2.5 text-right font-bold tabular-nums">
+								{formatPct(b.actualPct)}
+							</td>
 							<td class="px-4 py-2.5 text-right text-ink-muted tabular-nums">{b.bandLabel}</td>
 							<td class="px-4 py-2.5">
 								<StatusPill
@@ -221,9 +235,7 @@
 		<section class="rounded-2xl border border-border-sage bg-white p-5 shadow-xs lg:col-span-7">
 			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 				<div>
-					<h2 class="text-base font-bold text-ink-primary">
-						Monthly Costs (% of Sales)
-					</h2>
+					<h2 class="text-base font-bold text-ink-primary">Monthly Costs (% of Sales)</h2>
 					<p class="text-xs text-ink-muted">
 						Last 12 full months · Watch quarterly rent spikes in Dec/Mar/Jun/Sep
 					</p>
@@ -407,9 +419,9 @@
 	>
 		<Zap class="mt-0.5 size-4 shrink-0 text-sage-accent" />
 		<p>
-			<strong>UK Independent Café Rule:</strong> Combined Food + Staff Cost should remain
-			below <strong>{data.andon.thresholds.primeCostCautionPct}% of net revenue</strong> to comfortably fund commercial rent, utilities, HMRC liabilities,
-			debt service, and director drawings.
+			<strong>UK Independent Café Rule:</strong> Combined Food + Staff Cost should remain below
+			<strong>{data.andon.thresholds.primeCostCautionPct}% of net revenue</strong> to comfortably fund
+			commercial rent, utilities, HMRC liabilities, debt service, and director drawings.
 		</p>
 	</div>
 </div>

@@ -114,9 +114,7 @@ export function mergeAndonThresholds(
 	return result;
 }
 
-function makeSignal(
-	base: Omit<AndonSignal, 'effectiveSeverity' | 'resolution'>
-): AndonSignal {
+function makeSignal(base: Omit<AndonSignal, 'effectiveSeverity' | 'resolution'>): AndonSignal {
 	return {
 		...base,
 		effectiveSeverity: base.severity,
@@ -170,7 +168,8 @@ export function evaluateColdStorageSignal(input: {
 	} else if (!weekVerified) {
 		severity = 'caution';
 		triggerSummary = 'This week’s temperature log still needs manager sign-off.';
-		actionPlan = 'Review this week’s temperatures, confirm the thermometer check, and sign off the sheet.';
+		actionPlan =
+			'Review this week’s temperatures, confirm the thermometer check, and sign off the sheet.';
 	}
 
 	return makeSignal({
@@ -189,7 +188,8 @@ export function evaluateColdStorageSignal(input: {
 		severity,
 		triggerSummary,
 		actionPlan,
-		ownerRole: criticalCount > 0 || (totalUnits > 0 && amLogged < totalUnits) ? 'Staff' : 'Branch Manager',
+		ownerRole:
+			criticalCount > 0 || (totalUnits > 0 && amLogged < totalUnits) ? 'Staff' : 'Branch Manager',
 		actionHref: '/fridge',
 		actionLabel: 'Open Fridge Temps',
 		canAcknowledge: false
@@ -235,13 +235,13 @@ export function evaluateShiftChecksSignal(input: {
 	} else if (attentionCount > 0) {
 		severity = 'critical';
 		triggerSummary = `${attentionCount} shift check${attentionCount === 1 ? '' : 's'} flagged an issue today.`;
-		actionPlan =
-			'Look into the flagged check, fix the issue, and log it again once sorted.';
+		actionPlan = 'Look into the flagged check, fix the issue, and log it again once sorted.';
 	} else if (totalActiveTemplates > 0 && completedTodayCount < totalActiveTemplates) {
 		severity = 'caution';
 		const remaining = totalActiveTemplates - completedTodayCount;
 		triggerSummary = `${remaining} shift check${remaining === 1 ? '' : 's'} still to do today (${completedTodayCount} of ${totalActiveTemplates} done).`;
-		actionPlan = 'Finish the remaining opening, mid-shift, or closing checks before the end of shift.';
+		actionPlan =
+			'Finish the remaining opening, mid-shift, or closing checks before the end of shift.';
 	} else if (awaitingInspectionCount > 0 || pendingVerificationCount > 0) {
 		severity = 'caution';
 		const count = awaitingInspectionCount > 0 ? awaitingInspectionCount : pendingVerificationCount;
@@ -474,8 +474,7 @@ export function evaluateFoodGpSignal(input: {
 	} else if (hasSales && foodGpPct < thresholds.foodGpCautionPct) {
 		severity = 'caution';
 		triggerSummary = `Food & drink profit margin is ${formatPct(foodGpPct)} (below the ${formatPct(thresholds.foodGpCautionPct)} target).`;
-		actionPlan =
-			'Check closing stock count, portion sizes, and recent supplier price rises.';
+		actionPlan = 'Check closing stock count, portion sizes, and recent supplier price rises.';
 	}
 
 	return makeSignal({
@@ -524,7 +523,8 @@ export function evaluateWastageSignal(input: {
 	} else if (grossSales > 0 && pct > thresholds.wastageCautionPct) {
 		severity = 'caution';
 		triggerSummary = `Food wastage is ${formatPct(pct)} (${formatGBP(wastageSalesVal)}) — above the ${formatPct(thresholds.wastageCautionPct)} target.`;
-		actionPlan = 'Check which items are being binned most and trim next week’s pastry and deli orders.';
+		actionPlan =
+			'Check which items are being binned most and trim next week’s pastry and deli orders.';
 	}
 
 	return makeSignal({
@@ -610,18 +610,12 @@ export function evaluateRotaLabourSignal(input: {
 	grossSales: number;
 	thresholds: AndonThresholds;
 }): AndonSignal {
-	const {
-		branchId,
-		periodKey,
-		forecastHrs,
-		actualHrs,
-		operationalHrs,
-		grossSales,
-		thresholds
-	} = input;
+	const { branchId, periodKey, forecastHrs, actualHrs, operationalHrs, grossSales, thresholds } =
+		input;
 
 	const hrsVar = round2(actualHrs - forecastHrs);
-	const salesPerManHr = operationalHrs > 0 && grossSales > 0 ? round2(grossSales / operationalHrs) : 0;
+	const salesPerManHr =
+		operationalHrs > 0 && grossSales > 0 ? round2(grossSales / operationalHrs) : 0;
 	const hasEfficiency = operationalHrs > 0 && grossSales > 0;
 
 	let severity: AndonSeverity = 'ok';
@@ -895,6 +889,8 @@ export function computeSupplierScorecards(
 		const creepPct =
 			priorAvg > 0 && priorSlice.length > 0 ? round2(((recentAvg - priorAvg) / priorAvg) * 100) : 0;
 
+		if (!latest) continue;
+
 		scorecards.push({
 			supplier,
 			primarySource: latest.source,
@@ -934,13 +930,17 @@ export function evaluateSupplierCreepSignal(input: {
 	if (criticalList.length > 0) {
 		severity = 'critical';
 		const top = [...criticalList].sort((a, b) => b.creepPct - a.creepPct)[0];
-		triggerSummary = `${criticalList.length} supplier${criticalList.length === 1 ? ' is' : 's are'} up by ${thresholds.supplierCreepCriticalPct}%+ (highest: ${top.supplier} at +${top.creepPct.toFixed(1)}%).`;
+		if (top) {
+			triggerSummary = `${criticalList.length} supplier${criticalList.length === 1 ? ' is' : 's are'} up by ${thresholds.supplierCreepCriticalPct}%+ (highest: ${top.supplier} at +${top.creepPct.toFixed(1)}%).`;
+		}
 		actionPlan =
 			'Check recent invoices, get 2 competing wholesale quotes, and update affected ingredient costs in Menu Margins.';
 	} else if (cautionList.length > 0) {
 		severity = 'caution';
 		const top = [...cautionList].sort((a, b) => b.creepPct - a.creepPct)[0];
-		triggerSummary = `${cautionList.length} supplier${cautionList.length === 1 ? ' is' : 's are'} up ${thresholds.supplierCreepCautionPct}%–${thresholds.supplierCreepCriticalPct}% (highest: ${top.supplier} at +${top.creepPct.toFixed(1)}%).`;
+		if (top) {
+			triggerSummary = `${cautionList.length} supplier${cautionList.length === 1 ? ' is' : 's are'} up ${thresholds.supplierCreepCautionPct}%–${thresholds.supplierCreepCriticalPct}% (highest: ${top.supplier} at +${top.creepPct.toFixed(1)}%).`;
+		}
 		actionPlan = 'Check whether recent orders were simply larger or if unit prices went up.';
 	}
 
@@ -980,7 +980,8 @@ export function evaluateDebtAmortisationSignal(input: {
 	monthsToPayoff: number | null;
 	negativeAmortizationCreditors: readonly string[];
 }): AndonSignal {
-	const { periodKey, totalDebt, weightedApr, monthsToPayoff, negativeAmortizationCreditors } = input;
+	const { periodKey, totalDebt, weightedApr, monthsToPayoff, negativeAmortizationCreditors } =
+		input;
 
 	let severity: AndonSeverity = 'ok';
 	let triggerSummary =
@@ -1055,7 +1056,8 @@ export function evaluateBooksIntegritySignal(input: {
 
 	if (!allStatementsPennyExact) issues.push('bank statement balances do not match');
 	if (!trialBalanceBalanced) issues.push('accounts do not balance');
-	if (failedChecks > 0) issues.push(`${failedChecks} failed bookkeeping check${failedChecks === 1 ? '' : 's'}`);
+	if (failedChecks > 0)
+		issues.push(`${failedChecks} failed bookkeeping check${failedChecks === 1 ? '' : 's'}`);
 
 	if (issues.length > 0) {
 		severity = 'critical';

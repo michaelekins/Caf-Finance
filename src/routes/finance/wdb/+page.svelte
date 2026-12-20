@@ -85,8 +85,12 @@
 				for (const d of data.dayKeys) {
 					const val = Number(dayMap[d] ?? 0);
 					if (val > 0) {
-						sums[slot][d] += val;
-						counts[slot][d] += 1;
+						const sumRow = sums[slot];
+						const countRow = counts[slot];
+						if (sumRow && countRow) {
+							sumRow[d] = (sumRow[d] ?? 0) + val;
+							countRow[d] = (countRow[d] ?? 0) + 1;
+						}
 					}
 				}
 			}
@@ -94,10 +98,21 @@
 		let maxAvg = 1;
 		const avgGrid: Record<string, Record<DayKey, number>> = {};
 		for (const slot of data.hourSlots) {
-			avgGrid[slot] = { Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0, Sun: 0 };
+			const avgRow: Record<DayKey, number> = {
+				Mon: 0,
+				Tue: 0,
+				Wed: 0,
+				Thu: 0,
+				Fri: 0,
+				Sat: 0,
+				Sun: 0
+			};
+			avgGrid[slot] = avgRow;
 			for (const d of data.dayKeys) {
-				const avg = counts[slot][d] > 0 ? sums[slot][d] / counts[slot][d] : 0;
-				avgGrid[slot][d] = avg;
+				const c = counts[slot]?.[d] ?? 0;
+				const s = sums[slot]?.[d] ?? 0;
+				const avg = c > 0 ? s / c : 0;
+				avgRow[d] = avg;
 				if (avg > maxAvg) maxAvg = avg;
 			}
 		}
@@ -168,7 +183,6 @@
 	}
 </script>
 
-
 <div class="space-y-5">
 	<!-- Filters & Export Strip -->
 	<div
@@ -189,10 +203,7 @@
 					</select>
 				</label>
 			{:else}
-				<StatusPill
-					tone="info"
-					label={`Branch: ${branchLabel(data.allowedBranches[0] ?? '')}`}
-				/>
+				<StatusPill tone="info" label={`Branch: ${branchLabel(data.allowedBranches[0] ?? '')}`} />
 			{/if}
 
 			<label class="flex items-center gap-2 text-xs font-semibold text-ink-muted">
@@ -259,9 +270,7 @@
 	<section class="overflow-hidden rounded-2xl border border-border-sage bg-white p-5 shadow-xs">
 		<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
 			<div>
-				<h2 class="text-base font-bold text-ink-primary">
-					Busiest Hours by Day of Week
-				</h2>
+				<h2 class="text-base font-bold text-ink-primary">Busiest Hours by Day of Week</h2>
 				<p class="text-xs text-ink-muted">
 					Average hourly sales (£) across all trading weeks with hourly data
 				</p>

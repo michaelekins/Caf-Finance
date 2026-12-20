@@ -151,9 +151,7 @@
 		class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-sage bg-surface-subtle px-5 py-3.5"
 	>
 		<div>
-			<h2 class="text-sm font-bold text-ink-primary">
-				Deliveries &amp; Weekly Stock Valuation
-			</h2>
+			<h2 class="text-sm font-bold text-ink-primary">Deliveries &amp; Weekly Stock Valuation</h2>
 		</div>
 		{#if canEdit}
 			<Button
@@ -481,9 +479,7 @@
 					{/each}
 
 					<tr class="bg-surface-subtle/80 text-ink-muted">
-						<td class="px-3 py-2 font-semibold text-status-info">
-							+ Petty Cash (Non-Food)
-						</td>
+						<td class="px-3 py-2 font-semibold text-status-info"> + Petty Cash (Non-Food) </td>
 						<td class="px-2 py-2 text-right">—</td>
 						{#each DAY_KEYS as d (d)}
 							<td class="px-1.5 py-2 text-right">—</td>

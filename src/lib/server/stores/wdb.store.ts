@@ -12,6 +12,7 @@ import {
 } from '#lib/domain/calculations';
 import type {
 	BranchId,
+	DayKey,
 	WdbCategorySales,
 	WdbDailyFigures,
 	WdbHourlySales
@@ -93,6 +94,7 @@ async function ensureWeekRecord(
 		.from(schema.wdbWeeks)
 		.where(and(eq(schema.wdbWeeks.branchId, branchId), eq(schema.wdbWeeks.weekEnding, weekEnding)))
 		.limit(1);
+	if (!refetched) throw new Error(`Failed to ensure WDB week ${weekEnding} for ${branchId}`);
 	return refetched;
 }
 
@@ -366,6 +368,7 @@ export async function addPettyCashItem(
 		.returning();
 
 	await recomputeAndPersistWeekRollups(week.id, actor.id);
+	if (!row) throw new Error('Failed to insert petty cash item.');
 	await writeAuditLog({
 		actor,
 		eventType: 'wdb_updated',
@@ -416,6 +419,7 @@ export async function addWastageItem(
 		})
 		.returning();
 
+	if (!row) throw new Error('Failed to insert wastage item.');
 	await recomputeAndPersistWeekRollups(week.id, actor.id);
 	return row;
 }
@@ -458,6 +462,7 @@ export async function addRefundItem(
 		})
 		.returning();
 
+	if (!row) throw new Error('Failed to insert refund item.');
 	await recomputeAndPersistWeekRollups(week.id, actor.id);
 	return row;
 }
@@ -623,6 +628,7 @@ export async function saveRotaEntries(
 	await db.transaction(async (tx) => {
 		for (let i = 0; i < entries.length; i++) {
 			const e = entries[i];
+			if (!e) continue;
 			const staffName = e.staffName.trim();
 			if (!staffName) continue;
 			await tx
@@ -768,7 +774,7 @@ export async function resetRotaWeek(
 export async function applyTillZReportDay(params: {
 	branchId: BranchId;
 	weekEnding: string;
-	dayKey: import('#lib/domain/types').DayKey;
+	dayKey: DayKey;
 	tillName: string;
 	mergeFn: (existing: WdbDailyFigures | null | undefined) => WdbDailyFigures;
 }): Promise<{ weekEnding: string; computed: WdbComputedTotals }> {

@@ -287,7 +287,7 @@ export function isCurrentUserRow(
 
 export function shiftSundayISO(weekEndingIso: string, deltaWeeks: number): string {
 	const snapped = snapToSundayISO(weekEndingIso);
-	const [y, m, d] = snapped.split('-').map(Number);
+	const [y = 1970, m = 1, d = 1] = snapped.split('-').map(Number);
 	const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
 	dt.setUTCDate(dt.getUTCDate() + deltaWeeks * 7);
 	const yyyy = dt.getUTCFullYear();
@@ -298,7 +298,7 @@ export function shiftSundayISO(weekEndingIso: string, deltaWeeks: number): strin
 
 export function getDayDatesForWeekEnding(weekEndingIso: string): Record<DayKey, string> {
 	const snapped = snapToSundayISO(weekEndingIso);
-	const [y, m, d] = snapped.split('-').map(Number);
+	const [y = 1970, m = 1, d = 1] = snapped.split('-').map(Number);
 	const sun = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
 	const out = {} as Record<DayKey, string>;
 	DAY_KEYS.forEach((day, idx) => {

@@ -2,10 +2,14 @@
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
 		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"noImplicitOverride": true,
+		"exactOptionalPropertyTypes": false,
 		"types": ["$app/types", "node"],
 		"paths": {
 			"#lib": ["./src/lib/index.ts"],
-			"#lib/*": ["./src/lib/*"]
+			"#lib/*": ["./src/lib/*"],
+			"$env/dynamic/private": ["./src/env.d.ts"]
 		}
 	},
 	"include": [

@@ -114,7 +114,6 @@
 	}
 </script>
 
-
 <div class="space-y-5">
 	<!-- Controls Bar -->
 	<div
@@ -268,9 +267,7 @@
 	<div class="grid gap-5 lg:grid-cols-2">
 		<section class="overflow-hidden rounded-2xl border border-border-sage bg-white shadow-xs">
 			<div class="border-b border-border-sage px-5 py-3.5">
-				<h3 class="text-sm font-bold text-ink-primary">
-					Staff Payroll Summary
-				</h3>
+				<h3 class="text-sm font-bold text-ink-primary">Staff Payroll Summary</h3>
 			</div>
 			<div class="max-h-80 overflow-auto">
 				<table class="w-full border-collapse text-left text-xs">
@@ -362,9 +359,7 @@
 	<section class="rounded-2xl border border-border-sage bg-white p-5 shadow-xs">
 		<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
 			<div>
-				<h2 class="text-base font-bold text-ink-primary">
-					Fortnightly Wage Cost Trend
-				</h2>
+				<h2 class="text-base font-bold text-ink-primary">Fortnightly Wage Cost Trend</h2>
 				<p class="text-xs text-ink-muted">
 					Take-home pay plus HMRC tax, employer NI &amp; pension for each pay run
 				</p>

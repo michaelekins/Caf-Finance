@@ -23,13 +23,7 @@
 		actions?: Snippet;
 	}
 
-	let {
-		availableMonths,
-		partialMonths = [],
-		resolved,
-		onSelect,
-		actions
-	}: Props = $props();
+	let { availableMonths, partialMonths = [], resolved, onSelect, actions }: Props = $props();
 
 	const sortedDesc = $derived([...new Set(availableMonths)].sort((a, b) => b.localeCompare(a)));
 	const sortedAsc = $derived([...new Set(availableMonths)].sort((a, b) => a.localeCompare(b)));
@@ -49,9 +43,7 @@
 	function switchMode(mode: FinancePeriodMode): void {
 		if (mode === 'month') {
 			const fallback =
-				resolved.selection.month ??
-				getLatestFullMonth(sortedAsc, partialMonths) ??
-				sortedDesc[0];
+				resolved.selection.month ?? getLatestFullMonth(sortedAsc, partialMonths) ?? sortedDesc[0];
 			onSelect({ mode: 'month', month: fallback });
 		} else if (mode === 'quarter') {
 			onSelect({ mode: 'quarter', quarter: resolved.selection.quarter ?? quarters[0] });
@@ -60,9 +52,7 @@
 		} else if (mode === 'range') {
 			const from = resolved.selection.fromMonth ?? resolved.months[0] ?? sortedAsc[0];
 			const to =
-				resolved.selection.toMonth ??
-				resolved.months[resolved.months.length - 1] ??
-				sortedDesc[0];
+				resolved.selection.toMonth ?? resolved.months[resolved.months.length - 1] ?? sortedDesc[0];
 			onSelect({ mode: 'range', fromMonth: from, toMonth: to });
 		} else {
 			onSelect({ mode });
@@ -70,12 +60,12 @@
 	}
 </script>
 
-<div
-	class="flex flex-col gap-3 rounded-2xl border border-border-sage bg-white p-4 shadow-xs"
->
+<div class="flex flex-col gap-3 rounded-2xl border border-border-sage bg-white p-4 shadow-xs">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div class="flex flex-wrap items-center gap-2.5">
-			<span class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-ink-muted uppercase">
+			<span
+				class="inline-flex items-center gap-1.5 text-xs font-semibold tracking-wider text-ink-muted uppercase"
+			>
 				<Calendar class="size-3.5 text-sage-accent" />
 				Period
 			</span>
@@ -103,7 +93,9 @@
 						disabled={!resolved.prevMonth}
 						onclick={() =>
 							resolved.prevMonth && onSelect({ mode: 'month', month: resolved.prevMonth })}
-						title={resolved.prevMonth ? `Previous: ${formatMonthLong(resolved.prevMonth)}` : 'No earlier month'}
+						title={resolved.prevMonth
+							? `Previous: ${formatMonthLong(resolved.prevMonth)}`
+							: 'No earlier month'}
 						class="inline-flex size-8 items-center justify-center rounded-xl border border-border-mid bg-white text-ink-primary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"
 					>
 						<ChevronLeft class="size-4" />
@@ -128,7 +120,9 @@
 						disabled={!resolved.nextMonth}
 						onclick={() =>
 							resolved.nextMonth && onSelect({ mode: 'month', month: resolved.nextMonth })}
-						title={resolved.nextMonth ? `Next: ${formatMonthLong(resolved.nextMonth)}` : 'No later month'}
+						title={resolved.nextMonth
+							? `Next: ${formatMonthLong(resolved.nextMonth)}`
+							: 'No later month'}
 						class="inline-flex size-8 items-center justify-center rounded-xl border border-border-mid bg-white text-ink-primary transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-40"
 					>
 						<ChevronRight class="size-4" />
@@ -209,11 +203,14 @@
 	</div>
 
 	<!-- Active Period Summary Strip -->
-	<div class="flex flex-wrap items-center justify-between gap-2 border-t border-border-sage/70 pt-2.5 text-xs">
+	<div
+		class="flex flex-wrap items-center justify-between gap-2 border-t border-border-sage/70 pt-2.5 text-xs"
+	>
 		<div class="flex flex-wrap items-center gap-2">
 			<span class="font-bold text-pine-dark">{resolved.label}</span>
 			<span class="text-ink-muted">
-				· {resolved.months.length} {resolved.months.length === 1 ? 'month' : 'months'}
+				· {resolved.months.length}
+				{resolved.months.length === 1 ? 'month' : 'months'}
 			</span>
 			{#if resolved.includesPartial}
 				<StatusPill tone="caution" label="Includes partial month data" />
@@ -222,7 +219,9 @@
 			{/if}
 			{#if resolved.selection.mode === 'month' && resolved.comparisonMonth}
 				<span class="text-ink-muted">
-					· Comparing vs <strong class="text-ink-primary">{formatMonthShort(resolved.comparisonMonth)}</strong>
+					· Comparing vs <strong class="text-ink-primary">
+						{formatMonthShort(resolved.comparisonMonth)}
+					</strong>
 				</span>
 			{/if}
 		</div>

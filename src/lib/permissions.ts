@@ -125,7 +125,14 @@ export const managerRole = ac.newRole({
 	auditLog: [],
 	andon: ['read', 'resolve'],
 	inventory: ['readQty', 'count', 'managePar'],
-	procurement: ['read', 'receiveDelivery', 'verifyInvoice', 'createOrder', 'approveOrder', 'manageCatalogue'],
+	procurement: [
+		'read',
+		'receiveDelivery',
+		'verifyInvoice',
+		'createOrder',
+		'approveOrder',
+		'manageCatalogue'
+	],
 	commitments: [],
 	marketIntel: []
 });
@@ -468,7 +475,9 @@ export function resolveActiveBranch(
 	}
 	const clean = (requested ?? '').trim().toLowerCase();
 	if (availableBranchIds && availableBranchIds.length > 0) {
-		return clean && availableBranchIds.includes(clean) ? clean : availableBranchIds[0];
+		return clean && availableBranchIds.includes(clean)
+			? clean
+			: (availableBranchIds[0] ?? 'battlefield');
 	}
 	return clean && clean !== 'all' ? clean : '';
 }

@@ -11,8 +11,8 @@ import type {
 function parseYearMonth(isoDate: string): { year: number; month: number } | null {
 	const m = isoDate.match(/^(\d{4})-(\d{2})/);
 	if (!m) return null;
-	const year = Number.parseInt(m[1], 10);
-	const month = Number.parseInt(m[2], 10);
+	const year = Number.parseInt(m[1] ?? '', 10);
+	const month = Number.parseInt(m[2] ?? '', 10);
 	if (month < 1 || month > 12) return null;
 	return { year, month };
 }
@@ -119,10 +119,24 @@ export function calculateStatementCoverage(input: {
 		}
 
 		boundaryDates.sort();
-		const earliestDate = boundaryDates[0];
-		const latestDate = boundaryDates[boundaryDates.length - 1];
-		const earliestYm = parseYearMonth(earliestDate)!;
-		const latestYm = parseYearMonth(latestDate)!;
+		const earliestDate = boundaryDates[0] ?? '';
+		const latestDate = boundaryDates.at(-1) ?? '';
+		const earliestYm = parseYearMonth(earliestDate);
+		const latestYm = parseYearMonth(latestDate);
+		if (!earliestYm || !latestYm) {
+			return {
+				accountId: acc.id,
+				accountName: acc.name,
+				accountType,
+				transactionCount: rawDates.length,
+				statementRangeCount: rawRanges.length,
+				earliestDate: null,
+				latestDate: null,
+				status: 'empty',
+				gaps: [],
+				suggestedAction: 'Upload a bank statement to populate this account.'
+			};
+		}
 
 		const gaps: StatementCoverageGap[] = [];
 

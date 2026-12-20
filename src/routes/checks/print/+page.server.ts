@@ -24,9 +24,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		})
 	]);
 
-	const selectedTemplate = templateId
-		? templates.find((t) => t.id === templateId) ?? null
-		: null;
+	const selectedTemplate = templateId ? (templates.find((t) => t.id === templateId) ?? null) : null;
 
 	return {
 		branchId,

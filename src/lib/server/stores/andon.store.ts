@@ -77,8 +77,7 @@ const PARTIAL_TTM_MONTHS = new Set(['2025-10', '2026-11']);
 function toResolutionInfo(row: AndonResolutionRow): AndonResolutionInfo {
 	return {
 		id: row.id,
-		status:
-			row.status === 'resolved' || row.status === 'snoozed' ? row.status : 'acknowledged',
+		status: row.status === 'resolved' || row.status === 'snoozed' ? row.status : 'acknowledged',
 		severityAtLog: row.severityAtLog === 'critical' ? 'critical' : 'caution',
 		actionTaken: row.actionTaken,
 		ownerName: row.ownerName,
@@ -138,7 +137,9 @@ export async function getAndonBoard(
 	] = await Promise.all([
 		settingsStore.getOrganisationSettings(),
 		canFridge ? fridgeStore.getTodayFridgeSummary(actor, branchId) : Promise.resolve(null),
-		canFridge ? fridgeStore.getFridgeWeekData(actor, branchId, weekCommencing) : Promise.resolve(null),
+		canFridge
+			? fridgeStore.getFridgeWeekData(actor, branchId, weekCommencing)
+			: Promise.resolve(null),
 		canChecks ? checksStore.getChecksDashboard(actor, branchId, todayIso) : Promise.resolve(null),
 		canSignoff ? hsStore.listSignoffs(actor, branchId) : Promise.resolve([]),
 		canWdb ? wdbStore.getLatestWdbSummaryForHome(actor, branchId) : Promise.resolve(null),
@@ -348,7 +349,9 @@ export async function getAndonBoard(
 		const [currWeek] = await db
 			.select()
 			.from(schema.wdbWeeks)
-			.where(and(eq(schema.wdbWeeks.branchId, branchId), eq(schema.wdbWeeks.weekEnding, currentSunday)))
+			.where(
+				and(eq(schema.wdbWeeks.branchId, branchId), eq(schema.wdbWeeks.weekEnding, currentSunday))
+			)
 			.limit(1);
 		if (currWeek) {
 			const rotaRows = await db
@@ -376,16 +379,11 @@ export async function getAndonBoard(
 	}
 
 	// 10. Cash Buffer & 12M Runway Trough (Finance)
-	const latestStmtPeriod =
-		bankStatements.length > 0
-			? bankStatements[bankStatements.length - 1].periodEnd
-			: todayIso.slice(0, 7);
+	const latestStmt = bankStatements.at(-1);
+	const latestStmtPeriod = latestStmt ? latestStmt.periodEnd : todayIso.slice(0, 7);
 
 	if (canFinPnl || canFinForecast) {
-		const closingBalance =
-			bankStatements.length > 0
-				? parseNumeric(bankStatements[bankStatements.length - 1].newBalance)
-				: 0;
+		const closingBalance = latestStmt ? parseNumeric(latestStmt.newBalance) : 0;
 
 		let lowestForecastTrough: number | null = null;
 		let lowestTroughMonth: string | null = null;
@@ -418,10 +416,12 @@ export async function getAndonBoard(
 			if (projected.length > 0) {
 				let minRow = projected[0];
 				for (const row of projected) {
-					if (row.closingBalance < minRow.closingBalance) minRow = row;
+					if (minRow && row.closingBalance < minRow.closingBalance) minRow = row;
 				}
-				lowestForecastTrough = minRow.closingBalance;
-				lowestTroughMonth = minRow.month;
+				if (minRow) {
+					lowestForecastTrough = minRow.closingBalance;
+					lowestTroughMonth = minRow.month;
+				}
 			}
 		}
 
@@ -705,13 +705,11 @@ export async function resolveAndonSignal(
 		detail: `Marked alert "${input.signalId}" as ${input.status.toUpperCase()} — ${actionTaken}`
 	});
 
+	if (!saved) throw new Error('Failed to save andon resolution.');
 	return toResolutionInfo(saved);
 }
 
-export async function reopenAndonSignal(
-	actor: StoreActor,
-	resolutionId: string
-): Promise<void> {
+export async function reopenAndonSignal(actor: StoreActor, resolutionId: string): Promise<void> {
 	assertStoreAccess(actor, { resource: 'andon', action: 'resolve' });
 
 	const [existing] = await db

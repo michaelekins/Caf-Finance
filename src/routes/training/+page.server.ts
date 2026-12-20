@@ -1,7 +1,12 @@
 import { error, fail, isHttpError } from '@sveltejs/kit';
 import { z } from 'zod';
 import { hasPermission } from '#lib/permissions';
-import { requireActiveBranch, requireAuth, requirePermission, toStoreActor } from '#lib/server/auth/guards';
+import {
+	requireActiveBranch,
+	requireAuth,
+	requirePermission,
+	toStoreActor
+} from '#lib/server/auth/guards';
 import { branchesStore, hsStore, settingsStore } from '#lib/server/stores';
 import type { Actions, PageServerLoad } from './$types';
 

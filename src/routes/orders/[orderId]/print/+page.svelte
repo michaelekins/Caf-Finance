@@ -5,9 +5,7 @@
 
 	let { data }: { data: PageData } = $props();
 
-	const accountRef = $derived(
-		data.supplier?.accountRefs?.[data.po.branchId] || ''
-	);
+	const accountRef = $derived(data.supplier?.accountRefs?.[data.po.branchId] || '');
 </script>
 
 <svelte:head>
@@ -32,21 +30,21 @@
 	</div>
 
 	<!-- Deep Espresso-Pine Header Banner -->
-	<div
-		class="rounded-xl bg-gradient-to-r from-[#17231E] via-[#23372F] to-[#2E4A3E] p-6 text-white"
-	>
+	<div class="rounded-xl bg-gradient-to-r from-[#17231E] via-[#23372F] to-[#2E4A3E] p-6 text-white">
 		<div class="flex items-start justify-between gap-4">
 			<div>
-				<p class="text-xs font-semibold tracking-widest text-[#C9E0D3] uppercase">
-					Purchase Order
-				</p>
+				<p class="text-xs font-semibold tracking-widest text-[#C9E0D3] uppercase">Purchase Order</p>
 				<h1 class="mt-1 text-2xl font-bold tracking-tight">{data.org.orgName}</h1>
 				<p class="mt-0.5 text-sm text-[#D7EFE3]">
-					{data.branch?.name ?? data.po.branchId} · {data.branch?.premises ?? data.branch?.location ?? ''}
+					{data.branch?.name ?? data.po.branchId} · {data.branch?.premises ??
+						data.branch?.location ??
+						''}
 				</p>
 			</div>
 			<div class="text-right">
-				<div class="inline-block rounded-lg border border-[#4A9477] bg-[#1C2B25] px-3 py-1.5 font-mono text-lg font-bold">
+				<div
+					class="inline-block rounded-lg border border-[#4A9477] bg-[#1C2B25] px-3 py-1.5 font-mono text-lg font-bold"
+				>
 					{data.po.poNumber}
 				</div>
 				<p class="mt-2 text-xs text-[#C9E0D3]">
@@ -73,7 +71,7 @@
 				<p class="text-xs text-[#4C6158]">Tel / WhatsApp: {data.supplier.orderPhone}</p>
 			{/if}
 			{#if accountRef}
-				<p class="mt-1 text-xs font-semibold text-[#2E6F56]">Account Ref: {accountRef}</p>
+				<p class="mt-1 text-xs font-semibold text-[#17221D]">Account Ref: {accountRef}</p>
 			{/if}
 		</div>
 
@@ -91,7 +89,9 @@
 	<div class="mt-6 overflow-hidden rounded-lg border border-[#D5E2DC]">
 		<table class="w-full border-collapse text-sm">
 			<thead>
-				<tr class="bg-[#1C2B25] text-left text-xs font-semibold tracking-wider text-[#D7EFE3] uppercase">
+				<tr
+					class="bg-[#1C2B25] text-left text-xs font-semibold tracking-wider text-[#D7EFE3] uppercase"
+				>
 					<th class="px-3 py-2.5">SKU</th>
 					<th class="px-3 py-2.5">Item Description</th>
 					<th class="px-3 py-2.5">Pack</th>
@@ -143,7 +143,7 @@
 
 	{#if data.po.notes}
 		<div class="mt-4 rounded-lg border border-[#D5E2DC] bg-[#EAF2EE] p-3 text-xs text-[#17221D]">
-			<span class="font-semibold text-[#2E6F56]">Delivery Notes:</span>
+			<span class="font-semibold text-[#17221D]">Delivery Notes:</span>
 			{data.po.notes}
 		</div>
 	{/if}

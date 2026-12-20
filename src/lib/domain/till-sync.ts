@@ -42,9 +42,9 @@ const UTC_DAY_TO_KEY: readonly DayKey[] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'F
  */
 export function resolveDateToWdbSlot(isoDate: string): { weekEnding: string; dayKey: DayKey } {
 	const clean = isoDate.slice(0, 10);
-	const [y, m, d] = clean.split('-').map(Number);
+	const [y = 1970, m = 1, d = 1] = clean.split('-').map(Number);
 	const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
-	const dayKey = UTC_DAY_TO_KEY[dt.getUTCDay()];
+	const dayKey = UTC_DAY_TO_KEY[dt.getUTCDay()] ?? 'Mon';
 	const weekEnding = snapToSundayISO(clean);
 	return { weekEnding, dayKey };
 }
@@ -140,7 +140,12 @@ export function checkBranchHintMismatch(
 	const idNorm = boundBranchId.trim().toLowerCase();
 	const nameNorm = boundBranchName.trim().toLowerCase();
 
-	if (hint.includes(idNorm) || idNorm.includes(hint) || nameNorm.includes(hint) || hint.includes(nameNorm)) {
+	if (
+		hint.includes(idNorm) ||
+		idNorm.includes(hint) ||
+		nameNorm.includes(hint) ||
+		hint.includes(nameNorm)
+	) {
 		return null;
 	}
 

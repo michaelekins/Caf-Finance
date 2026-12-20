@@ -102,7 +102,9 @@
 		<div class="flex items-start justify-between gap-3">
 			<div class="min-w-0 flex-1">
 				<p class="text-xs font-semibold tracking-wider text-ink-muted uppercase">{label}</p>
-				<p class={cn('mt-2 text-2xl font-bold tracking-tight tabular-nums', valueToneClasses[tone])}>
+				<p
+					class={cn('mt-2 text-2xl font-bold tracking-tight tabular-nums', valueToneClasses[tone])}
+				>
 					{value}
 				</p>
 			</div>

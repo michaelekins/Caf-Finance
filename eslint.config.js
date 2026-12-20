@@ -1,7 +1,6 @@
 import path from 'node:path';
 import js from '@eslint/js';
 import prettier from 'eslint-config-prettier';
-import betterTailwindcss from 'eslint-plugin-better-tailwindcss';
 import svelte from 'eslint-plugin-svelte';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import globals from 'globals';
@@ -26,11 +25,20 @@ export default defineConfig(
 		},
 		rules: {
 			'no-undef': 'off',
+			'no-console': ['error', { allow: ['warn', 'error'] }],
 			'svelte/no-navigation-without-resolve': 'off',
 			'@typescript-eslint/no-explicit-any': 'error',
+			'@typescript-eslint/consistent-type-imports': [
+				'error',
+				{ prefer: 'type-imports', fixStyle: 'inline-type-imports' }
+			],
 			'@typescript-eslint/no-unused-vars': [
 				'error',
-				{ argsIgnorePattern: '^_', varsIgnorePattern: '^_' }
+				{
+					argsIgnorePattern: '^_',
+					varsIgnorePattern: '^_',
+					caughtErrorsIgnorePattern: '^_'
+				}
 			]
 		}
 	},
@@ -38,41 +46,10 @@ export default defineConfig(
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
 		languageOptions: {
 			parserOptions: {
+				projectService: true,
 				extraFileExtensions: ['.svelte'],
 				parser: ts.parser
 			}
-		}
-	},
-	{
-		files: ['**/*.{svelte,ts,js}'],
-		plugins: {
-			'better-tailwindcss': betterTailwindcss
-		},
-		settings: {
-			'better-tailwindcss': {
-				entryPoint: 'src/app.css'
-			}
-		},
-		rules: {
-			'better-tailwindcss/enforce-consistent-class-order': 'error',
-			'better-tailwindcss/no-duplicate-classes': 'error',
-			'better-tailwindcss/no-unnecessary-whitespace': 'error',
-			'better-tailwindcss/no-conflicting-classes': 'error',
-			'better-tailwindcss/no-unknown-classes': [
-				'error',
-				{
-					ignore: [
-						'^cn-.*',
-						'^no-print$',
-						'^print-only$',
-						'^print-portrait$',
-						'^print-landscape$',
-						'^print-avoid-break$',
-						'^print-page-break$',
-						'^print-eho-table$'
-					]
-				}
-			]
 		}
 	},
 	{
@@ -130,6 +107,13 @@ export default defineConfig(
 					]
 				}
 			]
+		}
+	},
+	{
+		// Allow console output in tests and CLI scripts, but keep strict typing (no-explicit-any stays error)
+		files: ['**/*.test.ts', '**/*.spec.ts', 'tests/**/*.ts', 'scripts/**/*.{ts,js,mjs}'],
+		rules: {
+			'no-console': 'off'
 		}
 	}
 );

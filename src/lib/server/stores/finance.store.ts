@@ -62,12 +62,13 @@ export async function getPnlOverview(actor: StoreActor): Promise<PnlOverviewData
 		db.select().from(schema.bankStatements).orderBy(asc(schema.bankStatements.periodStart))
 	]);
 
-	const closingBalance =
-		statements.length > 0
-			? parseNumeric(statements[statements.length - 1].newBalance)
-			: transactions.length > 0
-				? parseNumeric(transactions[transactions.length - 1].balance)
-				: 0;
+	const lastStatement = statements.at(-1);
+	const lastTransaction = transactions.at(-1);
+	const closingBalance = lastStatement
+		? parseNumeric(lastStatement.newBalance)
+		: lastTransaction
+			? parseNumeric(lastTransaction.balance)
+			: 0;
 
 	return {
 		transactions,
@@ -169,6 +170,7 @@ export async function upsertMenuItem(
 				})
 				.returning();
 
+	if (!saved) throw new Error('Failed to save menu item.');
 	await writeAuditLog({
 		actor,
 		eventType: 'menu_item_updated',
@@ -246,6 +248,7 @@ export async function saveForecastScenario(
 		})
 		.returning();
 
+	if (!saved) throw new Error('Failed to save forecast scenario.');
 	await writeAuditLog({
 		actor,
 		eventType: 'forecast_scenario_saved',
@@ -304,6 +307,7 @@ export async function upsertCompanyDebt(
 				})
 				.returning();
 
+	if (!saved) throw new Error('Failed to save debt record.');
 	await writeAuditLog({
 		actor,
 		eventType: 'debt_updated',
@@ -717,6 +721,8 @@ export async function postManualJournalEntry(
 				createdByUserId: actor.id
 			})
 			.returning();
+
+		if (!je) throw new Error('Failed to create journal entry.');
 
 		const insertedLines = await tx
 			.insert(schema.journalLines)

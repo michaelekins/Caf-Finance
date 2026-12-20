@@ -49,133 +49,126 @@ export async function getStaffProfileDossier(actor: StoreActor, targetUserId: st
 		error(404, 'Team member not found');
 	}
 
-	const [
-		docRows,
-		rotaRows,
-		signoffRows,
-		quizRows,
-		skillRows,
-		inspectionRows,
-		holidayRows
-	] = await Promise.all([
-		db
-			.select({
-				id: schema.staffDocuments.id,
-				userId: schema.staffDocuments.userId,
-				documentType: schema.staffDocuments.documentType,
-				title: schema.staffDocuments.title,
-				fileName: schema.staffDocuments.fileName,
-				mimeType: schema.staffDocuments.mimeType,
-				fileSizeBytes: schema.staffDocuments.fileSizeBytes,
-				version: schema.staffDocuments.version,
-				effectiveDate: schema.staffDocuments.effectiveDate,
-				expiresAt: schema.staffDocuments.expiresAt,
-				extractionStatus: schema.staffDocuments.extractionStatus,
-				extractionAttempts: schema.staffDocuments.extractionAttempts,
-				maxAttempts: schema.staffDocuments.maxAttempts,
-				nextRetryAt: schema.staffDocuments.nextRetryAt,
-				lastAttemptedAt: schema.staffDocuments.lastAttemptedAt,
-				extractedAt: schema.staffDocuments.extractedAt,
-				extractedModel: schema.staffDocuments.extractedModel,
-				extractionError: schema.staffDocuments.extractionError,
-				extractedTerms: schema.staffDocuments.extractedTerms,
-				termsAppliedAt: schema.staffDocuments.termsAppliedAt,
-				uploadedByName: schema.staffDocuments.uploadedByName,
-				createdAt: schema.staffDocuments.createdAt
-			})
-			.from(schema.staffDocuments)
-			.where(eq(schema.staffDocuments.userId, targetUserId))
-			.orderBy(desc(schema.staffDocuments.createdAt)),
+	const [docRows, rotaRows, signoffRows, quizRows, skillRows, inspectionRows, holidayRows] =
+		await Promise.all([
+			db
+				.select({
+					id: schema.staffDocuments.id,
+					userId: schema.staffDocuments.userId,
+					documentType: schema.staffDocuments.documentType,
+					title: schema.staffDocuments.title,
+					fileName: schema.staffDocuments.fileName,
+					mimeType: schema.staffDocuments.mimeType,
+					fileSizeBytes: schema.staffDocuments.fileSizeBytes,
+					version: schema.staffDocuments.version,
+					effectiveDate: schema.staffDocuments.effectiveDate,
+					expiresAt: schema.staffDocuments.expiresAt,
+					extractionStatus: schema.staffDocuments.extractionStatus,
+					extractionAttempts: schema.staffDocuments.extractionAttempts,
+					maxAttempts: schema.staffDocuments.maxAttempts,
+					nextRetryAt: schema.staffDocuments.nextRetryAt,
+					lastAttemptedAt: schema.staffDocuments.lastAttemptedAt,
+					extractedAt: schema.staffDocuments.extractedAt,
+					extractedModel: schema.staffDocuments.extractedModel,
+					extractionError: schema.staffDocuments.extractionError,
+					extractedTerms: schema.staffDocuments.extractedTerms,
+					termsAppliedAt: schema.staffDocuments.termsAppliedAt,
+					uploadedByName: schema.staffDocuments.uploadedByName,
+					createdAt: schema.staffDocuments.createdAt
+				})
+				.from(schema.staffDocuments)
+				.where(eq(schema.staffDocuments.userId, targetUserId))
+				.orderBy(desc(schema.staffDocuments.createdAt)),
 
-		db
-			.select({
-				id: schema.rotaEntries.id,
-				branchId: schema.rotaEntries.branchId,
-				weekEnding: schema.wdbWeeks.weekEnding,
-				roleLabel: schema.rotaEntries.roleLabel,
-				contractHrs: schema.rotaEntries.contractHrs,
-				shifts: schema.rotaEntries.shifts,
-				forecastHrs: schema.rotaEntries.forecastHrs,
-				actualHrs: schema.rotaEntries.actualHrs
-			})
-			.from(schema.rotaEntries)
-			.innerJoin(schema.wdbWeeks, eq(schema.rotaEntries.wdbWeekId, schema.wdbWeeks.id))
-			.where(
-				or(
-					eq(schema.rotaEntries.staffUserId, targetUserId),
-					ilike(schema.rotaEntries.staffName, user.name),
-					ilike(schema.rotaEntries.staffName, user.displayName)
+			db
+				.select({
+					id: schema.rotaEntries.id,
+					branchId: schema.rotaEntries.branchId,
+					weekEnding: schema.wdbWeeks.weekEnding,
+					roleLabel: schema.rotaEntries.roleLabel,
+					contractHrs: schema.rotaEntries.contractHrs,
+					shifts: schema.rotaEntries.shifts,
+					forecastHrs: schema.rotaEntries.forecastHrs,
+					actualHrs: schema.rotaEntries.actualHrs
+				})
+				.from(schema.rotaEntries)
+				.innerJoin(schema.wdbWeeks, eq(schema.rotaEntries.wdbWeekId, schema.wdbWeeks.id))
+				.where(
+					or(
+						eq(schema.rotaEntries.staffUserId, targetUserId),
+						ilike(schema.rotaEntries.staffName, user.name),
+						ilike(schema.rotaEntries.staffName, user.displayName)
+					)
 				)
-			)
-			.orderBy(desc(schema.wdbWeeks.weekEnding))
-			.limit(17),
+				.orderBy(desc(schema.wdbWeeks.weekEnding))
+				.limit(17),
 
-		db
-			.select()
-			.from(schema.staffSignoffs)
-			.where(
-				or(
-					eq(schema.staffSignoffs.userId, targetUserId),
-					ilike(schema.staffSignoffs.staffName, user.name)
+			db
+				.select()
+				.from(schema.staffSignoffs)
+				.where(
+					or(
+						eq(schema.staffSignoffs.userId, targetUserId),
+						ilike(schema.staffSignoffs.staffName, user.name)
+					)
 				)
-			)
-			.orderBy(desc(schema.staffSignoffs.declaredAt))
-			.limit(5),
+				.orderBy(desc(schema.staffSignoffs.declaredAt))
+				.limit(5),
 
-		db
-			.select()
-			.from(schema.quizAttempts)
-			.where(eq(schema.quizAttempts.userId, targetUserId))
-			.orderBy(desc(schema.quizAttempts.completedAt))
-			.limit(20),
+			db
+				.select()
+				.from(schema.quizAttempts)
+				.where(eq(schema.quizAttempts.userId, targetUserId))
+				.orderBy(desc(schema.quizAttempts.completedAt))
+				.limit(20),
 
-		db
-			.select({
-				id: schema.staffTaskSkills.id,
-				templateId: schema.staffTaskSkills.templateId,
-				templateTitle: schema.checkTemplates.title,
-				category: schema.checkTemplates.category,
-				grade: schema.staffTaskSkills.grade,
-				consecutiveClean: schema.staffTaskSkills.consecutiveClean,
-				totalCompletions: schema.staffTaskSkills.totalCompletions,
-				totalInspections: schema.staffTaskSkills.totalInspections,
-				lastCompletedAt: schema.staffTaskSkills.lastCompletedAt
-			})
-			.from(schema.staffTaskSkills)
-			.innerJoin(
-				schema.checkTemplates,
-				eq(schema.staffTaskSkills.templateId, schema.checkTemplates.id)
-			)
-			.where(eq(schema.staffTaskSkills.userId, targetUserId))
-			.orderBy(desc(schema.staffTaskSkills.grade), desc(schema.staffTaskSkills.totalCompletions)),
+			db
+				.select({
+					id: schema.staffTaskSkills.id,
+					templateId: schema.staffTaskSkills.templateId,
+					templateTitle: schema.checkTemplates.title,
+					category: schema.checkTemplates.category,
+					grade: schema.staffTaskSkills.grade,
+					consecutiveClean: schema.staffTaskSkills.consecutiveClean,
+					totalCompletions: schema.staffTaskSkills.totalCompletions,
+					totalInspections: schema.staffTaskSkills.totalInspections,
+					lastCompletedAt: schema.staffTaskSkills.lastCompletedAt
+				})
+				.from(schema.staffTaskSkills)
+				.innerJoin(
+					schema.checkTemplates,
+					eq(schema.staffTaskSkills.templateId, schema.checkTemplates.id)
+				)
+				.where(eq(schema.staffTaskSkills.userId, targetUserId))
+				.orderBy(desc(schema.staffTaskSkills.grade), desc(schema.staffTaskSkills.totalCompletions)),
 
-		db
-			.select({
-				id: schema.taskInspections.id,
-				verdict: schema.taskInspections.verdict,
-				inspectedAt: schema.taskInspections.inspectedAt,
-				templateTitle: schema.checkTemplates.title
-			})
-			.from(schema.taskInspections)
-			.innerJoin(
-				schema.checkCompletions,
-				eq(schema.taskInspections.completionId, schema.checkCompletions.id)
-			)
-			.innerJoin(
-				schema.checkTemplates,
-				eq(schema.taskInspections.templateId, schema.checkTemplates.id)
-			)
-			.where(eq(schema.checkCompletions.completedByUserId, targetUserId))
-			.orderBy(desc(schema.taskInspections.inspectedAt))
-			.limit(20),
+			db
+				.select({
+					id: schema.taskInspections.id,
+					verdict: schema.taskInspections.verdict,
+					inspectedAt: schema.taskInspections.inspectedAt,
+					templateTitle: schema.checkTemplates.title
+				})
+				.from(schema.taskInspections)
+				.innerJoin(
+					schema.checkCompletions,
+					eq(schema.taskInspections.completionId, schema.checkCompletions.id)
+				)
+				.innerJoin(
+					schema.checkTemplates,
+					eq(schema.taskInspections.templateId, schema.checkTemplates.id)
+				)
+				.where(eq(schema.checkCompletions.completedByUserId, targetUserId))
+				.orderBy(desc(schema.taskInspections.inspectedAt))
+				.limit(20),
 
-		db
-			.select()
-			.from(schema.payrollHolidayBalances)
-			.where(ilike(schema.payrollHolidayBalances.employeeName, user.name))
-			.orderBy(desc(schema.payrollHolidayBalances.taxYear))
-			.limit(1)
-	]);
+			db
+				.select()
+				.from(schema.payrollHolidayBalances)
+				.where(ilike(schema.payrollHolidayBalances.employeeName, user.name))
+				.orderBy(desc(schema.payrollHolidayBalances.taxYear))
+				.limit(1)
+		]);
 
 	const documents: StaffDocumentMetaDto[] = docRows.map((d) => ({
 		...d,
@@ -334,6 +327,7 @@ export async function uploadStaffDocument(
 		})
 		.returning();
 
+	if (!created) throw new Error('Failed to upload staff document.');
 	await writeAuditLog({
 		actor,
 		eventType: 'staff_document_uploaded',

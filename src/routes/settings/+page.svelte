@@ -30,7 +30,9 @@
 
 	let { data, form }: PageProps = $props();
 
-	let activeTab = $state<'branding' | 'compliance' | 'finance' | 'thresholds' | 'tills' | 'audit'>('branding');
+	let activeTab = $state<'branding' | 'compliance' | 'finance' | 'thresholds' | 'tills' | 'audit'>(
+		'branding'
+	);
 	let copiedToken = $state(false);
 	let syncedTab = $state(false);
 	$effect(() => {
@@ -69,7 +71,6 @@
 		return 'info';
 	}
 </script>
-
 
 <div class="space-y-6">
 	<!-- Header Banner -->
@@ -175,7 +176,12 @@
 				<div class="grid gap-4 sm:grid-cols-4">
 					<div class="space-y-1.5">
 						<Label for="currencyCode">Currency Code</Label>
-						<Input id="currencyCode" name="currencyCode" required value={data.settings.currencyCode} />
+						<Input
+							id="currencyCode"
+							name="currencyCode"
+							required
+							value={data.settings.currencyCode}
+						/>
 					</div>
 					<div class="space-y-1.5">
 						<Label for="currencySymbol">Currency Symbol</Label>
@@ -192,7 +198,12 @@
 					</div>
 					<div class="space-y-1.5">
 						<Label for="exportPrefix">Export Filename Prefix</Label>
-						<Input id="exportPrefix" name="exportPrefix" required value={data.settings.exportPrefix} />
+						<Input
+							id="exportPrefix"
+							name="exportPrefix"
+							required
+							value={data.settings.exportPrefix}
+						/>
 					</div>
 				</div>
 
@@ -227,8 +238,8 @@
 						Regulatory Framework &amp; Staff Declarations
 					</h2>
 					<p class="mt-0.5 text-xs text-ink-muted">
-						Customise the regulatory header, policy version, renewal interval, and mandatory
-						staff certification statements shown in Training &amp; Compliance.
+						Customise the regulatory header, policy version, renewal interval, and mandatory staff
+						certification statements shown in Training &amp; Compliance.
 					</p>
 				</div>
 
@@ -305,7 +316,13 @@
 				>
 					<div class="min-w-48 flex-1 space-y-1">
 						<Label for="sup-name" class="text-xs">Supplier Name</Label>
-						<Input id="sup-name" name="name" required placeholder="e.g. Acme Bakery" class="h-9 bg-white" />
+						<Input
+							id="sup-name"
+							name="name"
+							required
+							placeholder="e.g. Acme Bakery"
+							class="h-9 bg-white"
+						/>
 					</div>
 					<div class="space-y-1">
 						<Label for="sup-group" class="text-xs">Group</Label>
@@ -583,8 +600,8 @@
 					<div>
 						<h2 class="text-lg font-bold text-ink-primary">Alert Thresholds</h2>
 						<p class="mt-0.5 text-xs text-ink-muted">
-							Configure warning and urgent thresholds across Overview, Trading &amp; Cash-Up,
-							Rota, and Finance.
+							Configure warning and urgent thresholds across Overview, Trading &amp; Cash-Up, Rota,
+							and Finance.
 						</p>
 					</div>
 				</div>
@@ -597,35 +614,87 @@
 					<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 						<div class="space-y-1">
 							<Label for="foodGpCautionPct" class="text-xs">Food Margin Warning (below %)</Label>
-							<Input id="foodGpCautionPct" name="foodGpCautionPct" type="number" step="0.5" value={String(data.andonThresholds.foodGpCautionPct)} />
+							<Input
+								id="foodGpCautionPct"
+								name="foodGpCautionPct"
+								type="number"
+								step="0.5"
+								value={String(data.andonThresholds.foodGpCautionPct)}
+							/>
 						</div>
 						<div class="space-y-1">
 							<Label for="foodGpCriticalPct" class="text-xs">Food Margin Urgent (below %)</Label>
-							<Input id="foodGpCriticalPct" name="foodGpCriticalPct" type="number" step="0.5" value={String(data.andonThresholds.foodGpCriticalPct)} />
+							<Input
+								id="foodGpCriticalPct"
+								name="foodGpCriticalPct"
+								type="number"
+								step="0.5"
+								value={String(data.andonThresholds.foodGpCriticalPct)}
+							/>
 						</div>
 						<div class="space-y-1">
-							<Label for="cashVarianceCautionGbp" class="text-xs">Till Cash Difference Warning (±£)</Label>
-							<Input id="cashVarianceCautionGbp" name="cashVarianceCautionGbp" type="number" step="1" value={String(data.andonThresholds.cashVarianceCautionGbp)} />
+							<Label for="cashVarianceCautionGbp" class="text-xs">
+								Till Cash Difference Warning (±£)
+							</Label>
+							<Input
+								id="cashVarianceCautionGbp"
+								name="cashVarianceCautionGbp"
+								type="number"
+								step="1"
+								value={String(data.andonThresholds.cashVarianceCautionGbp)}
+							/>
 						</div>
 						<div class="space-y-1">
-							<Label for="cashVarianceCriticalGbp" class="text-xs">Till Cash Difference Urgent (±£)</Label>
-							<Input id="cashVarianceCriticalGbp" name="cashVarianceCriticalGbp" type="number" step="1" value={String(data.andonThresholds.cashVarianceCriticalGbp)} />
+							<Label for="cashVarianceCriticalGbp" class="text-xs">
+								Till Cash Difference Urgent (±£)
+							</Label>
+							<Input
+								id="cashVarianceCriticalGbp"
+								name="cashVarianceCriticalGbp"
+								type="number"
+								step="1"
+								value={String(data.andonThresholds.cashVarianceCriticalGbp)}
+							/>
 						</div>
 						<div class="space-y-1">
 							<Label for="wastageCautionPct" class="text-xs">Food Wastage Warning (&gt; %)</Label>
-							<Input id="wastageCautionPct" name="wastageCautionPct" type="number" step="0.1" value={String(data.andonThresholds.wastageCautionPct)} />
+							<Input
+								id="wastageCautionPct"
+								name="wastageCautionPct"
+								type="number"
+								step="0.1"
+								value={String(data.andonThresholds.wastageCautionPct)}
+							/>
 						</div>
 						<div class="space-y-1">
 							<Label for="wastageCriticalPct" class="text-xs">Food Wastage Urgent (&gt; %)</Label>
-							<Input id="wastageCriticalPct" name="wastageCriticalPct" type="number" step="0.1" value={String(data.andonThresholds.wastageCriticalPct)} />
+							<Input
+								id="wastageCriticalPct"
+								name="wastageCriticalPct"
+								type="number"
+								step="0.1"
+								value={String(data.andonThresholds.wastageCriticalPct)}
+							/>
 						</div>
 						<div class="space-y-1">
 							<Label for="refundCautionPct" class="text-xs">Refunds Warning (&gt; %)</Label>
-							<Input id="refundCautionPct" name="refundCautionPct" type="number" step="0.05" value={String(data.andonThresholds.refundCautionPct)} />
+							<Input
+								id="refundCautionPct"
+								name="refundCautionPct"
+								type="number"
+								step="0.05"
+								value={String(data.andonThresholds.refundCautionPct)}
+							/>
 						</div>
 						<div class="space-y-1">
 							<Label for="refundCriticalPct" class="text-xs">Refunds Urgent (&gt; %)</Label>
-							<Input id="refundCriticalPct" name="refundCriticalPct" type="number" step="0.05" value={String(data.andonThresholds.refundCriticalPct)} />
+							<Input
+								id="refundCriticalPct"
+								name="refundCriticalPct"
+								type="number"
+								step="0.05"
+								value={String(data.andonThresholds.refundCriticalPct)}
+							/>
 						</div>
 					</div>
 				</div>
@@ -637,20 +706,52 @@
 					</h3>
 					<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 						<div class="space-y-1">
-							<Label for="salesPerManHrCautionGbp" class="text-xs">Sales per Staff Hour Warning (&lt; £)</Label>
-							<Input id="salesPerManHrCautionGbp" name="salesPerManHrCautionGbp" type="number" step="1" value={String(data.andonThresholds.salesPerManHrCautionGbp)} />
+							<Label for="salesPerManHrCautionGbp" class="text-xs">
+								Sales per Staff Hour Warning (&lt; £)
+							</Label>
+							<Input
+								id="salesPerManHrCautionGbp"
+								name="salesPerManHrCautionGbp"
+								type="number"
+								step="1"
+								value={String(data.andonThresholds.salesPerManHrCautionGbp)}
+							/>
 						</div>
 						<div class="space-y-1">
-							<Label for="salesPerManHrCriticalGbp" class="text-xs">Sales per Staff Hour Urgent (&lt; £)</Label>
-							<Input id="salesPerManHrCriticalGbp" name="salesPerManHrCriticalGbp" type="number" step="1" value={String(data.andonThresholds.salesPerManHrCriticalGbp)} />
+							<Label for="salesPerManHrCriticalGbp" class="text-xs">
+								Sales per Staff Hour Urgent (&lt; £)
+							</Label>
+							<Input
+								id="salesPerManHrCriticalGbp"
+								name="salesPerManHrCriticalGbp"
+								type="number"
+								step="1"
+								value={String(data.andonThresholds.salesPerManHrCriticalGbp)}
+							/>
 						</div>
 						<div class="space-y-1">
-							<Label for="rotaHoursOverCautionHrs" class="text-xs">Extra Rota Hours Warning (+hrs)</Label>
-							<Input id="rotaHoursOverCautionHrs" name="rotaHoursOverCautionHrs" type="number" step="0.5" value={String(data.andonThresholds.rotaHoursOverCautionHrs)} />
+							<Label for="rotaHoursOverCautionHrs" class="text-xs">
+								Extra Rota Hours Warning (+hrs)
+							</Label>
+							<Input
+								id="rotaHoursOverCautionHrs"
+								name="rotaHoursOverCautionHrs"
+								type="number"
+								step="0.5"
+								value={String(data.andonThresholds.rotaHoursOverCautionHrs)}
+							/>
 						</div>
 						<div class="space-y-1">
-							<Label for="rotaHoursOverCriticalHrs" class="text-xs">Extra Rota Hours Urgent (+hrs)</Label>
-							<Input id="rotaHoursOverCriticalHrs" name="rotaHoursOverCriticalHrs" type="number" step="0.5" value={String(data.andonThresholds.rotaHoursOverCriticalHrs)} />
+							<Label for="rotaHoursOverCriticalHrs" class="text-xs">
+								Extra Rota Hours Urgent (+hrs)
+							</Label>
+							<Input
+								id="rotaHoursOverCriticalHrs"
+								name="rotaHoursOverCriticalHrs"
+								type="number"
+								step="0.5"
+								value={String(data.andonThresholds.rotaHoursOverCriticalHrs)}
+							/>
 						</div>
 					</div>
 				</div>
@@ -662,52 +763,137 @@
 					</h3>
 					<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 						<div class="space-y-1">
-							<Label for="primeCostCautionPct" class="text-xs">Food + Staff Cost Warning (&gt; %)</Label>
-							<Input id="primeCostCautionPct" name="primeCostCautionPct" type="number" step="0.5" value={String(data.andonThresholds.primeCostCautionPct)} />
+							<Label for="primeCostCautionPct" class="text-xs">
+								Food + Staff Cost Warning (&gt; %)
+							</Label>
+							<Input
+								id="primeCostCautionPct"
+								name="primeCostCautionPct"
+								type="number"
+								step="0.5"
+								value={String(data.andonThresholds.primeCostCautionPct)}
+							/>
 						</div>
 						<div class="space-y-1">
-							<Label for="primeCostCriticalPct" class="text-xs">Food + Staff Cost Urgent (&gt; %)</Label>
-							<Input id="primeCostCriticalPct" name="primeCostCriticalPct" type="number" step="0.5" value={String(data.andonThresholds.primeCostCriticalPct)} />
+							<Label for="primeCostCriticalPct" class="text-xs">
+								Food + Staff Cost Urgent (&gt; %)
+							</Label>
+							<Input
+								id="primeCostCriticalPct"
+								name="primeCostCriticalPct"
+								type="number"
+								step="0.5"
+								value={String(data.andonThresholds.primeCostCriticalPct)}
+							/>
 						</div>
 						<div class="space-y-1">
 							<Label for="menuTargetGpPct" class="text-xs">Menu Target Margin (%)</Label>
-							<Input id="menuTargetGpPct" name="menuTargetGpPct" type="number" step="0.5" value={String(data.andonThresholds.menuTargetGpPct)} />
+							<Input
+								id="menuTargetGpPct"
+								name="menuTargetGpPct"
+								type="number"
+								step="0.5"
+								value={String(data.andonThresholds.menuTargetGpPct)}
+							/>
 						</div>
 						<div class="space-y-1">
-							<Label for="minCashBufferGbp" class="text-xs">Cash Safety Buffer Warning (&lt; £)</Label>
-							<Input id="minCashBufferGbp" name="minCashBufferGbp" type="number" step="100" value={String(data.andonThresholds.minCashBufferGbp)} />
+							<Label for="minCashBufferGbp" class="text-xs">
+								Cash Safety Buffer Warning (&lt; £)
+							</Label>
+							<Input
+								id="minCashBufferGbp"
+								name="minCashBufferGbp"
+								type="number"
+								step="100"
+								value={String(data.andonThresholds.minCashBufferGbp)}
+							/>
 						</div>
 						<div class="space-y-1">
-							<Label for="criticalCashBufferGbp" class="text-xs">Cash Safety Buffer Urgent (&lt; £)</Label>
-							<Input id="criticalCashBufferGbp" name="criticalCashBufferGbp" type="number" step="100" value={String(data.andonThresholds.criticalCashBufferGbp)} />
+							<Label for="criticalCashBufferGbp" class="text-xs">
+								Cash Safety Buffer Urgent (&lt; £)
+							</Label>
+							<Input
+								id="criticalCashBufferGbp"
+								name="criticalCashBufferGbp"
+								type="number"
+								step="100"
+								value={String(data.andonThresholds.criticalCashBufferGbp)}
+							/>
 						</div>
 						<div class="space-y-1">
-							<Label for="supplierCreepCautionPct" class="text-xs">Supplier Price Rise Warning (%)</Label>
-							<Input id="supplierCreepCautionPct" name="supplierCreepCautionPct" type="number" step="1" value={String(data.andonThresholds.supplierCreepCautionPct)} />
+							<Label for="supplierCreepCautionPct" class="text-xs">
+								Supplier Price Rise Warning (%)
+							</Label>
+							<Input
+								id="supplierCreepCautionPct"
+								name="supplierCreepCautionPct"
+								type="number"
+								step="1"
+								value={String(data.andonThresholds.supplierCreepCautionPct)}
+							/>
 						</div>
 						<div class="space-y-1">
-							<Label for="supplierCreepCriticalPct" class="text-xs">Supplier Price Rise Urgent (%)</Label>
-							<Input id="supplierCreepCriticalPct" name="supplierCreepCriticalPct" type="number" step="1" value={String(data.andonThresholds.supplierCreepCriticalPct)} />
+							<Label for="supplierCreepCriticalPct" class="text-xs">
+								Supplier Price Rise Urgent (%)
+							</Label>
+							<Input
+								id="supplierCreepCriticalPct"
+								name="supplierCreepCriticalPct"
+								type="number"
+								step="1"
+								value={String(data.andonThresholds.supplierCreepCriticalPct)}
+							/>
 						</div>
 						<div class="space-y-1">
 							<Label for="supplierCreepMinInvoices" class="text-xs">Price Rise Min Orders</Label>
-							<Input id="supplierCreepMinInvoices" name="supplierCreepMinInvoices" type="number" step="1" min="2" value={String(data.andonThresholds.supplierCreepMinInvoices)} />
+							<Input
+								id="supplierCreepMinInvoices"
+								name="supplierCreepMinInvoices"
+								type="number"
+								step="1"
+								min="2"
+								value={String(data.andonThresholds.supplierCreepMinInvoices)}
+							/>
 						</div>
 						<div class="space-y-1">
 							<Label for="cogsMaxPct" class="text-xs">Food &amp; Drink Cost Max (%)</Label>
-							<Input id="cogsMaxPct" name="cogsMaxPct" type="number" step="0.5" value={String(data.andonThresholds.cogsMaxPct)} />
+							<Input
+								id="cogsMaxPct"
+								name="cogsMaxPct"
+								type="number"
+								step="0.5"
+								value={String(data.andonThresholds.cogsMaxPct)}
+							/>
 						</div>
 						<div class="space-y-1">
 							<Label for="labourMaxPct" class="text-xs">Staff Wages Max (%)</Label>
-							<Input id="labourMaxPct" name="labourMaxPct" type="number" step="0.5" value={String(data.andonThresholds.labourMaxPct)} />
+							<Input
+								id="labourMaxPct"
+								name="labourMaxPct"
+								type="number"
+								step="0.5"
+								value={String(data.andonThresholds.labourMaxPct)}
+							/>
 						</div>
 						<div class="space-y-1">
 							<Label for="rentMaxPct" class="text-xs">Rent Max (%)</Label>
-							<Input id="rentMaxPct" name="rentMaxPct" type="number" step="0.5" value={String(data.andonThresholds.rentMaxPct)} />
+							<Input
+								id="rentMaxPct"
+								name="rentMaxPct"
+								type="number"
+								step="0.5"
+								value={String(data.andonThresholds.rentMaxPct)}
+							/>
 						</div>
 						<div class="space-y-1">
 							<Label for="utilitiesMaxPct" class="text-xs">Utilities Max (%)</Label>
-							<Input id="utilitiesMaxPct" name="utilitiesMaxPct" type="number" step="0.5" value={String(data.andonThresholds.utilitiesMaxPct)} />
+							<Input
+								id="utilitiesMaxPct"
+								name="utilitiesMaxPct"
+								type="number"
+								step="0.5"
+								value={String(data.andonThresholds.utilitiesMaxPct)}
+							/>
 						</div>
 					</div>
 				</div>
@@ -720,12 +906,21 @@
 					<div class="grid gap-4 sm:grid-cols-3">
 						<div class="space-y-1">
 							<Label for="certExpiringSoonDays" class="text-xs">Expiring-Soon Warning (Days)</Label>
-							<Input id="certExpiringSoonDays" name="certExpiringSoonDays" type="number" step="1" min="7" value={String(data.andonThresholds.certExpiringSoonDays)} />
+							<Input
+								id="certExpiringSoonDays"
+								name="certExpiringSoonDays"
+								type="number"
+								step="1"
+								min="7"
+								value={String(data.andonThresholds.certExpiringSoonDays)}
+							/>
 						</div>
 					</div>
 				</div>
 
-				<div class="flex flex-wrap items-center justify-between gap-2 border-t border-border-sage pt-4">
+				<div
+					class="flex flex-wrap items-center justify-between gap-2 border-t border-border-sage pt-4"
+				>
 					<button
 						type="submit"
 						formaction="?/resetAndonThresholds"
@@ -746,14 +941,15 @@
 				<div class="rounded-2xl border-2 border-sage-accent bg-surface-tint p-5 shadow-xs">
 					<div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 						<div>
-							<p class="text-xs font-bold tracking-wider text-sage-accent uppercase">
+							<p class="text-xs font-bold tracking-wider text-ink-primary uppercase">
 								One-Time Till API Token — Copy Now
 							</p>
 							<p class="mt-1 text-sm font-semibold text-ink-primary">
 								{form.createdTillName} ({form.createdTillBranchId})
 							</p>
-							<p class="mt-0.5 text-xs text-ink-muted">
-								For security, this token is hashed in the database and will never be displayed again.
+							<p class="mt-0.5 text-xs text-ink-primary">
+								For security, this token is hashed in the database and will never be displayed
+								again.
 							</p>
 						</div>
 						<Button
@@ -766,8 +962,7 @@
 						</Button>
 					</div>
 					<pre
-						class="mt-3 overflow-x-auto rounded-xl border border-border-mid bg-pine-dark p-3 font-mono text-xs text-mint-light select-all"
-					>{form.createdTillToken}</pre>
+						class="mt-3 overflow-x-auto rounded-xl border border-border-mid bg-pine-dark p-3 font-mono text-xs text-mint-light select-all">{form.createdTillToken}</pre>
 				</div>
 			{/if}
 
@@ -779,11 +974,13 @@
 			>
 				<div class="flex flex-wrap items-start justify-between gap-3">
 					<div>
-						<h2 class="text-lg font-bold text-ink-primary">Register a POS Till (Branch-Bound Token)</h2>
+						<h2 class="text-lg font-bold text-ink-primary">
+							Register a POS Till (Branch-Bound Token)
+						</h2>
 						<p class="mt-0.5 text-xs text-ink-muted">
-							Issue a separate token for each café till (e.g. Battlefield vs Shawlands). Every Z-report
-							posted with a token is automatically routed to its assigned branch — no manual branch
-							selection required on the till.
+							Issue a separate token for each café till (e.g. Battlefield vs Shawlands). Every
+							Z-report posted with a token is automatically routed to its assigned branch — no
+							manual branch selection required on the till.
 						</p>
 					</div>
 					<a
@@ -822,7 +1019,11 @@
 
 				<div class="flex flex-wrap items-center justify-between gap-3 pt-1">
 					<p class="text-xs text-ink-muted">
-						Endpoint: <code class="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-pine-dark">POST /api/integrations/till/z-report</code>
+						Endpoint: <code
+							class="rounded bg-surface-subtle px-1.5 py-0.5 font-mono text-pine-dark"
+						>
+							POST /api/integrations/till/z-report
+						</code>
 					</p>
 					<Button type="submit" class="bg-sage-accent text-white hover:bg-sage-hover">
 						<Plus class="size-4" />
@@ -835,7 +1036,9 @@
 				<div class="overflow-x-auto">
 					<table class="w-full border-collapse text-left text-xs">
 						<thead>
-							<tr class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase">
+							<tr
+								class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase"
+							>
 								<th class="px-4 py-3">Till Name</th>
 								<th class="px-4 py-3">Bound Branch</th>
 								<th class="px-4 py-3">Token Prefix</th>
@@ -848,7 +1051,8 @@
 							{#if data.tillDevices.length === 0}
 								<tr>
 									<td colspan="6" class="px-4 py-8 text-center text-ink-muted">
-										No tills registered yet. Generate one token for Battlefield and one for Shawlands above.
+										No tills registered yet. Generate one token for Battlefield and one for
+										Shawlands above.
 									</td>
 								</tr>
 							{:else}
@@ -858,7 +1062,9 @@
 											<div class="font-semibold text-ink-primary">{till.name}</div>
 											{#if till.hostname || till.macAddress}
 												<div class="mt-0.5 font-mono text-[11px] text-ink-muted">
-													{till.hostname}{till.hostname && till.macAddress ? ' · ' : ''}{till.macAddress}
+													{till.hostname}{till.hostname && till.macAddress
+														? ' · '
+														: ''}{till.macAddress}
 												</div>
 											{/if}
 										</td>
@@ -877,7 +1083,8 @@
 										<td class="px-4 py-3 text-ink-muted">
 											{#if till.lastSeenAt}
 												<div class="font-medium text-ink-primary">
-													{formatUKDate(till.lastSeenAt)} {till.lastSeenAt.toISOString().slice(11, 16)}
+													{formatUKDate(till.lastSeenAt)}
+													{till.lastSeenAt.toISOString().slice(11, 16)}
 												</div>
 												<div class="max-w-xs truncate text-[11px]" title={till.lastSyncMessage}>
 													{till.lastSyncMessage}
@@ -890,7 +1097,11 @@
 											<div class="inline-flex items-center gap-1.5">
 												<form method="POST" action="?/toggleTillDevice" use:enhance>
 													<input type="hidden" name="id" value={till.id} />
-													<input type="hidden" name="active" value={till.active ? 'false' : 'true'} />
+													<input
+														type="hidden"
+														name="active"
+														value={till.active ? 'false' : 'true'}
+													/>
 													<Button
 														type="submit"
 														variant="outline"
@@ -906,7 +1117,7 @@
 														type="submit"
 														variant="ghost"
 														size="sm"
-														class="h-7 px-2 text-status-danger hover:bg-status-danger-soft"
+														class="h-7 px-2 text-ink-primary hover:bg-status-danger-soft"
 														title="Delete till device"
 													>
 														<Trash2 class="size-3.5" />
@@ -974,7 +1185,10 @@
 							</select>
 						</div>
 						<div class="flex gap-2">
-							<Button type="submit" class="h-9 flex-1 bg-sage-accent text-xs text-white hover:bg-sage-hover">
+							<Button
+								type="submit"
+								class="h-9 flex-1 bg-sage-accent text-xs text-white hover:bg-sage-hover"
+							>
 								Filter
 							</Button>
 							<a
@@ -992,7 +1206,9 @@
 					<div class="overflow-x-auto">
 						<table class="w-full border-collapse text-left text-xs">
 							<thead>
-								<tr class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase">
+								<tr
+									class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase"
+								>
 									<th class="px-4 py-3">Timestamp</th>
 									<th class="px-4 py-3">Severity</th>
 									<th class="px-4 py-3">Event</th>
@@ -1005,12 +1221,15 @@
 								{#each data.auditLogs as log (log.id)}
 									<tr class="hover:bg-surface-subtle/60">
 										<td class="px-4 py-2.5 whitespace-nowrap text-ink-muted tabular-nums">
-											{formatUKDate(log.occurredAt)} {log.occurredAt.toISOString().slice(11, 16)}
+											{formatUKDate(log.occurredAt)}
+											{log.occurredAt.toISOString().slice(11, 16)}
 										</td>
 										<td class="px-4 py-2.5">
 											<StatusPill tone={severityTone(log.severity)} label={log.severity} />
 										</td>
-										<td class="px-4 py-2.5 font-mono text-[11px] text-pine-dark">{log.eventType}</td>
+										<td class="px-4 py-2.5 font-mono text-[11px] text-pine-dark">
+											{log.eventType}
+										</td>
 										<td class="px-4 py-2.5 font-medium text-ink-primary">{log.actorName}</td>
 										<td class="px-4 py-2.5 text-ink-muted">{log.branch}</td>
 										<td class="px-4 py-2.5 text-ink-primary">{log.detail}</td>

@@ -1,10 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import {
-		Download,
-		FlaskConical,
-		Save
-	} from '@lucide/svelte';
+	import { Download, FlaskConical, Save } from '@lucide/svelte';
 	import AndonPageStrip from '#lib/components/AndonPageStrip.svelte';
 	import ContextStatBar from '#lib/components/ContextStatBar.svelte';
 	import SimpleSvgChart from '#lib/components/SimpleSvgChart.svelte';
@@ -25,8 +21,16 @@
 
 	let selectedPresetId = $state<HypotheticalPresetId>('full_fix');
 	let levers = $state<HypotheticalLevers>({
+		revenueDeltaPct: 0,
+		pricingDeltaPct: 0,
+		foodGpPct: 72,
+		labourDeltaPct: 0,
+		quarterlyRent: 0,
+		utilitiesMonthly: 0,
+		debtMonthly: 0,
+		directorDrawMonthly: 0,
 		...(HYPOTHETICAL_PRESETS.find((p) => p.id === 'full_fix')?.levers ??
-			HYPOTHETICAL_PRESETS[0].levers)
+			HYPOTHETICAL_PRESETS[0]?.levers)
 	});
 	let scenarioName = $state('Custom Turnaround Lab');
 
@@ -48,7 +52,7 @@
 	const scenarioSummaries = $derived(
 		HYPOTHETICAL_PRESETS.map((p) => {
 			const rows = projectHypothetical(data.baseMonths, p.levers);
-			const endCash = rows.length > 0 ? rows[rows.length - 1].closingBalance : 0;
+			const endCash = rows.at(-1)?.closingBalance ?? 0;
 			const totalOpProfit = rows.reduce((s, r) => s + r.operatingCashProfit, 0);
 			const totalRev = rows.reduce((s, r) => s + r.revenue, 0);
 			return {
@@ -62,9 +66,7 @@
 	);
 
 	const baseEndingCash = $derived(scenarioSummaries.find((s) => s.id === 'base')?.endCash ?? 0);
-	const customEndingCash = $derived(
-		customRows.length > 0 ? customRows[customRows.length - 1].closingBalance : 0
-	);
+	const customEndingCash = $derived(customRows.at(-1)?.closingBalance ?? 0);
 	const customOpProfit = $derived(customRows.reduce((s, r) => s + r.operatingCashProfit, 0));
 	const customRevenue = $derived(customRows.reduce((s, r) => s + r.revenue, 0));
 	const customMinCash = $derived(
@@ -177,7 +179,6 @@
 	}
 </script>
 
-
 <div class="space-y-5">
 	{#if form?.success}
 		<div
@@ -289,8 +290,8 @@
 					Hourly Profit &amp; Opening Hours Comparison (7am–8pm)
 				</h2>
 				<p class="text-xs text-ink-muted">
-					Hourly profit after VAT and ingredient cost ({formatPct(levers.foodGpPct)} margin) minus direct staffing &amp;
-					power overhead
+					Hourly profit after VAT and ingredient cost ({formatPct(levers.foodGpPct)} margin) minus direct
+					staffing &amp; power overhead
 				</p>
 			</div>
 			<div class="flex flex-wrap items-center gap-3 text-xs">
@@ -507,9 +508,7 @@
 		<section class="rounded-2xl border border-border-sage bg-white p-5 shadow-xs lg:col-span-7">
 			<div class="mb-3 flex flex-wrap items-center justify-between gap-2">
 				<div>
-					<h2 class="text-base font-bold text-ink-primary">
-						Closing Bank Balance Comparison
-					</h2>
+					<h2 class="text-base font-bold text-ink-primary">Closing Bank Balance Comparison</h2>
 					<p class="text-xs text-ink-muted">
 						Comparing your test scenario against Baseline, Best Case &amp; Worst Case
 					</p>

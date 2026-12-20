@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { SvelteMap } from 'svelte/reactivity';
 	import { formatGBP, formatPct } from '#lib/format';
 
 	export type MatrixQuadrant = 'stars' | 'cash_cows' | 'margin_squeeze' | 'watchlist';
@@ -55,9 +56,9 @@
 
 	const categoryColorMap = $derived.by(() => {
 		const cats = [...new Set(points.map((p) => p.category))].sort();
-		const map = new Map<string, string>();
+		const map = new SvelteMap<string, string>();
 		cats.forEach((c, idx) => {
-			map.set(c, CATEGORY_COLORS[idx % CATEGORY_COLORS.length]);
+			map.set(c, CATEGORY_COLORS[idx % CATEGORY_COLORS.length] ?? '#2E6F56');
 		});
 		return map;
 	});
@@ -142,7 +143,7 @@
 			class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 transition-colors {activeQuadrant ===
 			'stars'
 				? 'border-status-pass bg-status-pass text-white'
-				: 'border-status-pass/35 bg-status-pass-soft text-status-pass hover:bg-status-pass/15'}"
+				: 'border-status-pass/35 bg-status-pass-soft text-ink-primary hover:bg-status-pass/15'}"
 		>
 			<span>★ High Profit</span>
 			<span class="tabular-nums opacity-85">({counts.stars})</span>
@@ -153,7 +154,7 @@
 			class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 transition-colors {activeQuadrant ===
 			'cash_cows'
 				? 'border-sage-accent bg-sage-accent text-white'
-				: 'border-border-strong bg-surface-tint text-sage-accent hover:bg-surface-banner'}"
+				: 'border-border-strong bg-surface-tint text-ink-primary hover:bg-surface-banner'}"
 		>
 			<span>● High Margin</span>
 			<span class="tabular-nums opacity-85">({counts.cash_cows})</span>
@@ -164,7 +165,7 @@
 			class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 transition-colors {activeQuadrant ===
 			'margin_squeeze'
 				? 'border-status-danger bg-status-danger text-white'
-				: 'border-status-danger/35 bg-status-danger-soft text-status-danger hover:bg-status-danger/15'}"
+				: 'border-status-danger/35 bg-status-danger-soft text-ink-primary hover:bg-status-danger/15'}"
 		>
 			<span>▲ Low Margin (Reprice)</span>
 			<span class="tabular-nums opacity-85">({counts.margin_squeeze})</span>
@@ -174,8 +175,8 @@
 			onclick={() => toggleQuadrant('watchlist')}
 			class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 transition-colors {activeQuadrant ===
 			'watchlist'
-				? 'border-status-warn bg-status-warn text-white'
-				: 'border-status-warn/35 bg-status-warn-soft text-status-warn hover:bg-status-warn/15'}"
+				? 'border-status-warn bg-pine-dark text-white'
+				: 'border-status-warn/35 bg-status-warn-soft text-ink-primary hover:bg-status-warn/15'}"
 		>
 			<span>◆ Low Margin (Low Price)</span>
 			<span class="tabular-nums opacity-85">({counts.watchlist})</span>
@@ -279,7 +280,7 @@
 						stroke-dasharray="2 3"
 					/>
 					<text
-						x={x}
+						{x}
 						y={pad.top + plotH + 14}
 						text-anchor="middle"
 						class="fill-ink-light text-[9.5px] tabular-nums"
@@ -421,13 +422,13 @@
 						<span>Price: <strong>{formatGBP(hoveredPoint.simPrice)}</strong></span>
 						<span>Net: <strong>{formatGBP(hoveredPoint.netPrice)}</strong></span>
 						<span>Cost: <strong>{formatGBP(hoveredPoint.simCost)}</strong></span>
-						<span class="text-status-pass">
+						<span class="text-ink-primary">
 							Profit: <strong>{formatGBP(hoveredPoint.gpAmount)}</strong>
 						</span>
 						<span
 							class="font-bold {hoveredPoint.gpPct >= targetGpPct
-								? 'text-status-pass'
-								: 'text-status-danger'}"
+								? 'text-ink-primary'
+								: 'text-ink-primary'}"
 						>
 							Margin: {formatPct(hoveredPoint.gpPct)}
 						</span>

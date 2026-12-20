@@ -172,15 +172,15 @@ describe('skill grade progression & tightening rules', () => {
 
 describe('inspection authorization (role + Grade 3 peer inspection)', () => {
 	it('grants inspection rights to Grade 3 staff only on the specific task', () => {
-		expect(
-			canUserInspectTemplate({ hasInspectPermission: false, skillGradeForTemplate: 3 })
-		).toBe(true);
-		expect(
-			canUserInspectTemplate({ hasInspectPermission: false, skillGradeForTemplate: 2 })
-		).toBe(false);
-		expect(
-			canUserInspectTemplate({ hasInspectPermission: true, skillGradeForTemplate: 0 })
-		).toBe(true);
+		expect(canUserInspectTemplate({ hasInspectPermission: false, skillGradeForTemplate: 3 })).toBe(
+			true
+		);
+		expect(canUserInspectTemplate({ hasInspectPermission: false, skillGradeForTemplate: 2 })).toBe(
+			false
+		);
+		expect(canUserInspectTemplate({ hasInspectPermission: true, skillGradeForTemplate: 0 })).toBe(
+			true
+		);
 	});
 
 	it('supports delegated checks:inspect via customPermissions without unlocking other admin powers', () => {
@@ -302,10 +302,10 @@ describe('assignment resolution & orphaned shift detection', () => {
 		});
 
 		expect(resolved).toHaveLength(2);
-		expect(resolved[0].targetType).toBe('individual');
-		expect(resolved[0].isOrphaned).toBe(true);
-		expect(resolved[0].orphanReason).toContain('Sick');
-		expect(resolved[1].targetType).toBe('role');
+		expect(resolved[0]?.targetType).toBe('individual');
+		expect(resolved[0]?.isOrphaned).toBe(true);
+		expect(resolved[0]?.orphanReason).toContain('Sick');
+		expect(resolved[1]?.targetType).toBe('role');
 	});
 });
 

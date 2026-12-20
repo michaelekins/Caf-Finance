@@ -139,7 +139,9 @@
 	}
 </script>
 
-<article class={cn('rounded-2xl border p-4 shadow-xs transition-all', borderClass, compact && 'p-3.5')}>
+<article
+	class={cn('rounded-2xl border p-4 shadow-xs transition-all', borderClass, compact && 'p-3.5')}
+>
 	<div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
 		<div class="min-w-0 flex-1 space-y-2">
 			<!-- Header row -->
@@ -184,11 +186,7 @@
 				<span
 					class={cn(
 						'text-lg font-bold tracking-tight tabular-nums',
-						isCritical
-							? 'text-status-danger'
-							: isCaution
-								? 'text-status-warn'
-								: 'text-ink-primary'
+						isCritical ? 'text-status-danger' : isCaution ? 'text-status-warn' : 'text-ink-primary'
 					)}
 				>
 					{signal.metricValue}
@@ -298,7 +296,10 @@
 		>
 			<div class="grid gap-2.5 sm:grid-cols-12">
 				<div class="sm:col-span-7">
-					<label class="mb-1 block text-[11px] font-semibold text-ink-muted" for={`ack-${signal.id}`}>
+					<label
+						class="mb-1 block text-[11px] font-semibold text-ink-muted"
+						for={`ack-${signal.id}`}
+					>
 						Action Taken / Reason
 					</label>
 					<input
@@ -370,7 +371,9 @@
 				</div>
 			{/if}
 			{#if errorMsg}
-				<p class="rounded-lg border border-status-danger/45 bg-status-danger-soft px-2.5 py-1.5 text-xs font-semibold text-ink-primary">
+				<p
+					class="rounded-lg border border-status-danger/45 bg-status-danger-soft px-2.5 py-1.5 text-xs font-semibold text-ink-primary"
+				>
 					{errorMsg}
 				</p>
 			{/if}

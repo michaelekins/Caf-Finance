@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import {
 		AlertTriangle,
@@ -52,7 +53,9 @@
 	);
 
 	const openOrders = $derived(
-		data.dashboard.orders.filter((o) => o.status === 'sent' || o.status === 'approved' || o.status === 'draft')
+		data.dashboard.orders.filter(
+			(o) => o.status === 'sent' || o.status === 'approved' || o.status === 'draft'
+		)
 	);
 
 	async function compressImageIfNeeded(file: File): Promise<File> {
@@ -141,7 +144,7 @@
 	// =========================================================================
 	// Tab 2: Smart Order Pad (Hybrid Stock-Take + Velocity)
 	// =========================================================================
-	let selectedSupplierId = $state(data.dashboard.suppliers[0]?.id ?? '');
+	let selectedSupplierId = $state(untrack(() => data.dashboard.suppliers[0]?.id ?? ''));
 	let expectedDeliveryDate = $state(
 		new Date(Date.now() + 2 * 86400_000).toISOString().slice(0, 10)
 	);
@@ -149,7 +152,14 @@
 	let orderQtyOverrides = $state<Record<string, number>>({});
 	let spotCountInputs = $state<Record<string, string>>({});
 	let adHocLines = $state<
-		Array<{ supplierSku: string; itemName: string; packDescription: string; orderedQty: number; unitPriceGbp: number; vatRatePct: number }>
+		Array<{
+			supplierSku: string;
+			itemName: string;
+			packDescription: string;
+			orderedQty: number;
+			unitPriceGbp: number;
+			vatRatePct: number;
+		}>
 	>([]);
 	let savingOrder = $state(false);
 	let orderFeedback = $state('');
@@ -185,7 +195,8 @@
 				lastCountedAt: new Date(),
 				deliveriesSinceCount: 0,
 				wastageSinceCount: 0,
-				avgDailyUsage: item.daysOfCover && item.daysOfCover > 0 ? item.estOnHand / item.daysOfCover : 0,
+				avgDailyUsage:
+					item.daysOfCover && item.daysOfCover > 0 ? item.estOnHand / item.daysOfCover : 0,
 				rollingWeeklyOrderQty: item.suggestedQty,
 				salesScaleFactor: data.dashboard.salesScaleFactor,
 				leadTimeDays: activeSupplier?.leadTimeDays ?? 1,
@@ -252,7 +263,9 @@
 		round2(draftOrderLines.reduce((sum, l) => sum + l.lineTotalGbp, 0))
 	);
 	const movTarget = $derived(parseNumeric(activeSupplier?.minOrderValueGbp ?? 0));
-	const movPct = $derived(movTarget > 0 ? Math.min(100, Math.round((draftNetTotal / movTarget) * 100)) : 100);
+	const movPct = $derived(
+		movTarget > 0 ? Math.min(100, Math.round((draftNetTotal / movTarget) * 100)) : 100
+	);
 
 	async function saveSpotCount(inventoryItemId: string) {
 		const raw = spotCountInputs[inventoryItemId];
@@ -509,7 +522,8 @@
 				</p>
 				<h1 class="mt-1 text-2xl font-bold tracking-tight">Deliveries, Invoices & Smart Orders</h1>
 				<p class="mt-1 text-sm text-[#D7EFE3]">
-					Snap delivery invoices at the back door, import Dext history, track unit price drift, and generate data-backed orders.
+					Snap delivery invoices at the back door, import Dext history, track unit price drift, and
+					generate data-backed orders.
 				</p>
 			</div>
 
@@ -542,9 +556,10 @@
 		<button
 			type="button"
 			onclick={() => (activeTab = 'deliveries')}
-			class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition {activeTab === 'deliveries'
+			class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition {activeTab ===
+			'deliveries'
 				? 'bg-[#2E6F56] text-white shadow-sm'
-				: 'bg-white text-[#4C6158] hover:bg-[#EAF2EE]'}"
+				: 'bg-white text-[#17221D] hover:bg-[#EAF2EE]'}"
 		>
 			<Truck class="size-4" />
 			Deliveries & Invoices
@@ -559,9 +574,10 @@
 			<button
 				type="button"
 				onclick={() => (activeTab = 'order_pad')}
-				class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition {activeTab === 'order_pad'
+				class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition {activeTab ===
+				'order_pad'
 					? 'bg-[#2E6F56] text-white shadow-sm'
-					: 'bg-white text-[#4C6158] hover:bg-[#EAF2EE]'}"
+					: 'bg-white text-[#17221D] hover:bg-[#EAF2EE]'}"
 			>
 				<ShoppingCart class="size-4" />
 				Smart Order Pad
@@ -572,14 +588,15 @@
 			<button
 				type="button"
 				onclick={() => (activeTab = 'dext_import')}
-				class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition {activeTab === 'dext_import'
+				class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition {activeTab ===
+				'dext_import'
 					? 'bg-[#2E6F56] text-white shadow-sm'
-					: 'bg-white text-[#4C6158] hover:bg-[#EAF2EE]'}"
+					: 'bg-white text-[#17221D] hover:bg-[#EAF2EE]'}"
 			>
 				<FileArchive class="size-4" />
 				Dext Bulk Import
 				{#if data.dashboard.kpis.pendingQueueCount > 0}
-					<span class="rounded-full bg-[#FEF4E2] px-1.5 py-0.5 text-xs text-[#B86E08]">
+					<span class="rounded-full bg-[#FEF4E2] px-1.5 py-0.5 text-xs text-[#17221D]">
 						{data.dashboard.kpis.pendingQueueCount} queued
 					</span>
 				{/if}
@@ -590,9 +607,10 @@
 			<button
 				type="button"
 				onclick={() => (activeTab = 'suppliers')}
-				class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition {activeTab === 'suppliers'
+				class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition {activeTab ===
+				'suppliers'
 					? 'bg-[#2E6F56] text-white shadow-sm'
-					: 'bg-white text-[#4C6158] hover:bg-[#EAF2EE]'}"
+					: 'bg-white text-[#17221D] hover:bg-[#EAF2EE]'}"
 			>
 				<PackageCheck class="size-4" />
 				Suppliers & Aliases ({data.dashboard.suppliers.length})
@@ -613,7 +631,8 @@
 						<h2 class="text-base font-bold text-[#17221D]">Snap Delivery / Upload Invoice</h2>
 					</div>
 					<p class="mt-1 text-xs text-[#4C6158]">
-						Photograph 1–6 pages of a delivery note or upload a supplier PDF. Gemini Vision extracts every line item and checks prices against history.
+						Photograph 1–6 pages of a delivery note or upload a supplier PDF. Gemini Vision extracts
+						every line item and checks prices against history.
 					</p>
 
 					<div class="mt-4 space-y-3">
@@ -655,13 +674,13 @@
 									<button
 										type="button"
 										onclick={() => (selectedFiles = [])}
-										class="text-[#C0322B] hover:underline"
+										class="text-[#17221D] hover:underline"
 									>
 										Clear
 									</button>
 								</div>
 								<ul class="mt-1 space-y-0.5 text-[#4C6158]">
-									{#each selectedFiles as f}
+									{#each selectedFiles as f (f.name + '-' + f.size)}
 										<li class="truncate">• {f.name} ({Math.round(f.size / 1024)} KB)</li>
 									{/each}
 								</ul>
@@ -678,7 +697,9 @@
 									<option value="">— No PO linked —</option>
 									{#each openOrders as po (po.id)}
 										<option value={po.id}>
-											{po.poNumber} · {po.supplierName} ({formatGBP(parseNumeric(po.estimatedGrossGbp))})
+											{po.poNumber} · {po.supplierName} ({formatGBP(
+												parseNumeric(po.estimatedGrossGbp)
+											)})
 										</option>
 									{/each}
 								</select>
@@ -687,7 +708,7 @@
 
 						<!-- CookSafe Chilled/Frozen Delivery Check -->
 						<div class="rounded-xl border border-[#D5E2DC] bg-[#F4F8F6] p-3">
-							<p class="flex items-center gap-1.5 text-xs font-semibold text-[#2E6F56]">
+							<p class="flex items-center gap-1.5 text-xs font-semibold text-[#17221D]">
 								<Thermometer class="size-4" /> CookSafe Delivery Check (Optional)
 							</p>
 							<div class="mt-2 grid grid-cols-2 gap-2">
@@ -711,10 +732,10 @@
 						</div>
 
 						{#if scanError}
-							<p class="rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs text-[#C0322B]">{scanError}</p>
+							<p class="rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs text-[#17221D]">{scanError}</p>
 						{/if}
 						{#if scanMessage}
-							<p class="rounded-lg bg-[#E6F5EE] px-3 py-2 text-xs text-[#147852]">{scanMessage}</p>
+							<p class="rounded-lg bg-[#E6F5EE] px-3 py-2 text-xs text-[#17221D]">{scanMessage}</p>
 						{/if}
 
 						<button
@@ -739,14 +760,16 @@
 						</div>
 						<div class="mt-2 space-y-1.5">
 							{#each data.dashboard.priceAlerts.slice(0, 5) as alert (alert.lineId)}
-								<div class="flex items-center justify-between rounded-lg bg-white/80 px-3 py-1.5 text-xs">
+								<div
+									class="flex items-center justify-between rounded-lg bg-white/80 px-3 py-1.5 text-xs"
+								>
 									<div>
 										<span class="font-semibold text-[#17221D]">{alert.itemDescription}</span>
 										<span class="text-[#4C6158]"> · {alert.supplierName}</span>
 									</div>
 									<div class="flex items-center gap-2">
 										<span class="font-semibold">{formatGBP(alert.unitPriceGbp)}</span>
-										<span class="rounded-full bg-[#FCEBEC] px-2 py-0.5 font-bold text-[#C0322B]">
+										<span class="rounded-full bg-[#FCEBEC] px-2 py-0.5 font-bold text-[#17221D]">
 											+{alert.priceDeltaPct.toFixed(1)}%
 										</span>
 									</div>
@@ -764,14 +787,19 @@
 					</div>
 
 					{#if data.dashboard.invoices.length === 0}
-						<div class="rounded-xl border border-dashed border-[#D5E2DC] bg-[#F4F8F6] p-8 text-center text-sm text-[#4C6158]">
-							No supplier invoices loaded yet. Snap your first delivery on the left or import your Dext archive in the <strong>Dext Bulk Import</strong> tab.
+						<div
+							class="rounded-xl border border-dashed border-[#D5E2DC] bg-[#F4F8F6] p-8 text-center text-sm text-[#4C6158]"
+						>
+							No supplier invoices loaded yet. Snap your first delivery on the left or import your
+							Dext archive in the <strong>Dext Bulk Import</strong> tab.
 						</div>
 					{:else}
 						<div class="overflow-x-auto">
 							<table class="w-full text-xs">
 								<thead>
-									<tr class="border-b border-[#D5E2DC] bg-[#F4F8F6] text-left text-[11px] font-semibold text-[#4C6158] uppercase">
+									<tr
+										class="border-b border-[#D5E2DC] bg-[#F4F8F6] text-left text-[11px] font-semibold text-[#4C6158] uppercase"
+									>
 										<th class="px-2.5 py-2">Date</th>
 										<th class="px-2.5 py-2">Supplier</th>
 										<th class="px-2.5 py-2">Inv #</th>
@@ -790,7 +818,9 @@
 											<td class="px-2.5 py-2 font-semibold text-[#17221D]">
 												{inv.supplierNameRaw}
 												{#if inv.hasDiscrepancy}
-													<span class="ml-1 rounded bg-[#FCEBEC] px-1.5 py-0.5 text-[10px] text-[#C0322B]">
+													<span
+														class="ml-1 rounded bg-[#FCEBEC] px-1.5 py-0.5 text-[10px] text-[#17221D]"
+													>
 														Discrepancy
 													</span>
 												{/if}
@@ -804,15 +834,22 @@
 											<td class="px-2.5 py-2 text-[#4C6158]">{inv.lines.length}</td>
 											<td class="px-2.5 py-2">
 												{#if inv.status === 'posted' || inv.status === 'verified'}
-													<span class="inline-flex items-center gap-1 rounded-full bg-[#E6F5EE] px-2 py-0.5 font-semibold text-[#147852]">
-														<CheckCircle2 class="size-3" /> {inv.status === 'posted' ? 'Posted' : 'Verified'}
+													<span
+														class="inline-flex items-center gap-1 rounded-full bg-[#E6F5EE] px-2 py-0.5 font-semibold text-[#17221D]"
+													>
+														<CheckCircle2 class="size-3" />
+														{inv.status === 'posted' ? 'Posted' : 'Verified'}
 													</span>
 												{:else if inv.status === 'pending'}
-													<span class="rounded-full bg-[#E8F2FA] px-2 py-0.5 font-semibold text-[#225E8A]">
+													<span
+														class="rounded-full bg-[#E8F2FA] px-2 py-0.5 font-semibold text-[#225E8A]"
+													>
 														Queued OCR
 													</span>
 												{:else}
-													<span class="rounded-full bg-[#FEF4E2] px-2 py-0.5 font-semibold text-[#B86E08]">
+													<span
+														class="rounded-full bg-[#FEF4E2] px-2 py-0.5 font-semibold text-[#17221D]"
+													>
 														Needs Review
 													</span>
 												{/if}
@@ -821,7 +858,7 @@
 												<button
 													type="button"
 													onclick={() => (verifyingInvoiceId = inv.id)}
-													class="rounded-lg border border-[#D5E2DC] bg-white px-2.5 py-1 font-semibold text-[#2E6F56] hover:bg-[#EAF2EE]"
+													class="rounded-lg border border-[#D5E2DC] bg-white px-2.5 py-1 font-semibold text-[#17221D] hover:bg-[#EAF2EE]"
 												>
 													{inv.status === 'needs_review' ? 'Verify' : 'Inspect'}
 												</button>
@@ -854,7 +891,9 @@
 							>
 								{#each data.dashboard.suppliers as s (s.id)}
 									<option value={s.id}>
-										{s.name} ({s.orderingChannel.toUpperCase()}{s.cutoffTime ? ` · Cut-off ${s.cutoffTime}` : ''})
+										{s.name} ({s.orderingChannel.toUpperCase()}{s.cutoffTime
+											? ` · Cut-off ${s.cutoffTime}`
+											: ''})
 									</option>
 								{/each}
 							</select>
@@ -872,9 +911,13 @@
 					</div>
 					<div>
 						<p class="text-xs font-semibold text-[#4C6158] uppercase">Sales Velocity Scale</p>
-						<div class="mt-1 flex items-center justify-between rounded-xl border border-[#D5E2DC] bg-[#EAF2EE] px-3 py-2 text-sm">
-							<span class="font-bold text-[#17231E]">{Math.round(data.dashboard.salesScaleFactor * 100)}%</span>
-							<span class="text-xs text-[#3E6B58]">vs 8-wk WDB avg</span>
+						<div
+							class="mt-1 flex items-center justify-between rounded-xl border border-[#D5E2DC] bg-[#EAF2EE] px-3 py-2 text-sm"
+						>
+							<span class="font-bold text-[#17231E]">
+								{Math.round(data.dashboard.salesScaleFactor * 100)}%
+							</span>
+							<span class="text-xs text-[#17221D]">vs 8-wk WDB avg</span>
 						</div>
 					</div>
 				</div>
@@ -885,13 +928,17 @@
 							<span class="font-medium text-[#4C6158]">
 								Minimum Order Value ({formatGBP(movTarget)})
 							</span>
-							<span class="font-bold {draftNetTotal >= movTarget ? 'text-[#147852]' : 'text-[#B86E08]'}">
+							<span
+								class="font-bold {draftNetTotal >= movTarget ? 'text-[#147852]' : 'text-[#17221D]'}"
+							>
 								{formatGBP(draftNetTotal)} ({movPct}%)
 							</span>
 						</div>
 						<div class="mt-1 h-2 w-full overflow-hidden rounded-full bg-[#EAF2EE]">
 							<div
-								class="h-full transition-all {draftNetTotal >= movTarget ? 'bg-[#147852]' : 'bg-[#B86E08]'}"
+								class="h-full transition-all {draftNetTotal >= movTarget
+									? 'bg-[#147852]'
+									: 'bg-[#B86E08]'}"
 								style={`width: ${movPct}%`}
 							></div>
 						</div>
@@ -907,7 +954,8 @@
 							Suggested Order · {activeSupplier?.name ?? 'Supplier'}
 						</h2>
 						<p class="text-xs text-[#4C6158]">
-							Uses your latest stock take when available, or rolling purchase & WDB sales velocity otherwise. Type a quick spot count on any row to recalculate instantly.
+							Uses your latest stock take when available, or rolling purchase & WDB sales velocity
+							otherwise. Type a quick spot count on any row to recalculate instantly.
 						</p>
 					</div>
 					<button
@@ -915,23 +963,36 @@
 						onclick={() =>
 							(adHocLines = [
 								...adHocLines,
-								{ supplierSku: '', itemName: '', packDescription: '', orderedQty: 1, unitPriceGbp: 0, vatRatePct: 0 }
+								{
+									supplierSku: '',
+									itemName: '',
+									packDescription: '',
+									orderedQty: 1,
+									unitPriceGbp: 0,
+									vatRatePct: 0
+								}
 							])}
-						class="inline-flex items-center gap-1.5 rounded-lg border border-[#D5E2DC] bg-[#F4F8F6] px-3 py-1.5 text-xs font-semibold text-[#2E6F56] hover:bg-[#EAF2EE]"
+						class="inline-flex items-center gap-1.5 rounded-lg border border-[#D5E2DC] bg-[#F4F8F6] px-3 py-1.5 text-xs font-semibold text-[#17221D] hover:bg-[#EAF2EE]"
 					>
 						<Plus class="size-3.5" /> Add Ad-Hoc Item
 					</button>
 				</div>
 
 				{#if supplierSuggestions.length === 0 && adHocLines.length === 0}
-					<div class="rounded-xl border border-dashed border-[#D5E2DC] bg-[#F4F8F6] p-6 text-center text-sm text-[#4C6158]">
-						No catalogue items linked to <strong>{activeSupplier?.name}</strong> yet. Verify an invoice from this supplier (or import from Dext) to auto-populate its items, or click <strong>Add Ad-Hoc Item</strong> above.
+					<div
+						class="rounded-xl border border-dashed border-[#D5E2DC] bg-[#F4F8F6] p-6 text-center text-sm text-[#4C6158]"
+					>
+						No catalogue items linked to <strong>{activeSupplier?.name}</strong> yet. Verify an
+						invoice from this supplier (or import from Dext) to auto-populate its items, or click
+						<strong>Add Ad-Hoc Item</strong> above.
 					</div>
 				{:else}
 					<div class="overflow-x-auto">
 						<table class="w-full text-xs">
 							<thead>
-								<tr class="border-b border-[#D5E2DC] bg-[#F4F8F6] text-left text-[11px] font-semibold text-[#4C6158] uppercase">
+								<tr
+									class="border-b border-[#D5E2DC] bg-[#F4F8F6] text-left text-[11px] font-semibold text-[#4C6158] uppercase"
+								>
 									<th class="px-2.5 py-2">Item</th>
 									<th class="px-2.5 py-2">Basis</th>
 									<th class="px-2.5 py-2 text-right">Est. On Hand</th>
@@ -948,17 +1009,19 @@
 									<tr class="hover:bg-[#F4F8F6]/60">
 										<td class="px-2.5 py-2">
 											<p class="font-semibold text-[#17221D]">{item.itemName}</p>
-											<p class="text-[11px] text-[#748A80]">
-												{item.supplierSku ? `[${item.supplierSku}] ` : ''}{item.packDescription || item.baseUnit} · {formatGBP(item.unitPriceGbp)}
+											<p class="text-[11px] text-[#17221D]">
+												{item.supplierSku ? `[${item.supplierSku}] ` : ''}{item.packDescription ||
+													item.baseUnit} · {formatGBP(item.unitPriceGbp)}
 											</p>
 										</td>
 										<td class="px-2.5 py-2">
 											<span
-												class="inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold {item.confidence === 'high'
-													? 'bg-[#E6F5EE] text-[#147852]'
+												class="inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold {item.confidence ===
+												'high'
+													? 'bg-[#E6F5EE] text-[#17221D]'
 													: item.confidence === 'medium'
 														? 'bg-[#E8F2FA] text-[#225E8A]'
-														: 'bg-[#FEF4E2] text-[#B86E08]'}"
+														: 'bg-[#FEF4E2] text-[#17221D]'}"
 											>
 												{item.reason}
 											</span>
@@ -1022,7 +1085,7 @@
 									</tr>
 								{/each}
 
-								{#each adHocLines as line, idx}
+								{#each adHocLines as line, idx (idx)}
 									<tr class="bg-[#F4F8F6]/60">
 										<td class="px-2 py-1.5" colspan="2">
 											<div class="flex gap-1.5">
@@ -1030,7 +1093,7 @@
 													type="text"
 													placeholder="SKU"
 													bind:value={line.supplierSku}
-													class="w-20 rounded border border-[#D5E2DC] bg-white px-2 py-1 text-xs font-mono"
+													class="w-20 rounded border border-[#D5E2DC] bg-white px-2 py-1 font-mono text-xs"
 												/>
 												<input
 													type="text"
@@ -1074,7 +1137,9 @@
 				{/if}
 
 				<!-- Dispatch Actions Footer -->
-				<div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#D5E2DC] pt-4">
+				<div
+					class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#D5E2DC] pt-4"
+				>
 					<input
 						type="text"
 						placeholder="Delivery note (e.g. Leave at back door before 8am)"
@@ -1094,7 +1159,7 @@
 							type="button"
 							disabled={draftOrderLines.length === 0}
 							onclick={() => openOrderWhatsApp('DRAFT', draftOrderLines)}
-							class="inline-flex items-center gap-1.5 rounded-xl border border-[#2E6F56] bg-[#EAF2EE] px-3 py-2 text-xs font-semibold text-[#2E6F56] hover:bg-[#DDECE4] disabled:opacity-40"
+							class="inline-flex items-center gap-1.5 rounded-xl border border-[#2E6F56] bg-[#EAF2EE] px-3 py-2 text-xs font-semibold text-[#17221D] hover:bg-[#DDECE4] disabled:opacity-40"
 						>
 							<MessageSquare class="size-3.5" /> WhatsApp
 						</button>
@@ -1134,7 +1199,9 @@
 					<div class="mt-3 overflow-x-auto">
 						<table class="w-full text-xs">
 							<thead>
-								<tr class="border-b border-[#D5E2DC] bg-[#F4F8F6] text-left text-[11px] font-semibold text-[#4C6158] uppercase">
+								<tr
+									class="border-b border-[#D5E2DC] bg-[#F4F8F6] text-left text-[11px] font-semibold text-[#4C6158] uppercase"
+								>
 									<th class="px-2.5 py-2">PO #</th>
 									<th class="px-2.5 py-2">Supplier</th>
 									<th class="px-2.5 py-2">Expected</th>
@@ -1155,7 +1222,9 @@
 											{formatGBP(parseNumeric(po.estimatedGrossGbp))}
 										</td>
 										<td class="px-2.5 py-2">
-											<span class="rounded-full bg-[#EAF2EE] px-2 py-0.5 font-semibold text-[#2E6F56] uppercase">
+											<span
+												class="rounded-full bg-[#EAF2EE] px-2 py-0.5 font-semibold text-[#17221D] uppercase"
+											>
 												{po.status}
 											</span>
 										</td>
@@ -1189,11 +1258,16 @@
 					<h2 class="text-base font-bold text-[#17221D]">Import Historic Invoices from Dext</h2>
 				</div>
 				<p class="mt-1 text-xs text-[#4C6158]">
-					In Dext Prepare web app: go to <strong>Costs → Archive</strong> (or Inbox) → click <strong>Export</strong> → download both the <strong>CSV</strong> (totals & metadata) and the <strong>ZIP</strong> (original PDFs/images, up to 1 GB). Drop them below.
+					In Dext Prepare web app: go to <strong>Costs → Archive</strong> (or Inbox) → click
+					<strong>Export</strong>
+					→ download both the <strong>CSV</strong> (totals & metadata) and the <strong>ZIP</strong> (original
+					PDFs/images, up to 1 GB). Drop them below.
 				</p>
 
 				<div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-					<label class="flex cursor-pointer flex-col rounded-xl border-2 border-dashed border-[#D5E2DC] bg-[#F4F8F6] p-4 hover:bg-[#EAF2EE]">
+					<label
+						class="flex cursor-pointer flex-col rounded-xl border-2 border-dashed border-[#D5E2DC] bg-[#F4F8F6] p-4 hover:bg-[#EAF2EE]"
+					>
 						<span class="flex items-center gap-1.5 text-xs font-bold text-[#17221D]">
 							<FileText class="size-4 text-[#2E6F56]" /> 1. Dext CSV Export
 						</span>
@@ -1203,36 +1277,47 @@
 						<input
 							type="file"
 							accept=".csv,text/csv"
-							onchange={(e) => (dextCsvFile = (e.currentTarget as HTMLInputElement).files?.[0] ?? null)}
+							onchange={(e) =>
+								(dextCsvFile = (e.currentTarget as HTMLInputElement).files?.[0] ?? null)}
 							class="hidden"
 						/>
 					</label>
 
-					<label class="flex cursor-pointer flex-col rounded-xl border-2 border-dashed border-[#7BB59D] bg-[#EAF2EE] p-4 hover:bg-[#DDECE4]">
+					<label
+						class="flex cursor-pointer flex-col rounded-xl border-2 border-dashed border-[#7BB59D] bg-[#EAF2EE] p-4 hover:bg-[#DDECE4]"
+					>
 						<span class="flex items-center gap-1.5 text-xs font-bold text-[#17221D]">
 							<FileArchive class="size-4 text-[#2E6F56]" /> 2. Dext ZIP Archive (Optional)
 						</span>
-						<span class="mt-1 text-[11px] text-[#4C6158]">
-							{dextZipFile ? dextZipFile.name : 'Original PDFs/images for Gemini line-item extraction'}
+						<span class="mt-1 text-[11px] text-[#17221D]">
+							{dextZipFile
+								? dextZipFile.name
+								: 'Original PDFs/images for Gemini line-item extraction'}
 						</span>
 						<input
 							type="file"
 							accept=".zip,application/zip"
-							onchange={(e) => (dextZipFile = (e.currentTarget as HTMLInputElement).files?.[0] ?? null)}
+							onchange={(e) =>
+								(dextZipFile = (e.currentTarget as HTMLInputElement).files?.[0] ?? null)}
 							class="hidden"
 						/>
 					</label>
 				</div>
 
 				{#if dextError}
-					<p class="mt-3 rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs text-[#C0322B]">{dextError}</p>
+					<p class="mt-3 rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs text-[#17221D]">{dextError}</p>
 				{/if}
 
 				{#if dextResult}
-					<div class="mt-3 rounded-xl border border-[#147852]/30 bg-[#E6F5EE] p-3 text-xs text-[#147852]">
+					<div
+						class="mt-3 rounded-xl border border-[#147852]/30 bg-[#E6F5EE] p-3 text-xs text-[#17221D]"
+					>
 						<p class="font-bold">Dext Batch Imported Successfully</p>
 						<p class="mt-1">
-							CSV rows: {dextResult.csvRowsParsed} · ZIP files: {dextResult.zipFilesFound} · Imported: <strong>{dextResult.importedCount}</strong> · Duplicates skipped: {dextResult.duplicateCount} · OCR extracted now: {dextResult.ocrProcessedCount} · Queued for batch OCR: {dextResult.queuedCount}
+							CSV rows: {dextResult.csvRowsParsed} · ZIP files: {dextResult.zipFilesFound} · Imported:
+							<strong>{dextResult.importedCount}</strong>
+							· Duplicates skipped: {dextResult.duplicateCount} · OCR extracted now: {dextResult.ocrProcessedCount}
+							· Queued for batch OCR: {dextResult.queuedCount}
 						</p>
 					</div>
 				{/if}
@@ -1251,16 +1336,23 @@
 			<div class="rounded-2xl border border-[#D5E2DC] bg-white p-5 shadow-xs lg:col-span-5">
 				<h3 class="text-base font-bold text-[#17221D]">Background OCR Extraction Queue</h3>
 				<p class="mt-1 text-xs text-[#4C6158]">
-					To keep uploads fast and avoid serverless timeouts when loading hundreds of historic PDFs, queued documents are extracted in batches of 5.
+					To keep uploads fast and avoid serverless timeouts when loading hundreds of historic PDFs,
+					queued documents are extracted in batches of 5.
 				</p>
 
 				<div class="mt-4 rounded-xl border border-[#D5E2DC] bg-[#F4F8F6] p-4">
-					<p class="text-xs font-semibold text-[#4C6158] uppercase">Invoices Waiting for Line-Item OCR</p>
-					<p class="mt-1 text-3xl font-bold text-[#17231E]">{data.dashboard.kpis.pendingQueueCount}</p>
+					<p class="text-xs font-semibold text-[#4C6158] uppercase">
+						Invoices Waiting for Line-Item OCR
+					</p>
+					<p class="mt-1 text-3xl font-bold text-[#17231E]">
+						{data.dashboard.kpis.pendingQueueCount}
+					</p>
 				</div>
 
 				{#if queueMessage}
-					<p class="mt-3 rounded-lg bg-[#E6F5EE] px-3 py-2 text-xs text-[#147852]">{queueMessage}</p>
+					<p class="mt-3 rounded-lg bg-[#E6F5EE] px-3 py-2 text-xs text-[#17221D]">
+						{queueMessage}
+					</p>
 				{/if}
 
 				<button
@@ -1289,8 +1381,11 @@
 							<h3 class="text-sm font-bold text-[#17221D]">{supplier.name}</h3>
 							<p class="text-xs text-[#4C6158]">
 								{supplier.supplierGroup === 'food' ? 'Food & Drink' : 'Non-Food'} · Channel:
-								<span class="font-semibold uppercase text-[#2E6F56]">{supplier.orderingChannel}</span>
-								{#if supplier.cutoffTime} · Cut-off {supplier.cutoffTime}{/if}
+								<span class="font-semibold text-[#2E6F56] uppercase">
+									{supplier.orderingChannel}
+								</span>
+								{#if supplier.cutoffTime}
+									· Cut-off {supplier.cutoffTime}{/if}
 							</p>
 						</div>
 						<button
@@ -1299,7 +1394,7 @@
 								editingSupplierId === supplier.id
 									? (editingSupplierId = null)
 									: startEditSupplier(supplier)}
-							class="rounded-lg border border-[#D5E2DC] px-2.5 py-1 text-xs font-semibold text-[#2E6F56] hover:bg-[#EAF2EE]"
+							class="rounded-lg border border-[#D5E2DC] px-2.5 py-1 text-xs font-semibold text-[#17221D] hover:bg-[#EAF2EE]"
 						>
 							{editingSupplierId === supplier.id ? 'Close' : 'Configure'}
 						</button>
@@ -1307,7 +1402,9 @@
 
 					<div class="mt-2 flex flex-wrap gap-1.5 text-[11px]">
 						{#if supplier.orderPhone}
-							<span class="rounded bg-[#F4F8F6] px-2 py-0.5 text-[#4C6158]">Tel: {supplier.orderPhone}</span>
+							<span class="rounded bg-[#F4F8F6] px-2 py-0.5 text-[#4C6158]">
+								Tel: {supplier.orderPhone}
+							</span>
 						{/if}
 						{#if parseNumeric(supplier.minOrderValueGbp) > 0}
 							<span class="rounded bg-[#F4F8F6] px-2 py-0.5 text-[#4C6158]">
@@ -1315,12 +1412,14 @@
 							</span>
 						{/if}
 						{#if supplier.accountRefs?.[data.branchId]}
-							<span class="rounded bg-[#EAF2EE] px-2 py-0.5 font-semibold text-[#2E6F56]">
+							<span class="rounded bg-[#EAF2EE] px-2 py-0.5 font-semibold text-[#17221D]">
 								Acc: {supplier.accountRefs[data.branchId]}
 							</span>
 						{/if}
 						{#each supAliases as al (al.id)}
-							<span class="rounded-full border border-[#D5E2DC] bg-white px-2 py-0.5 text-[#748A80]">
+							<span
+								class="rounded-full border border-[#D5E2DC] bg-white px-2 py-0.5 text-[#17221D]"
+							>
 								≈ {al.aliasName}
 							</span>
 						{/each}
@@ -1390,11 +1489,13 @@
 							<div>
 								<p class="font-semibold text-[#4C6158]">Delivery Days</p>
 								<div class="mt-1 flex flex-wrap gap-1.5">
-									{#each DAY_KEYS as d}
+									{#each DAY_KEYS as d (d)}
 										<button
 											type="button"
 											onclick={() => toggleDeliveryDay(d)}
-											class="rounded-md px-2 py-1 text-[11px] font-semibold {supDeliveryDays.includes(d)
+											class="rounded-md px-2 py-1 text-[11px] font-semibold {supDeliveryDays.includes(
+												d
+											)
 												? 'bg-[#2E6F56] text-white'
 												: 'border border-[#D5E2DC] bg-[#F4F8F6] text-[#4C6158]'}"
 										>
@@ -1415,7 +1516,7 @@
 								<button
 									type="button"
 									onclick={() => addAlias(supplier.id)}
-									class="rounded-lg border border-[#D5E2DC] bg-[#F4F8F6] px-2.5 py-1.5 font-semibold text-[#2E6F56] hover:bg-[#EAF2EE]"
+									class="rounded-lg border border-[#D5E2DC] bg-[#F4F8F6] px-2.5 py-1.5 font-semibold text-[#17221D] hover:bg-[#EAF2EE]"
 								>
 									Add Alias
 								</button>

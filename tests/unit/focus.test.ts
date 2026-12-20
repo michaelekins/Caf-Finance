@@ -33,21 +33,51 @@ function mockSignal(overrides: Partial<AndonSignal>): AndonSignal {
 describe('Focus & Priority Rules Engine', () => {
 	it('ranks critical safety signals ahead of finance and operational caution signals', () => {
 		const signals = [
-			mockSignal({ id: 'labour', domain: 'labour', effectiveSeverity: 'caution', ownerRole: 'Owner / Admin' }),
-			mockSignal({ id: 'finance', domain: 'finance', effectiveSeverity: 'critical', ownerRole: 'Owner / Admin' }),
-			mockSignal({ id: 'safety', domain: 'safety', effectiveSeverity: 'critical', ownerRole: 'Staff' })
+			mockSignal({
+				id: 'labour',
+				domain: 'labour',
+				effectiveSeverity: 'caution',
+				ownerRole: 'Owner / Admin'
+			}),
+			mockSignal({
+				id: 'finance',
+				domain: 'finance',
+				effectiveSeverity: 'critical',
+				ownerRole: 'Owner / Admin'
+			}),
+			mockSignal({
+				id: 'safety',
+				domain: 'safety',
+				effectiveSeverity: 'critical',
+				ownerRole: 'Staff'
+			})
 		];
 
 		const ownerQueue = buildRoleFocusQueue(signals, 'admin');
 		expect(ownerQueue.map((item) => item.signal.id)).toEqual(['safety', 'finance', 'labour']);
-		expect(ownerQueue[0].priorityRankLabel).toBe('Urgent · Safety');
+		expect(ownerQueue[0]?.priorityRankLabel).toBe('Urgent · Safety');
 	});
 
 	it('routes signals cleanly by role so staff and managers never see owner-only financial signals', () => {
 		const signals = [
-			mockSignal({ id: 'staff_task', domain: 'safety', effectiveSeverity: 'caution', ownerRole: 'Staff' }),
-			mockSignal({ id: 'mgr_stock', domain: 'trading', effectiveSeverity: 'caution', ownerRole: 'Branch Manager' }),
-			mockSignal({ id: 'owner_lease', domain: 'finance', effectiveSeverity: 'critical', ownerRole: 'Owner / Admin' })
+			mockSignal({
+				id: 'staff_task',
+				domain: 'safety',
+				effectiveSeverity: 'caution',
+				ownerRole: 'Staff'
+			}),
+			mockSignal({
+				id: 'mgr_stock',
+				domain: 'trading',
+				effectiveSeverity: 'caution',
+				ownerRole: 'Branch Manager'
+			}),
+			mockSignal({
+				id: 'owner_lease',
+				domain: 'finance',
+				effectiveSeverity: 'critical',
+				ownerRole: 'Owner / Admin'
+			})
 		];
 
 		expect(buildRoleFocusQueue(signals, 'staff').map((i) => i.signal.id)).toEqual(['staff_task']);

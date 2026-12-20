@@ -63,7 +63,9 @@
 	const branchName = $derived(data.branch?.name ?? data.branchId);
 	const totalModules = $derived(data.sections.length);
 	const passedModules = $derived(data.sections.filter((s) => s.passed).length);
-	const progressPct = $derived(totalModules > 0 ? Math.round((passedModules / totalModules) * 100) : 0);
+	const progressPct = $derived(
+		totalModules > 0 ? Math.round((passedModules / totalModules) * 100) : 0
+	);
 
 	const filteredModules = $derived.by(() => {
 		const q = moduleSearch.trim().toLowerCase();
@@ -75,16 +77,18 @@
 		});
 	});
 
-	const validCertCount = $derived(data.certifications.filter((c) => c.certStatus === 'valid').length);
+	const validCertCount = $derived(
+		data.certifications.filter((c) => c.certStatus === 'valid').length
+	);
 	const attentionCertCount = $derived(
-		data.certifications.filter((c) => c.certStatus === 'expired' || c.certStatus === 'expiring_soon').length
+		data.certifications.filter(
+			(c) => c.certStatus === 'expired' || c.certStatus === 'expiring_soon'
+		).length
 	);
 	const pendingCertCount = $derived(
 		data.certifications.filter((c) => c.certStatus === 'pending').length
 	);
-	const certSignals = $derived(
-		data.andon.signals.filter((s) => s.id === 'staff_certifications')
-	);
+	const certSignals = $derived(data.andon.signals.filter((s) => s.id === 'staff_certifications'));
 
 	const filteredCerts = $derived.by(() => {
 		const q = certSearch.trim().toLowerCase();
@@ -123,7 +127,6 @@
 	}
 </script>
 
-
 <div class="space-y-6">
 	<!-- Header Banner -->
 	<section
@@ -134,9 +137,7 @@
 				<p class="text-xs font-semibold tracking-wider text-mint-soft uppercase">
 					{data.orgSettings.complianceFramework} · {branchName}
 				</p>
-				<h1 class="mt-1 text-2xl font-bold tracking-tight text-white">
-					Training &amp; Safety
-				</h1>
+				<h1 class="mt-1 text-2xl font-bold tracking-tight text-white">Training &amp; Safety</h1>
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2">
@@ -226,9 +227,13 @@
 		<!-- TAB 1: POLICIES & QUIZZES -->
 		{#if data.permissions.canManual}
 			<Tabs.Content value="modules" class="space-y-4">
-				<div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-sage bg-white p-4 shadow-xs">
+				<div
+					class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-sage bg-white p-4 shadow-xs"
+				>
 					<div class="relative min-w-56 flex-1">
-						<Search class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-light" />
+						<Search
+							class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-light"
+						/>
 						<Input
 							bind:value={moduleSearch}
 							placeholder="Search policies, standards, or codes..."
@@ -260,7 +265,9 @@
 						>
 							<div>
 								<div class="flex items-center justify-between gap-2">
-									<span class="rounded-md border border-border-sage bg-surface-tint px-2 py-0.5 font-mono text-xs font-semibold text-ink-primary">
+									<span
+										class="rounded-md border border-border-sage bg-surface-tint px-2 py-0.5 font-mono text-xs font-semibold text-ink-primary"
+									>
 										{sec.code}
 									</span>
 									{#if sec.passed}
@@ -269,12 +276,16 @@
 										<StatusPill tone="neutral" label={`${sec.questionCount} Questions`} />
 									{/if}
 								</div>
-								<h2 class="mt-2.5 text-base font-bold text-ink-primary group-hover:text-sage-accent">
+								<h2
+									class="mt-2.5 text-base font-bold text-ink-primary group-hover:text-sage-accent"
+								>
 									{sec.title}
 								</h2>
 								<p class="mt-1 text-xs text-ink-muted">{sec.subtitle}</p>
 							</div>
-							<div class="mt-4 flex items-center justify-between border-t border-border-sage pt-3 text-xs text-ink-muted">
+							<div
+								class="mt-4 flex items-center justify-between border-t border-border-sage pt-3 text-xs text-ink-muted"
+							>
 								<span>{sec.standard} · {sec.readMinutes} min</span>
 								<span class="inline-flex items-center gap-1 font-semibold text-sage-accent">
 									Open <ArrowRight class="size-3.5" />
@@ -304,12 +315,10 @@
 					>
 						<div class="flex flex-wrap items-center justify-between gap-2">
 							<div>
-								<h2 class="text-lg font-bold text-ink-primary">
-									Sign Off Your Training
-								</h2>
+								<h2 class="text-lg font-bold text-ink-primary">Sign Off Your Training</h2>
 								<p class="text-xs text-ink-muted">
-									Valid for {data.orgSettings.certificationValidityDays} days from submission
-									({data.orgSettings.handbookVersion}).
+									Valid for {data.orgSettings.certificationValidityDays} days from submission ({data
+										.orgSettings.handbookVersion}).
 								</p>
 							</div>
 							<StatusPill
@@ -321,7 +330,9 @@
 							/>
 						</div>
 
-						<ul class="space-y-2 rounded-xl border border-border-sage bg-surface-subtle p-4 text-xs text-ink-primary">
+						<ul
+							class="space-y-2 rounded-xl border border-border-sage bg-surface-subtle p-4 text-xs text-ink-primary"
+						>
 							{#each data.orgSettings.declarationPoints as point, idx (idx)}
 								<li class="flex items-start gap-2">
 									<FileCheck2 class="mt-0.5 size-3.5 shrink-0 text-sage-accent" />
@@ -370,9 +381,13 @@
 
 				<!-- Certifications Register -->
 				<div class="space-y-3">
-					<div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-sage bg-white p-4 shadow-xs">
+					<div
+						class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-sage bg-white p-4 shadow-xs"
+					>
 						<div class="relative min-w-56 flex-1">
-							<Search class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-light" />
+							<Search
+								class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-light"
+							/>
 							<Input
 								bind:value={certSearch}
 								placeholder="Search staff member, role, or verifier..."
@@ -396,7 +411,9 @@
 						<div class="overflow-x-auto">
 							<table class="w-full border-collapse text-left text-xs">
 								<thead>
-									<tr class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase">
+									<tr
+										class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase"
+									>
 										<th class="px-4 py-3">Staff Member</th>
 										<th class="px-4 py-3">Role / Version</th>
 										<th class="px-4 py-3">Signed</th>
@@ -414,7 +431,9 @@
 												{cert.roleLabel} · {cert.handbookVersion}
 											</td>
 											<td class="px-4 py-3 tabular-nums">{formatUKDate(cert.declaredAt)}</td>
-											<td class="px-4 py-3 tabular-nums">{formatUKDate(cert.effectiveExpiresAt)}</td>
+											<td class="px-4 py-3 tabular-nums">
+												{formatUKDate(cert.effectiveExpiresAt)}
+											</td>
 											<td class="px-4 py-3">
 												<StatusPill tone={badge.tone} label={badge.label} />
 											</td>
@@ -424,7 +443,12 @@
 														Verified by {cert.verifiedByName ?? 'Manager'}
 													</span>
 												{:else if data.permissions.canVerify}
-													<form method="POST" action="?/verifyDeclaration" use:enhance class="inline">
+													<form
+														method="POST"
+														action="?/verifyDeclaration"
+														use:enhance
+														class="inline"
+													>
 														<input type="hidden" name="signoffId" value={cert.id} />
 														<Button
 															type="submit"
@@ -459,7 +483,9 @@
 		<Tabs.Content value="reference" class="space-y-6">
 			{#if data.branch}
 				<section class="rounded-2xl border border-border-sage bg-white p-6 shadow-xs">
-					<h2 class="text-lg font-bold text-ink-primary">{data.branch.name} Emergency &amp; Site Quick Reference</h2>
+					<h2 class="text-lg font-bold text-ink-primary">
+						{data.branch.name} Emergency &amp; Site Quick Reference
+					</h2>
 					<div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 						<div class="rounded-xl border border-border-sage bg-surface-subtle p-3.5 text-xs">
 							<p class="flex items-center gap-1.5 font-semibold text-ink-muted">
@@ -493,7 +519,9 @@
 								{data.branch.localEho} · {data.branch.nearestAe}
 							</p>
 						</div>
-						<div class="rounded-xl border border-status-danger/40 bg-status-danger-soft/50 p-3.5 text-xs">
+						<div
+							class="rounded-xl border border-status-danger/40 bg-status-danger-soft/50 p-3.5 text-xs"
+						>
 							<p class="flex items-center gap-1.5 font-semibold text-ink-primary">
 								<Phone class="size-3.5 text-status-danger" /> Gas Emergency
 							</p>
@@ -506,12 +534,17 @@
 			<section class="rounded-2xl border border-border-sage bg-white p-6 shadow-xs">
 				<h2 class="text-lg font-bold text-ink-primary">Statutory 14 Allergens Quick Reference</h2>
 				<p class="mt-1 text-xs text-ink-muted">
-					Never guess allergen content — always verify product packaging and use dedicated allergen-safe utensils.
+					Never guess allergen content — always verify product packaging and use dedicated
+					allergen-safe utensils.
 				</p>
 				<div class="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
 					{#each allergens as allergen, i (allergen)}
-						<div class="flex items-center gap-2.5 rounded-xl border border-border-sage bg-surface-subtle px-3.5 py-2.5 text-xs font-semibold text-ink-primary">
-							<span class="flex size-5 shrink-0 items-center justify-center rounded-full bg-sage-accent text-[11px] font-bold text-white">
+						<div
+							class="flex items-center gap-2.5 rounded-xl border border-border-sage bg-surface-subtle px-3.5 py-2.5 text-xs font-semibold text-ink-primary"
+						>
+							<span
+								class="flex size-5 shrink-0 items-center justify-center rounded-full bg-sage-accent text-[11px] font-bold text-white"
+							>
 								{i + 1}
 							</span>
 							<span>{allergen}</span>

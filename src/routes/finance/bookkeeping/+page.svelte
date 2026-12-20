@@ -198,7 +198,6 @@
 	];
 </script>
 
-
 <div class="space-y-5">
 	{#if form?.success}
 		<div
@@ -275,8 +274,7 @@
 			{
 				label: '12-Point Audit Checks',
 				value: `${passCount} Pass · ${warnCount} Warn`,
-				subtext:
-					failCount > 0 ? `${failCount} failures require attention` : '0 accounting errors'
+				subtext: failCount > 0 ? `${failCount} failures require attention` : '0 accounting errors'
 			},
 			{
 				label: `Journal Entries (${data.book})`,
@@ -302,7 +300,8 @@
 						Automated Bookkeeping Checks (12 Checks)
 					</h2>
 					<p class="text-xs text-ink-muted">
-						Checks that bank statements, profit &amp; loss, trial balance, payroll, and weekly trading all match
+						Checks that bank statements, profit &amp; loss, trial balance, payroll, and weekly
+						trading all match
 					</p>
 				</div>
 				<a
@@ -464,9 +463,7 @@
 						<h2 class="text-base font-bold text-pine-dark">
 							Balance Sheet ({data.book === 'accrual' ? 'Accrual' : 'Cash'})
 						</h2>
-						<p class="text-xs text-ink-muted">
-							What the business owns minus what it owes
-						</p>
+						<p class="text-xs text-ink-muted">What the business owns minus what it owes</p>
 					</div>
 					<StatusPill
 						tone={Math.abs(statements.totalAssets - statements.totalLiabEqProfit) < 0.05
@@ -539,9 +536,7 @@
 					<h2 class="text-base font-bold text-pine-dark">
 						Profit &amp; Loss ({data.book === 'accrual' ? 'Accrual' : 'Cash'})
 					</h2>
-					<p class="text-xs text-ink-muted">
-						Income, stock costs, and running expenses
-					</p>
+					<p class="text-xs text-ink-muted">Income, stock costs, and running expenses</p>
 				</div>
 
 				<div class="divide-y divide-border-sage/80 p-5 text-xs">
@@ -1001,7 +996,9 @@
 						<h2 class="text-base font-bold text-ink-primary">
 							Account Categories ({data.accounts.length} Accounts)
 						</h2>
-						<p class="text-xs text-ink-muted">Standard UK small-business account codes (1000 – 7990)</p>
+						<p class="text-xs text-ink-muted">
+							Standard UK small-business account codes (1000 – 7990)
+						</p>
 					</div>
 					<div class="relative">
 						<Search

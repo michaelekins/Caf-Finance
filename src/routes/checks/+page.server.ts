@@ -7,11 +7,7 @@ import {
 	type DutyPresentation,
 	type DutyRequirementLevel
 } from '#lib/domain/autonomy';
-import {
-	evaluateTempStatus,
-	parseNumeric,
-	snapToMondayISO
-} from '#lib/domain/calculations';
+import { evaluateTempStatus, parseNumeric, snapToMondayISO } from '#lib/domain/calculations';
 import {
 	clampSkillGrade,
 	getDayKeyFromISODate,
@@ -130,12 +126,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		checksStore.getChecksDashboard(actor, branchId, checkDate),
 		branchesStore.getBranchById(actor, branchId),
 		canFridge ? fridgeStore.getTodayFridgeSummary(actor, branchId) : Promise.resolve(null),
-		canFridge ? fridgeStore.getFridgeWeekData(actor, branchId, weekCommencing) : Promise.resolve(null)
+		canFridge
+			? fridgeStore.getFridgeWeekData(actor, branchId, weekCommencing)
+			: Promise.resolve(null)
 	]);
 
-	const todayTempReadings = (fridgeWeek?.readings ?? []).filter(
-		(r) => r.readingDate === checkDate
-	);
+	const todayTempReadings = (fridgeWeek?.readings ?? []).filter((r) => r.readingDate === checkDate);
 
 	const rawTier = (ctx.user as { competencyTier?: string }).competencyTier;
 	const competencyTier: CompetencyTier =
@@ -461,13 +457,9 @@ export const actions: Actions = {
 		const branchId = parsed.data.scope === 'all' ? null : activeBranch;
 
 		const targetMin =
-			parsed.data.targetMin && parsed.data.targetMin !== ''
-				? Number(parsed.data.targetMin)
-				: null;
+			parsed.data.targetMin && parsed.data.targetMin !== '' ? Number(parsed.data.targetMin) : null;
 		const targetMax =
-			parsed.data.targetMax && parsed.data.targetMax !== ''
-				? Number(parsed.data.targetMax)
-				: null;
+			parsed.data.targetMax && parsed.data.targetMax !== '' ? Number(parsed.data.targetMax) : null;
 
 		try {
 			const created = await checksStore.createCheckTemplate(actor, {

@@ -39,9 +39,9 @@ function parseFlexibleDate(raw: unknown): string | null {
 	// UK DD/MM/YYYY or DD-MM-YYYY
 	const uk = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
 	if (uk) {
-		const dd = uk[1].padStart(2, '0');
-		const mm = uk[2].padStart(2, '0');
-		return `${uk[3]}-${mm}-${dd}`;
+		const dd = (uk[1] ?? '').padStart(2, '0');
+		const mm = (uk[2] ?? '').padStart(2, '0');
+		return `${uk[3] ?? ''}-${mm}-${dd}`;
 	}
 	const parsed = new Date(s);
 	if (!Number.isNaN(parsed.getTime())) {
@@ -97,8 +97,10 @@ export function parseDextCsv(csvText: string): DextCsvRow[] {
 		const description = pickColumn(row, ['Description', 'Notes', 'Memo']);
 		const fileNameHint = pickColumn(row, ['File Name', 'Filename', 'Image', 'Document URL']);
 
-		let grossGbp = parseGbp(pickColumn(row, ['Total', 'Total Amount', 'Gross', 'Gross Amount', 'Amount']));
-		let vatGbp = parseGbp(pickColumn(row, ['Tax', 'VAT', 'Tax Amount', 'VAT Amount']));
+		let grossGbp = parseGbp(
+			pickColumn(row, ['Total', 'Total Amount', 'Gross', 'Gross Amount', 'Amount'])
+		);
+		const vatGbp = parseGbp(pickColumn(row, ['Tax', 'VAT', 'Tax Amount', 'VAT Amount']));
 		let netGbp = parseGbp(pickColumn(row, ['Net', 'Net Amount', 'Subtotal', 'Sub Total']));
 
 		if (netGbp === 0 && grossGbp !== 0) {
@@ -214,7 +216,10 @@ export function matchDextFileToRow(
 	zipFiles: readonly ExtractedZipFile[]
 ): ExtractedZipFile | null {
 	const docId = row.dextDocumentId.trim().toLowerCase();
-	const invNum = row.invoiceNumber.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+	const invNum = row.invoiceNumber
+		.trim()
+		.toLowerCase()
+		.replace(/[^a-z0-9]/g, '');
 	const hint = row.fileNameHint.trim().toLowerCase();
 
 	if (hint) {
@@ -229,7 +234,10 @@ export function matchDextFileToRow(
 	}
 	if (invNum && invNum.length >= 4) {
 		const byInv = zipFiles.find((f) =>
-			f.baseName.toLowerCase().replace(/[^a-z0-9]/g, '').includes(invNum)
+			f.baseName
+				.toLowerCase()
+				.replace(/[^a-z0-9]/g, '')
+				.includes(invNum)
 		);
 		if (byInv) return byInv;
 	}

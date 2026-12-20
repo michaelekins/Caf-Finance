@@ -210,7 +210,7 @@ const rawGeminiRotaSchema = z.object({
 function stripMarkdownFences(raw: string): string {
 	const trimmed = raw.trim();
 	const match = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-	return match ? match[1].trim() : trimmed;
+	return match?.[1] ? match[1].trim() : trimmed;
 }
 
 /**

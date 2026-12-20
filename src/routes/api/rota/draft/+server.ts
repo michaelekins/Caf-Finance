@@ -1,5 +1,4 @@
 import { json } from '@sveltejs/kit';
-import { and, asc, desc, eq, isNull, or } from 'drizzle-orm';
 import { z } from 'zod';
 import {
 	emptyDayNumbers,
@@ -8,15 +7,12 @@ import {
 	round2,
 	snapToSundayISO
 } from '#lib/domain/calculations';
-import {
-	normalizeStaffContractProfile,
-	type RotaBusinessContext
-} from '#lib/domain/rota-ai';
+import { normalizeStaffContractProfile, type RotaBusinessContext } from '#lib/domain/rota-ai';
 import { DAY_KEYS, type DayNumberMap, type DayStringMap } from '#lib/domain/types';
 import { requireActiveBranch, requirePermission, toStoreActor } from '#lib/server/auth/guards';
-import { db, schema } from '#lib/server/db';
 import { draftRotaWithGemini, RotaAiError } from '#lib/server/rota-ai';
 import { branchesStore } from '#lib/server/stores';
+import { getRotaDraftContext, listRotaEntriesForWeek } from '#lib/server/stores/rota.store';
 import type { RequestHandler } from './$types';
 
 const draftRotaBodySchema = z.object({
@@ -63,40 +59,9 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 
 	const weekEnding = snapToSundayISO(parsed.data.weekEnding);
 
-	const [branch, activeUsers, shiftPatternRows, recentWdbWeeks] = await Promise.all([
+	const [branch, { activeUsers, shiftPatternRows, recentWdbWeeks }] = await Promise.all([
 		branchesStore.getBranchById(actor, branchId),
-		db
-			.select({
-				id: schema.user.id,
-				name: schema.user.name,
-				displayName: schema.user.displayName,
-				jobTitle: schema.user.jobTitle,
-				schedulingProfile: schema.user.schedulingProfile
-			})
-			.from(schema.user)
-			.where(
-				and(
-					eq(schema.user.active, true),
-					or(eq(schema.user.branchAccess, branchId), eq(schema.user.branchAccess, 'all'))
-				)
-			)
-			.orderBy(asc(schema.user.name)),
-		db
-			.select()
-			.from(schema.shiftPatterns)
-			.where(
-				and(
-					eq(schema.shiftPatterns.active, true),
-					or(eq(schema.shiftPatterns.branchId, branchId), isNull(schema.shiftPatterns.branchId))
-				)
-			)
-			.orderBy(asc(schema.shiftPatterns.sortOrder), asc(schema.shiftPatterns.startTime)),
-		db
-			.select()
-			.from(schema.wdbWeeks)
-			.where(eq(schema.wdbWeeks.branchId, branchId))
-			.orderBy(desc(schema.wdbWeeks.weekEnding))
-			.limit(8)
+		getRotaDraftContext(actor, branchId)
 	]);
 
 	const branchStaff = activeUsers.map((u) => ({
@@ -147,8 +112,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 		labourWeeks.length > 0
 			? round2(
 					labourWeeks.reduce(
-						(sum, w) =>
-							sum + (parseNumeric(w.rotaActualHrs) || parseNumeric(w.rotaForecastHrs)),
+						(sum, w) => sum + (parseNumeric(w.rotaActualHrs) || parseNumeric(w.rotaForecastHrs)),
 						0
 					) / labourWeeks.length
 				)
@@ -161,11 +125,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 			(parseNumeric(w.rotaActualHrs) > 0 || parseNumeric(w.rotaForecastHrs) > 0)
 	);
 	const recentRotaRows = latestScheduledWeek
-		? await db
-				.select()
-				.from(schema.rotaEntries)
-				.where(eq(schema.rotaEntries.wdbWeekId, latestScheduledWeek.id))
-				.orderBy(asc(schema.rotaEntries.sortOrder))
+		? await listRotaEntriesForWeek(actor, branchId, latestScheduledWeek.id)
 		: [];
 
 	const businessContext: RotaBusinessContext = {

@@ -39,14 +39,8 @@ function ensureEnvFile() {
 	const secret = randomBytes(32).toString('hex');
 	const content = fs
 		.readFileSync(ENV_EXAMPLE_PATH, 'utf8')
-		.replace(
-			/DATABASE_URL=".*"/,
-			`DATABASE_URL="${LOCAL_DB_URL}"`
-		)
-		.replace(
-			/DIRECT_URL=".*"/,
-			`DIRECT_URL="${LOCAL_DB_URL}"`
-		)
+		.replace(/DATABASE_URL=".*"/, `DATABASE_URL="${LOCAL_DB_URL}"`)
+		.replace(/DIRECT_URL=".*"/, `DIRECT_URL="${LOCAL_DB_URL}"`)
 		.replace('replace-with-64-char-random-hex-secret', secret);
 
 	fs.writeFileSync(ENV_PATH, content, 'utf8');
@@ -113,7 +107,9 @@ async function ensureDocker(): Promise<boolean> {
 		}
 
 		if (!info.ok) {
-			console.error('✗ Timed out waiting for Docker to start. Please start Docker manually and re-run: npm run setup');
+			console.error(
+				'✗ Timed out waiting for Docker to start. Please start Docker manually and re-run: npm run setup'
+			);
 			return false;
 		}
 	}
@@ -123,7 +119,10 @@ async function ensureDocker(): Promise<boolean> {
 }
 
 async function ensurePostgresContainer() {
-	const existing = run(`docker ps -a --filter "name=^/${CONTAINER_NAME}$" --format "{{.Names}}"`, false);
+	const existing = run(
+		`docker ps -a --filter "name=^/${CONTAINER_NAME}$" --format "{{.Names}}"`,
+		false
+	);
 	const exists = existing.output.trim() === CONTAINER_NAME;
 
 	if (!exists) {
@@ -135,7 +134,10 @@ async function ensurePostgresContainer() {
 			throw new Error('Failed to create Postgres container');
 		}
 	} else {
-		const running = run(`docker ps --filter "name=^/${CONTAINER_NAME}$" --format "{{.Names}}"`, false);
+		const running = run(
+			`docker ps --filter "name=^/${CONTAINER_NAME}$" --format "{{.Names}}"`,
+			false
+		);
 		if (running.output.trim() !== CONTAINER_NAME) {
 			console.log(`→ Starting existing Postgres container "${CONTAINER_NAME}"...`);
 			const started = run(`docker start ${CONTAINER_NAME}`);

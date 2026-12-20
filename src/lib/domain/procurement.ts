@@ -12,7 +12,10 @@ export function normalizeSupplierName(raw: string): string {
 }
 
 export function normalizeSkuKey(sku: string, rawDescription: string): string {
-	const cleanSku = sku.trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
+	const cleanSku = sku
+		.trim()
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, '');
 	const cleanDesc = rawDescription
 		.trim()
 		.toLowerCase()
@@ -45,13 +48,20 @@ export interface InvoiceValidationResult {
 }
 
 export function validateInvoiceTotals(input: {
-	lines: ReadonlyArray<{ lineTotalGbp: number; quantity: number; shortDeliveredQty?: number; damagedQty?: number }>;
+	lines: ReadonlyArray<{
+		lineTotalGbp: number;
+		quantity: number;
+		shortDeliveredQty?: number;
+		damagedQty?: number;
+	}>;
 	netTotalGbp: number;
 	vatTotalGbp: number;
 	grossTotalGbp: number;
 	dextNetGbp?: number | null;
 }): InvoiceValidationResult {
-	const linesSumNet = round2(input.lines.reduce((acc, l) => acc + (Number(l.lineTotalGbp) || 0), 0));
+	const linesSumNet = round2(
+		input.lines.reduce((acc, l) => acc + (Number(l.lineTotalGbp) || 0), 0)
+	);
 	const lineVarianceGbp = round2(linesSumNet - input.netTotalGbp);
 	const grossCheckVarianceGbp = round2(input.netTotalGbp + input.vatTotalGbp - input.grossTotalGbp);
 	const dextVarianceGbp =
@@ -170,13 +180,17 @@ export function computeDemandSuggestion(input: DemandSuggestionInput): DemandSug
 		}
 	}
 
-	let basis: EstimationBasis = 'velocity';
-	let confidence: 'high' | 'medium' | 'estimated' = 'estimated';
-	let estOnHand = 0;
-	let suggestedQty = 0;
-	let reason = '';
+	let basis: EstimationBasis;
+	let confidence: 'high' | 'medium' | 'estimated';
+	let estOnHand: number;
+	let suggestedQty: number;
+	let reason: string;
 
-	if (input.spotCountQty !== null && input.spotCountQty !== undefined && Number.isFinite(input.spotCountQty)) {
+	if (
+		input.spotCountQty !== null &&
+		input.spotCountQty !== undefined &&
+		Number.isFinite(input.spotCountQty)
+	) {
 		basis = 'spot_count';
 		confidence = 'high';
 		estOnHand = Math.max(0, round2(input.spotCountQty));
@@ -189,7 +203,9 @@ export function computeDemandSuggestion(input: DemandSuggestionInput): DemandSug
 		const estUsageSince = scaledDailyUsage * daysSinceCount;
 		estOnHand = Math.max(
 			0,
-			round2(input.currentQty + input.deliveriesSinceCount - estUsageSince - input.wastageSinceCount)
+			round2(
+				input.currentQty + input.deliveriesSinceCount - estUsageSince - input.wastageSinceCount
+			)
 		);
 		const projectedDuringLead = scaledDailyUsage * leadTimeDays;
 		suggestedQty = Math.max(0, Math.ceil(effectivePar - (estOnHand - projectedDuringLead)));
@@ -213,8 +229,7 @@ export function computeDemandSuggestion(input: DemandSuggestionInput): DemandSug
 		}
 	}
 
-	const daysOfCover =
-		scaledDailyUsage > 0 ? round2(estOnHand / scaledDailyUsage) : null;
+	const daysOfCover = scaledDailyUsage > 0 ? round2(estOnHand / scaledDailyUsage) : null;
 
 	return {
 		inventoryItemId: input.inventoryItemId,
@@ -314,7 +329,15 @@ export function formatOrderAsPortalCsv(input: {
 		lineTotalGbp: number;
 	}>;
 }): string {
-	const headers = ['PO Number', 'Supplier SKU', 'Product', 'Pack', 'Qty', 'Est Unit Price (GBP)', 'Est Line Total (GBP)'];
+	const headers = [
+		'PO Number',
+		'Supplier SKU',
+		'Product',
+		'Pack',
+		'Qty',
+		'Est Unit Price (GBP)',
+		'Est Line Total (GBP)'
+	];
 	const rows = input.lines
 		.filter((l) => l.orderedQty > 0)
 		.map((l) =>

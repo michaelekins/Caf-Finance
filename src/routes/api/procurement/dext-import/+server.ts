@@ -14,12 +14,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		const zipFile = fd.get('zipFile');
 		const runImmediateOcrCount = Number(fd.get('runImmediateOcrCount') ?? 2);
 
-		const csvText =
-			csvFile instanceof File && csvFile.size > 0 ? await csvFile.text() : null;
+		const csvText = csvFile instanceof File && csvFile.size > 0 ? await csvFile.text() : null;
 		const zipBuffer =
-			zipFile instanceof File && zipFile.size > 0
-				? Buffer.from(await zipFile.arrayBuffer())
-				: null;
+			zipFile instanceof File && zipFile.size > 0 ? Buffer.from(await zipFile.arrayBuffer()) : null;
 
 		if (!csvText && !zipBuffer) {
 			return json(

@@ -363,14 +363,14 @@
 						<td class="px-3.5 py-2.5 text-pine-dark">Cash Over / Short</td>
 						{#each DAY_KEYS as d (d)}
 							{@const v = computed.daily.cashVariance[d]}
-							<td
-								class="px-2 py-2.5 text-right text-ink-primary tabular-nums"
-							>
+							<td class="px-2 py-2.5 text-right text-ink-primary tabular-nums">
 								{formatGBP(v, { signed: true })}
 							</td>
 						{/each}
 						<td
-							class="px-3.5 py-2.5 text-right text-ink-primary tabular-nums {Math.abs(computed.cashVariance) < 0.01
+							class="px-3.5 py-2.5 text-right text-ink-primary tabular-nums {Math.abs(
+								computed.cashVariance
+							) < 0.01
 								? 'bg-status-pass-soft'
 								: computed.cashVariance > 0
 									? 'bg-status-warn-soft'
@@ -400,9 +400,7 @@
 					<ChevronRight class="size-4 text-sage-accent" />
 				{/if}
 				<div>
-					<h3 class="text-sm font-bold text-ink-primary">
-						21 Sales Categories Breakdown
-					</h3>
+					<h3 class="text-sm font-bold text-ink-primary">21 Sales Categories Breakdown</h3>
 					<p class="text-xs text-ink-muted">
 						Category Sum: {formatGBP(totalCategorySum)} · Diff vs Gross Sales:
 						{formatGBP(totalCategoryCheck, { signed: true })}
@@ -480,14 +478,14 @@
 							<td class="px-3.5 py-2 text-pine-dark">Category Diff</td>
 							{#each DAY_KEYS as d (d)}
 								{@const delta = computed.daily.categoryCheck[d]}
-								<td
-									class="px-2 py-2 text-right text-ink-primary tabular-nums"
-								>
+								<td class="px-2 py-2 text-right text-ink-primary tabular-nums">
 									{formatGBP(delta, { signed: true })}
 								</td>
 							{/each}
 							<td
-								class="px-3.5 py-2 text-right text-ink-primary tabular-nums {Math.abs(totalCategoryCheck) < 0.01
+								class="px-3.5 py-2 text-right text-ink-primary tabular-nums {Math.abs(
+									totalCategoryCheck
+								) < 0.01
 									? 'bg-status-pass-soft'
 									: 'bg-status-warn-soft'}"
 							>
@@ -522,7 +520,9 @@
 					<p class="text-xs text-ink-muted">
 						No-Sales: {formatNumber(sumDayNumbers(dailyFigures.noSalesCount))} · Staff Drinks: {formatNumber(
 							sumDayNumbers(dailyFigures.staffDrinksCount)
-						)} · Free / Loyalty Drinks: {formatNumber(sumDayNumbers(dailyFigures.complimentaryDrinks))}
+						)} · Free / Loyalty Drinks: {formatNumber(
+							sumDayNumbers(dailyFigures.complimentaryDrinks)
+						)}
 					</p>
 				</div>
 			</div>

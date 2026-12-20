@@ -13,11 +13,7 @@ import {
 	scanSupplierInvoiceDetailed,
 	type ScannedSupplierInvoiceDetailed
 } from '#lib/server/document-scanner';
-import {
-	extractFilesFromZip,
-	matchDextFileToRow,
-	parseDextCsv
-} from '#lib/server/dext-importer';
+import { extractFilesFromZip, matchDextFileToRow, parseDextCsv } from '#lib/server/dext-importer';
 import { loadInvoiceFileBytes, storeInvoiceFile } from '#lib/server/invoice-storage';
 import { db } from '../db';
 import {
@@ -81,7 +77,9 @@ export function resolveSupplierMatch(
 	if (byContains) return byContains;
 
 	const byAliasContains = aliases.find(
-		(a) => a.normalizedAlias.length >= 4 && (norm.includes(a.normalizedAlias) || a.normalizedAlias.includes(norm))
+		(a) =>
+			a.normalizedAlias.length >= 4 &&
+			(norm.includes(a.normalizedAlias) || a.normalizedAlias.includes(norm))
 	);
 	if (byAliasContains) {
 		return suppliers.find((s) => s.id === byAliasContains.supplierId) ?? null;
@@ -109,7 +107,10 @@ export async function getProcurementDashboard(actor: StoreActor, branchId: strin
 		recentInvoiceLines,
 		recentWeeks
 	] = await Promise.all([
-		db.select().from(orgSuppliers).orderBy(orgSuppliers.supplierGroup, orgSuppliers.sortOrder, orgSuppliers.name),
+		db
+			.select()
+			.from(orgSuppliers)
+			.orderBy(orgSuppliers.supplierGroup, orgSuppliers.sortOrder, orgSuppliers.name),
 		db.select().from(supplierAliases),
 		db.select().from(supplierProducts).where(eq(supplierProducts.active, true)),
 		db.select().from(supplierSkuAliases),
@@ -133,7 +134,9 @@ export async function getProcurementDashboard(actor: StoreActor, branchId: strin
 		db
 			.select()
 			.from(stockMovements)
-			.where(and(eq(stockMovements.branchId, branchId), gte(stockMovements.occurredAt, ninetyDaysAgo)))
+			.where(
+				and(eq(stockMovements.branchId, branchId), gte(stockMovements.occurredAt, ninetyDaysAgo))
+			)
 			.orderBy(desc(stockMovements.occurredAt)),
 		db
 			.select({
@@ -201,18 +204,18 @@ export async function getProcurementDashboard(actor: StoreActor, branchId: strin
 		const weeklyTotals: number[] = recentWeeks.map((w) => {
 			const figs = w.dailyFigures;
 			if (!figs) return 0;
-			const vatSales = Object.values(figs.vat20Sales ?? {}).reduce(
-				(sum, v) => sum + (Number(v) || 0),
+			const vatSales = Object.values(figs.salesVat ?? {}).reduce(
+				(sum: number, v: number) => sum + (Number(v) || 0),
 				0
 			);
-			const nonVatSales = Object.values(figs.nonVatSales ?? {}).reduce(
-				(sum, v) => sum + (Number(v) || 0),
+			const nonVatSales = Object.values(figs.salesNonVat ?? {}).reduce(
+				(sum: number, v: number) => sum + (Number(v) || 0),
 				0
 			);
 			return vatSales / 1.2 + nonVatSales;
 		});
 		const avg8 = weeklyTotals.reduce((a, b) => a + b, 0) / weeklyTotals.length;
-		const avg2 = (weeklyTotals[0] + weeklyTotals[1]) / 2;
+		const avg2 = ((weeklyTotals[0] ?? 0) + (weeklyTotals[1] ?? 0)) / 2;
 		if (avg8 > 100 && avg2 > 100) {
 			salesScaleFactor = Math.max(0.75, Math.min(1.35, avg2 / avg8));
 		}
@@ -241,7 +244,7 @@ export async function getProcurementDashboard(actor: StoreActor, branchId: strin
 
 	const suggestions: DemandSuggestionOutput[] = branchInventory.map((item) => {
 		const prod = productByInvId.get(item.id) ?? null;
-		const supplier = item.supplierId ? supplierById.get(item.supplierId) ?? null : null;
+		const supplier = item.supplierId ? (supplierById.get(item.supplierId) ?? null) : null;
 		const lastCountMs = item.lastCountedAt ? new Date(item.lastCountedAt).getTime() : null;
 
 		let deliveriesSinceCount = 0;
@@ -314,7 +317,9 @@ export async function getProcurementDashboard(actor: StoreActor, branchId: strin
 	);
 	const unpaidTotalGbp = round2(
 		invoices
-			.filter((i) => i.paymentStatus === 'unpaid' && (i.status === 'verified' || i.status === 'posted'))
+			.filter(
+				(i) => i.paymentStatus === 'unpaid' && (i.status === 'verified' || i.status === 'posted')
+			)
 			.reduce((acc, i) => acc + parseNumeric(i.grossTotalGbp), 0)
 	);
 
@@ -341,7 +346,9 @@ export async function getProcurementDashboard(actor: StoreActor, branchId: strin
 		kpis: {
 			needsReviewCount,
 			pendingQueueCount,
-			openOrdersCount: orders.filter((o) => o.status === 'draft' || o.status === 'sent' || o.status === 'approved').length,
+			openOrdersCount: orders.filter(
+				(o) => o.status === 'draft' || o.status === 'sent' || o.status === 'approved'
+			).length,
 			creditNotesOwedGbp,
 			unpaidTotalGbp,
 			priceAlertsCount: priceAlerts.length,
@@ -400,7 +407,12 @@ export async function createInvoiceFromScan(
 		const [dup] = await db
 			.select({ id: supplierInvoices.id, invoiceNumber: supplierInvoices.invoiceNumber })
 			.from(supplierInvoices)
-			.where(and(eq(supplierInvoices.branchId, input.branchId), eq(supplierInvoices.sha256, stored.sha256)))
+			.where(
+				and(
+					eq(supplierInvoices.branchId, input.branchId),
+					eq(supplierInvoices.sha256, stored.sha256)
+				)
+			)
 			.limit(1);
 		if (dup) {
 			return { duplicate: true, invoiceId: dup.id, invoiceNumber: dup.invoiceNumber };
@@ -418,8 +430,7 @@ export async function createInvoiceFromScan(
 		);
 	}
 
-	const rawSupplier =
-		scanned?.supplier || input.dextOverride?.supplierName || 'Unknown Supplier';
+	const rawSupplier = scanned?.supplier || input.dextOverride?.supplierName || 'Unknown Supplier';
 	const matchedSupplier = resolveSupplierMatch(rawSupplier, suppliers, aliases);
 	const invoiceNumber = scanned?.invoiceNumber || input.dextOverride?.invoiceNumber || '';
 	const invoiceDate =
@@ -505,11 +516,13 @@ export async function createInvoiceFromScan(
 		})
 		.returning();
 
+	if (!created) throw new Error('Failed to create supplier invoice.');
+
 	if (scanned && scanned.lines.length > 0) {
 		const lineValues = scanned.lines.map((line, idx) => {
 			const normKey = normalizeSkuKey(line.supplierSku, line.rawDescription);
 			const alias = skuAliasByKey.get(normKey);
-			const prod = alias ? productById.get(alias.supplierProductId) ?? null : null;
+			const prod = alias ? (productById.get(alias.supplierProductId) ?? null) : null;
 			const baseUnitPrice = computeBaseUnitPrice(line.unitPriceGbp, line.packUnits);
 
 			// Look up prior average price for this inventory item or raw label
@@ -614,7 +627,7 @@ export async function verifyAndPostInvoice(
 		branchId: existing.branchId
 	});
 
-	let supplierId = input.supplierId;
+	const supplierId = input.supplierId;
 	let supplierRecord: OrgSupplierRow | null = null;
 	if (supplierId) {
 		const [sup] = await db
@@ -658,6 +671,7 @@ export async function verifyAndPostInvoice(
 
 	for (let idx = 0; idx < input.lines.length; idx++) {
 		const line = input.lines[idx];
+		if (!line) continue;
 		let invItemId = line.inventoryItemId;
 
 		// Auto-create canonical inventory item if requested and unmapped
@@ -674,7 +688,8 @@ export async function verifyAndPostInvoice(
 						supplierId: supplierRecord?.id ?? null,
 						sku: line.supplierSku,
 						name: line.rawDescription.trim().slice(0, 120),
-						category: supplierRecord?.supplierGroup === 'nonfood' ? 'Non-Food & Packaging' : 'Food & Drink',
+						category:
+							supplierRecord?.supplierGroup === 'nonfood' ? 'Non-Food & Packaging' : 'Food & Drink',
 						unitOfMeasure: line.baseUnit || 'unit',
 						currentQty: '0',
 						parLevel: Math.max(1, Math.ceil(line.quantity)).toFixed(2),
@@ -683,6 +698,7 @@ export async function verifyAndPostInvoice(
 					})
 					.onConflictDoNothing()
 					.returning();
+
 				if (createdItem) {
 					invItemId = createdItem.id;
 					itemByNameNorm.set(normName, createdItem);
@@ -743,17 +759,20 @@ export async function verifyAndPostInvoice(
 						vatRatePct: line.vatRatePct.toFixed(2)
 					})
 					.returning();
-				supProductId = newProd.id;
 
-				await db
-					.insert(supplierSkuAliases)
-					.values({
-						supplierId: supplierRecord.id,
-						supplierProductId: newProd.id,
-						rawDescription: line.rawDescription.trim(),
-						normalizedKey: normKey
-					})
-					.onConflictDoNothing();
+				if (newProd) {
+					supProductId = newProd.id;
+
+					await db
+						.insert(supplierSkuAliases)
+						.values({
+							supplierId: supplierRecord.id,
+							supplierProductId: newProd.id,
+							rawDescription: line.rawDescription.trim(),
+							normalizedKey: normKey
+						})
+						.onConflictDoNothing();
+				}
 			}
 		}
 
@@ -836,7 +855,9 @@ export async function verifyAndPostInvoice(
 		const dayKey = toDayKey(input.invoiceDate);
 		const supplierDisplayName = supplierRecord?.name ?? input.supplierNameRaw.trim();
 		const supplierGroup = supplierRecord?.supplierGroup ?? 'food';
-		const signedAmount = input.isCreditNote ? -Math.abs(input.netTotalGbp) : Math.abs(input.netTotalGbp);
+		const signedAmount = input.isCreditNote
+			? -Math.abs(input.netTotalGbp)
+			: Math.abs(input.netTotalGbp);
 
 		const [existingGoods] = await db
 			.select()
@@ -864,15 +885,32 @@ export async function verifyAndPostInvoice(
 				})
 				.where(eq(wdbGoodsReceived.id, existingGoods.id));
 		} else {
-			const deliveries: DayNumberMap = { [dayKey]: round2(signedAmount) };
-			await db.insert(wdbGoodsReceived).values({
-				branchId: existing.branchId,
-				weekEnding,
-				supplierGroup,
-				supplier: supplierDisplayName,
-				deliveries,
-				totalAmount: round2(signedAmount).toFixed(2)
-			});
+			const deliveries: DayNumberMap = {
+				Mon: 0,
+				Tue: 0,
+				Wed: 0,
+				Thu: 0,
+				Fri: 0,
+				Sat: 0,
+				Sun: 0,
+				[dayKey]: round2(signedAmount)
+			};
+			const [weekRow] = await db
+				.select({ id: wdbWeeks.id })
+				.from(wdbWeeks)
+				.where(and(eq(wdbWeeks.branchId, existing.branchId), eq(wdbWeeks.weekEnding, weekEnding)))
+				.limit(1);
+			if (weekRow) {
+				await db.insert(wdbGoodsReceived).values({
+					wdbWeekId: weekRow.id,
+					branchId: existing.branchId,
+					weekEnding,
+					supplierGroup,
+					supplier: supplierDisplayName,
+					deliveries,
+					totalAmount: round2(signedAmount).toFixed(2)
+				});
+			}
 		}
 		postedToWdbAt = new Date();
 	}
@@ -996,7 +1034,13 @@ export async function importDextBatch(
 		const res = await createInvoiceFromScan(actor, {
 			branchId: input.branchId,
 			files: pairedFile
-				? [{ fileName: pairedFile.baseName, mimeType: pairedFile.mimeType, buffer: pairedFile.buffer }]
+				? [
+						{
+							fileName: pairedFile.baseName,
+							mimeType: pairedFile.mimeType,
+							buffer: pairedFile.buffer
+						}
+					]
 				: [],
 			source: 'dext_import',
 			dextOverride: {
@@ -1051,11 +1095,7 @@ export async function importDextBatch(
 	};
 }
 
-export async function processPendingInvoiceQueue(
-	actor: StoreActor,
-	branchId: string,
-	limit = 5
-) {
+export async function processPendingInvoiceQueue(actor: StoreActor, branchId: string, limit = 5) {
 	assertStoreAccess(actor, {
 		resource: 'procurement',
 		action: 'importHistory',
@@ -1281,6 +1321,8 @@ export async function createPurchaseOrder(
 		})
 		.returning();
 
+	if (!po) throw new Error('Failed to create purchase order.');
+
 	await db.insert(purchaseOrderLines).values(
 		activeLines.map((l) => ({
 			purchaseOrderId: po.id,
@@ -1350,11 +1392,7 @@ export async function updatePurchaseOrderStatus(
 
 export async function getPurchaseOrderWithDetails(actor: StoreActor, poId: string) {
 	assertStoreAccess(actor, { resource: 'procurement', action: 'read' });
-	const [po] = await db
-		.select()
-		.from(purchaseOrders)
-		.where(eq(purchaseOrders.id, poId))
-		.limit(1);
+	const [po] = await db.select().from(purchaseOrders).where(eq(purchaseOrders.id, poId)).limit(1);
 	if (!po) return null;
 	assertStoreAccess(actor, {
 		resource: 'procurement',
@@ -1405,6 +1443,7 @@ export async function updateSupplierProfile(
 		})
 		.where(eq(orgSuppliers.id, supplierId))
 		.returning();
+
 	return updated;
 }
 
@@ -1422,5 +1461,18 @@ export async function addSupplierAlias(actor: StoreActor, supplierId: string, al
 		})
 		.onConflictDoNothing()
 		.returning();
+
 	return created ?? null;
+}
+
+export async function getSupplierInvoiceById(actor: StoreActor, invoiceId: string) {
+	assertStoreAccess(actor, { resource: 'procurement', action: 'read' });
+	const [inv] = await db
+		.select()
+		.from(supplierInvoices)
+		.where(eq(supplierInvoices.id, invoiceId))
+		.limit(1);
+	if (!inv) return null;
+	assertStoreAccess(actor, { resource: 'procurement', action: 'read', branchId: inv.branchId });
+	return inv;
 }

@@ -87,9 +87,12 @@ const SVG_GRAPHIC_TAGS = new Set([
 function parseHex(hex) {
 	const clean = hex.trim().replace(/^#/, '');
 	if (clean.length === 3) {
-		const r = parseInt(clean[0] + clean[0], 16);
-		const g = parseInt(clean[1] + clean[1], 16);
-		const b = parseInt(clean[2] + clean[2], 16);
+		const c0 = clean[0] ?? '0';
+		const c1 = clean[1] ?? '0';
+		const c2 = clean[2] ?? '0';
+		const r = parseInt(c0 + c0, 16);
+		const g = parseInt(c1 + c1, 16);
+		const b = parseInt(c2 + c2, 16);
 		return Number.isNaN(r + g + b) ? null : [r, g, b];
 	}
 	if (clean.length === 6) {
@@ -113,10 +116,7 @@ function blendOverRgb(fg, alpha, bg) {
 	const g = Math.round(fg[1] * alpha + bg[1] * (1 - alpha));
 	const b = Math.round(fg[2] * alpha + bg[2] * (1 - alpha));
 	return (
-		'#' +
-		[r, g, b]
-			.map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0'))
-			.join('')
+		'#' + [r, g, b].map((v) => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('')
 	);
 }
 
@@ -181,10 +181,10 @@ function resolveColorExpr(colorExpr) {
 	const [namePart, alphaPart] = colorExpr.split('/');
 	let hex = null;
 
-	const arbMatch = namePart.match(/^\[(#[0-9a-fA-F]{3,6})\]$/);
-	if (arbMatch) {
+	const arbMatch = (namePart ?? '').match(/^\[(#[0-9a-fA-F]{3,6})\]$/);
+	if (arbMatch?.[1]) {
 		hex = arbMatch[1];
-	} else if (Object.prototype.hasOwnProperty.call(TAILWIND_THEME_COLORS, namePart)) {
+	} else if (namePart && Object.prototype.hasOwnProperty.call(TAILWIND_THEME_COLORS, namePart)) {
 		hex = TAILWIND_THEME_COLORS[namePart];
 	}
 
@@ -398,6 +398,7 @@ function extractColorPairsByVariant(tokens, inheritedBg, checkAgainstInheritedBg
 			continue;
 		}
 
+		if (!base) continue;
 		if (base.startsWith('bg-gradient-to-') || base.startsWith('bg-linear-to-')) {
 			const entry = byVariant.get(variant) ?? {};
 			entry.hasGrad = true;

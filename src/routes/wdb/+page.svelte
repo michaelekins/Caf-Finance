@@ -287,7 +287,6 @@
 	}
 </script>
 
-
 <div class="print-landscape space-y-5">
 	<!-- Hidden Forms for Matrix Saves -->
 	<form
@@ -554,7 +553,8 @@
 		<button
 			type="button"
 			onclick={() => handleSelectTab('summary')}
-			class="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition {activeTab === 'summary'
+			class="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition {activeTab ===
+			'summary'
 				? 'bg-pine-dark text-white shadow-xs'
 				: 'text-ink-muted hover:text-ink-primary'}"
 		>
@@ -565,7 +565,8 @@
 		<button
 			type="button"
 			onclick={() => handleSelectTab('close')}
-			class="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition {activeTab === 'close'
+			class="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition {activeTab ===
+			'close'
 				? 'bg-pine-dark text-white shadow-xs'
 				: 'text-ink-muted hover:text-ink-primary'}"
 		>
@@ -752,7 +753,8 @@
 
 	<!-- Print Metadata Footer -->
 	<div class="print-only mt-4 border-t border-border-sage pt-2 text-[10px] text-ink-muted">
-		Spill The Beans ({data.branch.companyName}) · Weekly Day Book · Week ending {data.weekEnding} · Completed By:
+		Spill The Beans ({data.branch.companyName}) · Weekly Day Book · Week ending {data.weekEnding} · Completed
+		By:
 		{completedBy || '—'} · Gross Sales {formatGBP(computed.grossSales)} · Food Margin
 		{computed.foodGpPct.toFixed(1)}%
 	</div>
@@ -766,8 +768,8 @@
 			<Dialog.Description class="text-xs text-ink-muted">
 				This clears all daily sales, cash reconciliation, category/hourly breakdowns, petty cash
 				receipts, wastage, refunds, and goods received for
-				<strong>{data.branch.name} · Week ending {formatUKDate(data.weekEnding)}</strong>. Staff Rota entries
-				are preserved. This action is logged in the audit trail.
+				<strong>{data.branch.name} · Week ending {formatUKDate(data.weekEnding)}</strong>. Staff
+				Rota entries are preserved. This action is logged in the audit trail.
 			</Dialog.Description>
 		</Dialog.Header>
 

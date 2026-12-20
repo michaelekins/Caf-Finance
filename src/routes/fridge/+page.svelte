@@ -72,9 +72,9 @@
 		if (!source) return '';
 		const parts = source.split(/\s+/).filter(Boolean);
 		if (parts.length === 1) {
-			return parts[0].slice(0, 2).toUpperCase();
+			return (parts[0] ?? '').slice(0, 2).toUpperCase();
 		}
-		return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase().slice(0, 4);
+		return `${parts[0]?.[0] ?? ''}${parts.at(-1)?.[0] ?? ''}`.toUpperCase().slice(0, 4);
 	}
 
 	const defaultInitials = $derived(
@@ -237,7 +237,7 @@
 	// Week Navigation (snaps any date to Monday - Fixes Bug #9)
 	// ============================================================================
 	function shiftWeekIso(mondayIso: string, deltaDays: number): string {
-		const [y, m, d] = mondayIso.split('-').map(Number);
+		const [y = 1970, m = 1, d = 1] = mondayIso.split('-').map(Number);
 		const dt = new Date(Date.UTC(y, (m || 1) - 1, (d || 1) + deltaDays));
 		return snapToMondayISO(dt.toISOString().slice(0, 10));
 	}
@@ -370,11 +370,8 @@
 			}))
 		)
 	);
-	const fridgeSignals = $derived(
-		data.andon.signals.filter((s) => s.id === 'cold_storage_temps')
-	);
+	const fridgeSignals = $derived(data.andon.signals.filter((s) => s.id === 'cold_storage_temps'));
 </script>
-
 
 <div class="space-y-6">
 	<!-- Deep Espresso-Pine Header Banner & Canonical Monday Week Selector -->
@@ -548,7 +545,9 @@
 					>
 						<span>Tools &amp; Export ▾</span>
 					</summary>
-					<div class="absolute right-0 z-20 mt-2 w-52 space-y-1 rounded-xl border border-[#D5E2DC] bg-white p-1.5 shadow-lg">
+					<div
+						class="absolute right-0 z-20 mt-2 w-52 space-y-1 rounded-xl border border-[#D5E2DC] bg-white p-1.5 shadow-lg"
+					>
 						{#if data.permissions.canManageUnits}
 							<button
 								type="button"
@@ -712,9 +711,7 @@
 											<p
 												class={[
 													'text-2xl font-bold tracking-tight tabular-nums',
-													tone === 'critical'
-														? 'text-status-danger'
-														: 'text-pine-dark'
+													tone === 'critical' ? 'text-status-danger' : 'text-pine-dark'
 												]}
 											>
 												{formatTemp(reading.tempC)}
@@ -876,9 +873,7 @@
 							<ShieldCheck class="size-5" />
 						</div>
 						<div>
-							<h2 class="text-base font-bold text-ink-primary">
-								Weekly Manager Sign-Off
-							</h2>
+							<h2 class="text-base font-bold text-ink-primary">Weekly Manager Sign-Off</h2>
 							<p class="text-xs text-ink-muted">
 								Weekly sign-off for week of {formatUKDate(data.weekCommencing)} ({branchName}
 								branch), including digital probe calibration check (0°C ice / 100°C boiling ±1°C).
@@ -1003,13 +998,9 @@
 					class="flex flex-wrap items-center justify-between gap-2 border-b border-border-sage bg-surface-subtle px-5 py-3.5"
 				>
 					<div>
-						<h2 class="text-sm font-bold text-ink-primary">
-							Corrective Actions
-						</h2>
+						<h2 class="text-sm font-bold text-ink-primary">Corrective Actions</h2>
 						<p class="text-xs text-ink-muted">
-							Out-of-range temperature readings for week of {formatUKDate(
-								data.weekCommencing
-							)}.
+							Out-of-range temperature readings for week of {formatUKDate(data.weekCommencing)}.
 						</p>
 					</div>
 					<StatusPill
@@ -1029,8 +1020,9 @@
 							No Corrective Actions Logged This Week
 						</h3>
 						<p class="mt-1 max-w-md text-xs text-ink-muted">
-							All recorded fridge and freezer temperatures for week of {formatUKDate(data.weekCommencing)} are within
-							safe target ranges.
+							All recorded fridge and freezer temperatures for week of {formatUKDate(
+								data.weekCommencing
+							)} are within safe target ranges.
 						</p>
 					</div>
 				{:else}
@@ -1263,9 +1255,7 @@
 								]}
 							/>
 							<div>
-								<p class="text-xs font-bold text-ink-primary">
-									Corrective Action Required
-								</p>
+								<p class="text-xs font-bold text-ink-primary">Corrective Action Required</p>
 								<p class="mt-0.5 text-[11px] text-ink-muted">
 									This reading is outside target limits. You cannot save this entry without
 									documenting the corrective action taken.
@@ -1445,7 +1435,9 @@
 										? `≤ ${draft.targetMax}°C`
 										: `${draft.targetMin}–${draft.targetMax}°C`}
 								</p>
-								<p class="text-[10px] font-semibold text-ink-primary">Crit {draft.criticalLimit}°C</p>
+								<p class="text-[10px] font-semibold text-ink-primary">
+									Crit {draft.criticalLimit}°C
+								</p>
 							</div>
 						</div>
 					{/each}

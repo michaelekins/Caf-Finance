@@ -67,7 +67,7 @@
 	}
 
 	function seriesColor(s: ChartSeries, idx: number): string {
-		return s.color ?? BRAND_COLORS[idx % BRAND_COLORS.length];
+		return s.color ?? BRAND_COLORS[idx % BRAND_COLORS.length] ?? '#2E6F56';
 	}
 
 	const hasData = $derived(labels.length > 0 && series.length > 0);

@@ -66,10 +66,33 @@ vi.mock('#lib/server/db', () => ({
 		journalLines: {},
 		wdbWeeks: { branchId: 'branch_id', weekEnding: 'week_ending' },
 		organisationSettings: { id: 'id' },
-		checkTemplates: { id: 'id', branchId: 'branch_id', active: 'active', sortOrder: 'sort_order', title: 'title' },
-		checkCompletions: { id: 'id', templateId: 'template_id', branchId: 'branch_id', checkDate: 'check_date', completedAt: 'completed_at' },
-		orgSuppliers: { id: 'id', name: 'name', supplierGroup: 'supplier_group', active: 'active', sortOrder: 'sort_order' },
-		bankClassificationRules: { id: 'id', matchPattern: 'match_pattern', priority: 'priority', active: 'active' },
+		checkTemplates: {
+			id: 'id',
+			branchId: 'branch_id',
+			active: 'active',
+			sortOrder: 'sort_order',
+			title: 'title'
+		},
+		checkCompletions: {
+			id: 'id',
+			templateId: 'template_id',
+			branchId: 'branch_id',
+			checkDate: 'check_date',
+			completedAt: 'completed_at'
+		},
+		orgSuppliers: {
+			id: 'id',
+			name: 'name',
+			supplierGroup: 'supplier_group',
+			active: 'active',
+			sortOrder: 'sort_order'
+		},
+		bankClassificationRules: {
+			id: 'id',
+			matchPattern: 'match_pattern',
+			priority: 'priority',
+			active: 'active'
+		},
 		andonResolutions: {
 			id: 'id',
 			signalId: 'signal_id',
@@ -244,17 +267,17 @@ describe('store-level RBAC & branch isolation', () => {
 		);
 	});
 
-	it('blocks managers from creating any user accounts (Owner/Admin only)', async () => {
+	it('blocks managers from creating manager or admin user accounts (Owner/Admin only)', async () => {
 		await expectHttpStatus(
 			teamStore.createUser(managerBfActor, {
-				name: 'New Staff',
-				email: 'newstaff@spillthebeans.test',
+				name: 'New Manager',
+				email: 'newmanager@spillthebeans.test',
 				password: 'Password123!',
-				role: 'staff',
+				role: 'manager',
 				branchAccess: 'battlefield'
 			}),
 			403,
-			/team:createStaff/i
+			/team:manageManagers/i
 		);
 
 		await expectHttpStatus(
@@ -266,7 +289,7 @@ describe('store-level RBAC & branch isolation', () => {
 				branchAccess: 'battlefield'
 			}),
 			403,
-			/team:createStaff/i
+			/team:manageManagers/i
 		);
 		expect(mockDbTransaction).not.toHaveBeenCalled();
 	});

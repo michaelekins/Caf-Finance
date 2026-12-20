@@ -654,6 +654,7 @@ async function upsertTemplates(): Promise<Map<string, string>> {
 
 	for (let i = 0; i < TEMPLATE_ENRICHMENTS.length; i++) {
 		const item = TEMPLATE_ENRICHMENTS[i];
+		if (!item) continue;
 		const match = byTitle.get(item.title.toLowerCase());
 		if (match) {
 			await db
@@ -691,7 +692,7 @@ async function upsertTemplates(): Promise<Map<string, string>> {
 					sortOrder: (i + 1) * 10
 				})
 				.returning();
-			titleToId.set(item.title, inserted.id);
+			if (inserted) titleToId.set(item.title, inserted.id);
 		}
 	}
 	return titleToId;

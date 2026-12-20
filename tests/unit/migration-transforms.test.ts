@@ -28,7 +28,7 @@ describe('extractRawDataFromDashboardHtml', () => {
 		`;
 		const parsed = extractRawDataFromDashboardHtml(html);
 		expect(parsed.excluded).toHaveLength(1);
-		expect(parsed.excluded?.[0].file).toBe('a"{b}.pdf');
+		expect(parsed.excluded?.[0]?.file).toBe('a"{b}.pdf');
 		expect(parsed.wdb?.hourLabels).toEqual(['08:00-09:00']);
 	});
 
@@ -172,11 +172,11 @@ describe('transformGeneralJournalRows', () => {
 		]);
 
 		expect(entries).toHaveLength(2);
-		expect(entries[0].book).toBe('both');
-		expect(entries[0].lines[0].debitPence).toBe(50025);
-		expect(entries[0].lines[1].creditPence).toBe(50025);
-		expect(entries[1].book).toBe('accrual');
-		expect(entries[1].isManual).toBe(false);
+		expect(entries[0]?.book).toBe('both');
+		expect(entries[0]?.lines[0]?.debitPence).toBe(50025);
+		expect(entries[0]?.lines[1]?.creditPence).toBe(50025);
+		expect(entries[1]?.book).toBe('accrual');
+		expect(entries[1]?.isManual).toBe(false);
 	});
 
 	it('throws immediately on an unbalanced CSV journal entry', () => {
@@ -270,7 +270,7 @@ describe('WDB petty cash, goods, daily/hourly, and rota transforms', () => {
 		expect(figs?.actualCashBanked.Tue).toBe(50);
 
 		const hourly = transformHourlyGridToMap([[10, 20, 30, 40, 50, 60, 70]], ['08:00-09:00']);
-		expect(hourly?.['08:00-09:00'].Wed).toBe(30);
+		expect(hourly?.['08:00-09:00']?.Wed).toBe(30);
 		expect(transformHourlyGridToMap([], ['08:00-09:00'])).toBeNull();
 	});
 
@@ -291,15 +291,15 @@ describe('WDB petty cash, goods, daily/hourly, and rota transforms', () => {
 		]);
 
 		expect(rows).toHaveLength(2);
-		expect(rows[0].staffName).toBe('Callum');
-		expect(rows[1].staffName).toBe('Callum #2');
+		expect(rows[0]?.staffName).toBe('Callum');
+		expect(rows[1]?.staffName).toBe('Callum #2');
 
 		// Row 0: parsed = 16h, fc = 16h (unchanged), ac = 15h (scaled cleanly to sum to 15)
-		expect(rows[0].forecastHrs.Mon + rows[0].forecastHrs.Tue).toBe(16);
-		expect(rows[0].actualHrs.Mon + rows[0].actualHrs.Tue).toBe(15);
+		expect((rows[0]?.forecastHrs.Mon ?? 0) + (rows[0]?.forecastHrs.Tue ?? 0)).toBe(16);
+		expect((rows[0]?.actualHrs.Mon ?? 0) + (rows[0]?.actualHrs.Tue ?? 0)).toBe(15);
 
 		// Row 1: unparseable shift falls back to placing exact totals on Mon
-		expect(rows[1].forecastHrs.Mon).toBe(12);
-		expect(rows[1].actualHrs.Mon).toBe(10);
+		expect(rows[1]?.forecastHrs.Mon).toBe(12);
+		expect(rows[1]?.actualHrs.Mon).toBe(10);
 	});
 });

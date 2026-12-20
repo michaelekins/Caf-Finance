@@ -145,6 +145,7 @@ export async function scanZReadWithGemini(
 
 	for (let i = 0; i < ZREAD_MODELS.length; i++) {
 		const model = ZREAD_MODELS[i];
+		if (!model) continue;
 		const hasNextModel = i < ZREAD_MODELS.length - 1;
 
 		try {

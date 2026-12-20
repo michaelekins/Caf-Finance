@@ -80,7 +80,6 @@
 	);
 </script>
 
-
 <div class="space-y-5">
 	<!-- Quiet Filtered Slice Context -->
 	<ContextStatBar
@@ -258,30 +257,45 @@
 					<tr>
 						<th class="px-3.5 py-3 font-semibold">#ID</th>
 						<th class="px-3.5 py-3 font-semibold">
-							<a href={sortHref('date')} class="inline-flex items-center gap-1 hover:text-mint-light">
+							<a
+								href={sortHref('date')}
+								class="inline-flex items-center gap-1 hover:text-mint-light"
+							>
 								Date
 								{#if data.filters.sortBy === 'date'}
-									{#if data.filters.sortDir === 'asc'}<ArrowUp class="size-3" />{:else}<ArrowDown class="size-3" />{/if}
+									{#if data.filters.sortDir === 'asc'}<ArrowUp class="size-3" />{:else}<ArrowDown
+											class="size-3"
+										/>{/if}
 								{:else}
 									<ArrowUpDown class="size-3 opacity-50" />
 								{/if}
 							</a>
 						</th>
 						<th class="px-3.5 py-3 font-semibold">
-							<a href={sortHref('supplier')} class="inline-flex items-center gap-1 hover:text-mint-light">
+							<a
+								href={sortHref('supplier')}
+								class="inline-flex items-center gap-1 hover:text-mint-light"
+							>
 								Supplier &amp; Description
 								{#if data.filters.sortBy === 'supplier'}
-									{#if data.filters.sortDir === 'asc'}<ArrowUp class="size-3" />{:else}<ArrowDown class="size-3" />{/if}
+									{#if data.filters.sortDir === 'asc'}<ArrowUp class="size-3" />{:else}<ArrowDown
+											class="size-3"
+										/>{/if}
 								{:else}
 									<ArrowUpDown class="size-3 opacity-50" />
 								{/if}
 							</a>
 						</th>
 						<th class="px-3.5 py-3 font-semibold">
-							<a href={sortHref('category')} class="inline-flex items-center gap-1 hover:text-mint-light">
+							<a
+								href={sortHref('category')}
+								class="inline-flex items-center gap-1 hover:text-mint-light"
+							>
 								Category
 								{#if data.filters.sortBy === 'category'}
-									{#if data.filters.sortDir === 'asc'}<ArrowUp class="size-3" />{:else}<ArrowDown class="size-3" />{/if}
+									{#if data.filters.sortDir === 'asc'}<ArrowUp class="size-3" />{:else}<ArrowDown
+											class="size-3"
+										/>{/if}
 								{:else}
 									<ArrowUpDown class="size-3 opacity-50" />
 								{/if}
@@ -289,20 +303,30 @@
 						</th>
 						<th class="px-3.5 py-3 font-semibold">Flow</th>
 						<th class="px-3.5 py-3 text-right font-semibold">
-							<a href={sortHref('paidIn')} class="inline-flex items-center justify-end gap-1 hover:text-mint-light">
+							<a
+								href={sortHref('paidIn')}
+								class="inline-flex items-center justify-end gap-1 hover:text-mint-light"
+							>
 								Paid In
 								{#if data.filters.sortBy === 'paidIn'}
-									{#if data.filters.sortDir === 'asc'}<ArrowUp class="size-3" />{:else}<ArrowDown class="size-3" />{/if}
+									{#if data.filters.sortDir === 'asc'}<ArrowUp class="size-3" />{:else}<ArrowDown
+											class="size-3"
+										/>{/if}
 								{:else}
 									<ArrowUpDown class="size-3 opacity-50" />
 								{/if}
 							</a>
 						</th>
 						<th class="px-3.5 py-3 text-right font-semibold">
-							<a href={sortHref('withdrawn')} class="inline-flex items-center justify-end gap-1 hover:text-mint-light">
+							<a
+								href={sortHref('withdrawn')}
+								class="inline-flex items-center justify-end gap-1 hover:text-mint-light"
+							>
 								Withdrawn
 								{#if data.filters.sortBy === 'withdrawn'}
-									{#if data.filters.sortDir === 'asc'}<ArrowUp class="size-3" />{:else}<ArrowDown class="size-3" />{/if}
+									{#if data.filters.sortDir === 'asc'}<ArrowUp class="size-3" />{:else}<ArrowDown
+											class="size-3"
+										/>{/if}
 								{:else}
 									<ArrowUpDown class="size-3 opacity-50" />
 								{/if}

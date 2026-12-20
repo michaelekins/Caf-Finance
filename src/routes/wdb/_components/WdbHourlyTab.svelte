@@ -195,14 +195,14 @@
 						<td class="px-3.5 py-2 text-ink-primary">Hourly Diff</td>
 						{#each DAY_KEYS as d (d)}
 							{@const delta = computed.daily.hourlyCheck[d]}
-							<td
-								class="px-2 py-2 text-right font-semibold text-ink-primary tabular-nums"
-							>
+							<td class="px-2 py-2 text-right font-semibold text-ink-primary tabular-nums">
 								{formatGBP(delta, { signed: true })}
 							</td>
 						{/each}
 						<td
-							class="border-l border-border-sage px-3.5 py-2 text-right font-bold text-ink-primary tabular-nums {Math.abs(weeklyHourlyCheck) < 0.01
+							class="border-l border-border-sage px-3.5 py-2 text-right font-bold text-ink-primary tabular-nums {Math.abs(
+								weeklyHourlyCheck
+							) < 0.01
 								? 'bg-status-pass-soft'
 								: 'bg-status-warn-soft'}"
 						>

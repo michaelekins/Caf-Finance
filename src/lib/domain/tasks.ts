@@ -20,12 +20,7 @@ export interface InspectionPointDef {
 }
 
 export type TutorialStepIcon =
-	| 'checklist'
-	| 'shield'
-	| 'sparkles'
-	| 'clock'
-	| 'thermometer'
-	| 'award';
+	'checklist' | 'shield' | 'sparkles' | 'clock' | 'thermometer' | 'award';
 
 export interface TutorialStepDef {
 	title: string;
@@ -114,7 +109,9 @@ export function mergeSkillGrades(
 		const cleanToPromote =
 			g === 3
 				? null
-				: ov?.cleanToPromote !== undefined && ov.cleanToPromote !== null && Number.isFinite(ov.cleanToPromote)
+				: ov?.cleanToPromote !== undefined &&
+					  ov.cleanToPromote !== null &&
+					  Number.isFinite(ov.cleanToPromote)
 					? Math.max(1, Math.min(20, Math.round(ov.cleanToPromote)))
 					: base.cleanToPromote;
 		const label = ov?.label?.trim() || base.label;
@@ -277,9 +274,7 @@ export function normalizeInspectionMode(raw: string | null | undefined): Inspect
 	return 'adaptive';
 }
 
-export function normalizeInspectionPoints(
-	raw: unknown
-): InspectionPointDef[] {
+export function normalizeInspectionPoints(raw: unknown): InspectionPointDef[] {
 	if (!Array.isArray(raw)) return [];
 	const out: InspectionPointDef[] = [];
 	for (let i = 0; i < raw.length; i++) {
@@ -545,7 +540,9 @@ function matchesShiftPatternOnRota(
 	const rotaStartMins = Number(m[1]) * 60 + Number(m[2] ?? '0');
 	const [psH, psM] = pattern.startTime.split(':').map(Number);
 	const [peH, peM] = pattern.endTime.split(':').map(Number);
-	if (!Number.isFinite(psH) || !Number.isFinite(peH)) return false;
+	if (psH === undefined || peH === undefined || !Number.isFinite(psH) || !Number.isFinite(peH)) {
+		return false;
+	}
 	const patStartMins = psH * 60 + (psM || 0);
 	const patEndMins = peH * 60 + (peM || 0);
 	return rotaStartMins >= patStartMins - 90 && rotaStartMins <= patEndMins - 60;
@@ -593,8 +590,7 @@ export function resolveAssignmentsForDate(input: {
 			for (const entry of rotaEntries) {
 				const rawShift = entry.shifts?.[dayKey] ?? '';
 				const roleMatches =
-					!a.roleLabel ||
-					entry.roleLabel.trim().toLowerCase() === a.roleLabel.trim().toLowerCase();
+					!a.roleLabel || entry.roleLabel.trim().toLowerCase() === a.roleLabel.trim().toLowerCase();
 				const shiftMatches = matchesShiftPatternOnRota(rawShift, pattern);
 
 				if (targetType === 'individual') {
@@ -617,7 +613,12 @@ export function resolveAssignmentsForDate(input: {
 				}
 			}
 
-			if (targetType === 'individual' && a.assignedUserId && !isOrphaned && matchedShiftStaffNames.length === 0) {
+			if (
+				targetType === 'individual' &&
+				a.assignedUserId &&
+				!isOrphaned &&
+				matchedShiftStaffNames.length === 0
+			) {
 				const hasUserInRota = rotaEntries.some((r) => r.staffUserId === a.assignedUserId);
 				if (hasUserInRota) {
 					isOrphaned = true;

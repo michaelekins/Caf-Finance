@@ -28,13 +28,10 @@
 	import IssuesDrawer from './IssuesDrawer.svelte';
 
 	export interface ShellUser {
-		id: string;
 		name: string;
 		displayName: string;
-		email: string;
 		role: AppRole;
 		branchAccess: BranchScope;
-		jobTitle: string;
 	}
 
 	export interface ShellBranch {
@@ -45,24 +42,19 @@
 
 	export interface ShellOrg {
 		orgName: string;
-		tagline: string;
 	}
 
 	export interface NavPermissions {
 		canFinance: boolean;
-		canFinancePnl: boolean;
 		canWdb: boolean;
 		canProcurement?: boolean;
 		canRota: boolean;
 		canFridge: boolean;
 		canChecks: boolean;
-		canManual: boolean;
-		canSignoff: boolean;
 		canTraining: boolean;
 		canTeam: boolean;
 		canManageBranches: boolean;
 		canSettings: boolean;
-		canAuditLog: boolean;
 	}
 
 	interface Props {
@@ -120,7 +112,10 @@
 		mobilePriority?: boolean;
 	}
 
-	function sectionBadge(sec: AndonNavSection): { badge?: number; badgeTone?: 'critical' | 'caution' } {
+	function sectionBadge(sec: AndonNavSection): {
+		badge?: number;
+		badgeTone?: 'critical' | 'caution';
+	} {
 		const counts = andonNavCounts?.[sec];
 		if (!counts || counts.total <= 0) return {};
 		return {
@@ -304,7 +299,12 @@
 				href: '/orders',
 				matchPrefixes: ['/orders', '/resources', '/wdb'],
 				subNav: [
-					{ label: 'Deliveries & Orders', href: '/orders', matchPrefixes: ['/orders'], visible: Boolean(navPermissions.canProcurement) },
+					{
+						label: 'Deliveries & Orders',
+						href: '/orders',
+						matchPrefixes: ['/orders'],
+						visible: Boolean(navPermissions.canProcurement)
+					},
 					{ label: 'Stock & Contracts', href: '/resources', visible: navPermissions.canWdb },
 					{ label: 'Weekly Day Book', href: '/wdb', visible: navPermissions.canWdb }
 				],
@@ -392,7 +392,7 @@
 	function branchShortCode(name: string): string {
 		const words = name.trim().split(/\s+/).filter(Boolean);
 		if (words.length >= 2) {
-			return `${words[0][0]}${words[1][0]}`.toUpperCase();
+			return `${words[0]?.[0] ?? ''}${words[1]?.[0] ?? ''}`.toUpperCase();
 		}
 		return (words[0]?.slice(0, 2) || 'BR').toUpperCase();
 	}
@@ -400,7 +400,7 @@
 	const userInitials = $derived.by(() => {
 		const parts = (user.displayName || user.name).trim().split(/\s+/).filter(Boolean);
 		if (parts.length >= 2) {
-			return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+			return `${parts[0]?.[0] ?? ''}${parts[1]?.[0] ?? ''}`.toUpperCase();
 		}
 		return (parts[0]?.slice(0, 2) || 'SB').toUpperCase();
 	});
@@ -459,11 +459,7 @@
 		<!-- Brand Header -->
 		<div class="flex items-center justify-between gap-2 border-b border-white/10 px-5 py-5">
 			<div class="flex min-w-0 items-center gap-3">
-				<img
-					src="/icon.svg"
-					alt={org.orgName}
-					class="size-10 shrink-0 rounded-xl shadow-inner"
-				/>
+				<img src="/icon.svg" alt={org.orgName} class="size-10 shrink-0 rounded-xl shadow-inner" />
 				<div class="min-w-0">
 					<p class="truncate text-base font-bold tracking-tight text-white">{org.orgName}</p>
 				</div>
@@ -478,7 +474,9 @@
 				>
 					<Bell class="size-4" />
 					{#if openIssues.length > 0}
-						<span class="absolute -top-1.5 -right-1.5 flex min-w-5 items-center justify-center rounded-full bg-status-danger px-1 py-0.5 text-[10px] font-bold text-white tabular-nums">
+						<span
+							class="absolute -top-1.5 -right-1.5 flex min-w-5 items-center justify-center rounded-full bg-status-danger px-1 py-0.5 text-[10px] font-bold text-white tabular-nums"
+						>
 							{openIssues.length}
 						</span>
 					{/if}
@@ -670,55 +668,57 @@
 					>
 						<Bell class="size-4" />
 						{#if openIssues.length > 0}
-							<span class="absolute -top-1.5 -right-1.5 flex min-w-4.5 items-center justify-center rounded-full bg-status-danger px-1 text-[10px] font-bold text-white tabular-nums">
+							<span
+								class="absolute -top-1.5 -right-1.5 flex min-w-4.5 items-center justify-center rounded-full bg-status-danger px-1 text-[10px] font-bold text-white tabular-nums"
+							>
 								{openIssues.length}
 							</span>
 						{/if}
 					</button>
 				{/if}
-			{#if user.branchAccess === 'all'}
-				{#if branches.length <= 3}
-					<div
-						class="flex shrink-0 items-center rounded-lg border border-white/15 bg-pine-dark/60 p-0.5"
-					>
-						{#each branches as branch (branch.id)}
-							<button
-								type="button"
-								disabled={switchingBranch}
-								onclick={() => switchBranch(branch.id)}
-								title={branch.name}
-								class={cn(
-									'rounded-md px-2 py-1 text-[11px] font-semibold transition-colors',
-									activeBranch === branch.id
-										? 'bg-sage-accent text-white'
-										: 'text-mint-soft hover:text-white'
-								)}
-							>
-								{branchShortCode(branch.name)}
-							</button>
-						{/each}
-					</div>
+				{#if user.branchAccess === 'all'}
+					{#if branches.length <= 3}
+						<div
+							class="flex shrink-0 items-center rounded-lg border border-white/15 bg-pine-dark/60 p-0.5"
+						>
+							{#each branches as branch (branch.id)}
+								<button
+									type="button"
+									disabled={switchingBranch}
+									onclick={() => switchBranch(branch.id)}
+									title={branch.name}
+									class={cn(
+										'rounded-md px-2 py-1 text-[11px] font-semibold transition-colors',
+										activeBranch === branch.id
+											? 'bg-sage-accent text-white'
+											: 'text-mint-soft hover:text-white'
+									)}
+								>
+									{branchShortCode(branch.name)}
+								</button>
+							{/each}
+						</div>
+					{:else}
+						<select
+							aria-label="Switch active branch"
+							disabled={switchingBranch}
+							value={activeBranch}
+							onchange={(e) => switchBranch((e.currentTarget as HTMLSelectElement).value)}
+							class="h-8 max-w-36 shrink-0 rounded-lg border border-white/20 bg-pine-dark/80 px-2 text-xs font-semibold text-white"
+						>
+							{#each branches as branch (branch.id)}
+								<option value={branch.id}>{branch.name}</option>
+							{/each}
+						</select>
+					{/if}
 				{:else}
-					<select
-						aria-label="Switch active branch"
-						disabled={switchingBranch}
-						value={activeBranch}
-						onchange={(e) => switchBranch((e.currentTarget as HTMLSelectElement).value)}
-						class="h-8 max-w-36 shrink-0 rounded-lg border border-white/20 bg-pine-dark/80 px-2 text-xs font-semibold text-white"
+					<span
+						class="inline-flex shrink-0 items-center gap-1 rounded-full border border-sage-bright/40 bg-pine-dark/60 px-2.5 py-1 text-[11px] font-semibold text-mint-light"
 					>
-						{#each branches as branch (branch.id)}
-							<option value={branch.id}>{branch.name}</option>
-						{/each}
-					</select>
+						<Lock class="size-3" />
+						{activeBranchMeta.name}
+					</span>
 				{/if}
-			{:else}
-				<span
-					class="inline-flex shrink-0 items-center gap-1 rounded-full border border-sage-bright/40 bg-pine-dark/60 px-2.5 py-1 text-[11px] font-semibold text-mint-light"
-				>
-					<Lock class="size-3" />
-					{activeBranchMeta.name}
-				</span>
-			{/if}
 			</div>
 		</header>
 
@@ -815,7 +815,9 @@
 					<section
 						class="no-print mb-5 rounded-3xl border border-pine-light bg-linear-to-br from-pine-dark via-pine-mid to-pine-light text-white shadow-md"
 					>
-						<div class="flex flex-col gap-3 px-5 pt-5 pb-4 sm:flex-row sm:items-center sm:justify-between">
+						<div
+							class="flex flex-col gap-3 px-5 pt-5 pb-4 sm:flex-row sm:items-center sm:justify-between"
+						>
 							<div class="flex items-center gap-3">
 								<div
 									class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-sage-bright/40 bg-pine-dark/70 text-mint-light"
@@ -827,7 +829,7 @@
 										{activePillar.label}
 									</span>
 									<h1 class="mt-0.5 text-xl font-bold tracking-tight text-white sm:text-2xl">
-										{activePillar.activeSub.label}
+										{activePillar.activeSub?.label ?? ''}
 									</h1>
 								</div>
 							</div>
@@ -840,7 +842,9 @@
 							{#each activePillar.subNav as sub, i (sub.href)}
 								{@const active = isActiveSubNav(sub)}
 								{#if i > 0}
-									<span aria-hidden="true" class="shrink-0 text-[10px] text-white/20 select-none">|</span>
+									<span aria-hidden="true" class="shrink-0 text-[10px] text-mint-soft select-none">
+										|
+									</span>
 								{/if}
 								<a
 									href={sub.href}

@@ -21,7 +21,7 @@ export async function listInventory(
 	actor: StoreActor,
 	branchId: string
 ): Promise<SafeInventoryRow[]> {
-	assertStoreAccess(actor, { resource: 'inventory', action: 'readQty', branch: branchId });
+	assertStoreAccess(actor, { resource: 'inventory', action: 'readQty', branchId: branchId });
 
 	const rows = await db
 		.select()
@@ -55,7 +55,7 @@ export async function updateStockCount(
 	itemId: string,
 	currentQty: number
 ): Promise<void> {
-	assertStoreAccess(actor, { resource: 'inventory', action: 'count', branch: branchId });
+	assertStoreAccess(actor, { resource: 'inventory', action: 'count', branchId: branchId });
 
 	const safeQty = Math.max(0, Number.isFinite(currentQty) ? currentQty : 0);
 	await db
@@ -82,10 +82,18 @@ export async function createInventoryItem(
 		unitCostGbp?: number | null;
 	}
 ): Promise<void> {
-	assertStoreAccess(actor, { resource: 'inventory', action: 'managePar', branch: input.branchId });
+	assertStoreAccess(actor, {
+		resource: 'inventory',
+		action: 'managePar',
+		branchId: input.branchId
+	});
 	const hasCost = input.unitCostGbp !== undefined && input.unitCostGbp !== null;
 	if (hasCost) {
-		assertStoreAccess(actor, { resource: 'inventory', action: 'readCost', branch: input.branchId });
+		assertStoreAccess(actor, {
+			resource: 'inventory',
+			action: 'readCost',
+			branchId: input.branchId
+		});
 	}
 
 	await db.insert(inventoryItems).values({
@@ -169,7 +177,10 @@ export async function recordPriceObservation(
 		source: input.source,
 		entityName: input.entityName.trim(),
 		itemLabel: input.itemLabel.trim(),
-		observedPriceGbp: (Number.isFinite(input.observedPriceGbp) ? input.observedPriceGbp : 0).toFixed(2),
+		observedPriceGbp: (Number.isFinite(input.observedPriceGbp)
+			? input.observedPriceGbp
+			: 0
+		).toFixed(2),
 		unitLabel: (input.unitLabel ?? 'unit').trim() || 'unit',
 		sourceUrl: (input.sourceUrl ?? '').trim()
 	});

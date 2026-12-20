@@ -84,7 +84,9 @@ export function parseCsvRecords(csvText: string): ParsedCsvTable {
 	// Skip leading bank metadata preamble rows before the actual header row (common in Santander/HSBC/Barclays)
 	let headerRowIdx = 0;
 	for (let i = 0; i < Math.min(matrix.length, 10); i++) {
-		const nonEmpty = matrix[i].filter((c) => c.trim().length > 0);
+		const row = matrix[i];
+		if (!row) continue;
+		const nonEmpty = row.filter((c) => c.trim().length > 0);
 		const joinedLower = nonEmpty.join(' | ').toLowerCase();
 		if (
 			nonEmpty.length >= 3 &&
@@ -100,12 +102,12 @@ export function parseCsvRecords(csvText: string): ParsedCsvTable {
 		}
 	}
 
-	const headers = matrix[headerRowIdx].map((h) => h.trim());
+	const headers = (matrix[headerRowIdx] ?? []).map((h) => h.trim());
 	const rows: Record<string, string>[] = [];
 
 	for (let r = headerRowIdx + 1; r < matrix.length; r++) {
 		const rawCells = matrix[r];
-		if (rawCells.every((c) => c.trim().length === 0)) continue;
+		if (!rawCells || rawCells.every((c) => c.trim().length === 0)) continue;
 		const record: Record<string, string> = {};
 		for (let c = 0; c < headers.length; c++) {
 			const key = headers[c];
@@ -591,7 +593,7 @@ function normaliseWithCustomMapping(
 	if (!resolved && signed !== null && signed !== 0) {
 		let direction: StatementDirection = signed < 0 ? 'debit' : 'credit';
 		if (mapping.typeCol && row[mapping.typeCol]) {
-			const t = row[mapping.typeCol].toLowerCase();
+			const t = (row[mapping.typeCol] ?? '').toLowerCase();
 			if (t.includes('debit') || t.includes('out') || t === 'dr') direction = 'debit';
 			else if (t.includes('credit') || t.includes('in') || t === 'cr') direction = 'credit';
 		}
@@ -802,39 +804,35 @@ export function parseBankStatementCsv(
 
 		let isReversed = false;
 		const datedRows = rows.filter((r) => r.date !== null);
+		const checkReversedBalance = (
+			r0: StatementTransactionRow | undefined,
+			r1: StatementTransactionRow | undefined
+		): boolean => {
+			if (!r0 || !r1 || r0.runningBalancePence === null || r1.runningBalancePence === null)
+				return false;
+			const forwardMatches = r1.runningBalancePence - r0.runningBalancePence === signedMovement(r1);
+			const reverseMatches = r0.runningBalancePence - r1.runningBalancePence === signedMovement(r0);
+			return !forwardMatches && reverseMatches;
+		};
 		if (datedRows.length >= 2) {
-			const firstDate = datedRows[0].date!;
-			const lastDate = datedRows[datedRows.length - 1].date!;
+			const firstDate = datedRows[0]?.date ?? '';
+			const lastDate = datedRows.at(-1)?.date ?? '';
 			if (firstDate > lastDate) {
 				isReversed = true;
 			} else if (firstDate === lastDate && rowsWithBalance.length >= 2) {
-				const r0 = rowsWithBalance[0];
-				const r1 = rowsWithBalance[1];
-				const forwardMatches =
-					r1.runningBalancePence! - r0.runningBalancePence! === signedMovement(r1);
-				const reverseMatches =
-					r0.runningBalancePence! - r1.runningBalancePence! === signedMovement(r0);
-				if (!forwardMatches && reverseMatches) {
+				if (checkReversedBalance(rowsWithBalance[0], rowsWithBalance[1])) {
 					isReversed = true;
 				}
 			}
 		} else if (rowsWithBalance.length >= 2) {
-			const r0 = rowsWithBalance[0];
-			const r1 = rowsWithBalance[1];
-			const forwardMatches =
-				r1.runningBalancePence! - r0.runningBalancePence! === signedMovement(r1);
-			const reverseMatches =
-				r0.runningBalancePence! - r1.runningBalancePence! === signedMovement(r0);
-			if (!forwardMatches && reverseMatches) {
+			if (checkReversedBalance(rowsWithBalance[0], rowsWithBalance[1])) {
 				isReversed = true;
 			}
 		}
 
 		const orderedRows = isReversed ? [...rows].reverse() : rows;
 		const firstRow = orderedRows[0];
-		const lastBalancedRow = [...orderedRows]
-			.reverse()
-			.find((r) => r.runningBalancePence !== null);
+		const lastBalancedRow = [...orderedRows].reverse().find((r) => r.runningBalancePence !== null);
 
 		if (lastBalancedRow && lastBalancedRow.runningBalancePence !== null) {
 			closingBalancePence = lastBalancedRow.runningBalancePence;

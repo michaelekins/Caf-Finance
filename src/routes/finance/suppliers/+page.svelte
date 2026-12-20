@@ -7,10 +7,7 @@
 	import ContextStatBar from '#lib/components/ContextStatBar.svelte';
 	import FinancePeriodBar from '#lib/components/FinancePeriodBar.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
-	import {
-		periodToSearchParams,
-		type FinancePeriodSelection
-	} from '#lib/domain/finance-periods';
+	import { periodToSearchParams, type FinancePeriodSelection } from '#lib/domain/finance-periods';
 	import { downloadFile, formatGBP, formatPct, formatUKDate, toCsv } from '#lib/format';
 	import type { PageProps } from './$types';
 
@@ -87,7 +84,6 @@
 	}
 </script>
 
-
 <div class="space-y-5">
 	<!-- Historic Period Selector -->
 	<FinancePeriodBar
@@ -97,7 +93,11 @@
 	/>
 
 	<!-- ANDON Supplier Price Creep Control -->
-	<AndonPageStrip signals={supplierSignals} canResolve={data.andon.canResolve} title="Supplier Price Alerts" />
+	<AndonPageStrip
+		signals={supplierSignals}
+		canResolve={data.andon.canResolve}
+		title="Supplier Price Alerts"
+	/>
 
 	<!-- Quiet Context Strip -->
 	<ContextStatBar

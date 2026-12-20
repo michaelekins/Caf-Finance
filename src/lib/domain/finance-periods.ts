@@ -41,10 +41,7 @@ export interface FinanceTxnItem {
 }
 
 export type FlowSectionKey =
-	| 'operating_in'
-	| 'operating_out'
-	| 'non_operating_in'
-	| 'non_operating_out';
+	'operating_in' | 'operating_out' | 'non_operating_in' | 'non_operating_out';
 
 export interface PnlSupplierNode {
 	supplier: string;
@@ -140,19 +137,19 @@ export function isValidYearMonth(ym: string | null | undefined): ym is string {
 
 export function formatMonthShort(ym: string): string {
 	if (!isValidYearMonth(ym)) return ym;
-	const [y, m] = ym.split('-').map(Number);
+	const [y = 0, m = 1] = ym.split('-').map(Number);
 	return `${SHORT_MONTHS[m - 1] ?? m} ${String(y).slice(2)}`;
 }
 
 export function formatMonthLong(ym: string): string {
 	if (!isValidYearMonth(ym)) return ym;
-	const [y, m] = ym.split('-').map(Number);
+	const [y = 0, m = 1] = ym.split('-').map(Number);
 	return `${LONG_MONTHS[m - 1] ?? m} ${y}`;
 }
 
 export function getQuarterForMonth(ym: string): string {
 	if (!isValidYearMonth(ym)) return '';
-	const [y, m] = ym.split('-').map(Number);
+	const [y = 0, m = 1] = ym.split('-').map(Number);
 	const q = Math.floor((m - 1) / 3) + 1;
 	return `${y}-Q${q}`;
 }
@@ -160,14 +157,14 @@ export function getQuarterForMonth(ym: string): string {
 export function formatQuarterLabel(quarter: string): string {
 	const match = quarter.match(/^(\d{4})-Q([1-4])$/);
 	if (!match) return quarter;
-	const [, y, q] = match;
+	const [, y = '', q = '1'] = match;
 	const spans: Record<string, string> = {
 		'1': 'Jan–Mar',
 		'2': 'Apr–Jun',
 		'3': 'Jul–Sep',
 		'4': 'Oct–Dec'
 	};
-	return `Q${q} ${y} (${spans[q]})`;
+	return `Q${q} ${y} (${spans[q] ?? ''})`;
 }
 
 /**
@@ -175,7 +172,7 @@ export function formatQuarterLabel(quarter: string): string {
  */
 export function getTaxYearForMonth(ym: string): string {
 	if (!isValidYearMonth(ym)) return '';
-	const [y, m] = ym.split('-').map(Number);
+	const [y = 0, m = 1] = ym.split('-').map(Number);
 	if (m >= 4) return `${y}-${y + 1}`;
 	return `${y - 1}-${y}`;
 }
@@ -183,7 +180,8 @@ export function getTaxYearForMonth(ym: string): string {
 export function formatTaxYearLabel(taxYear: string): string {
 	const match = taxYear.match(/^(\d{4})-(\d{4})$/);
 	if (!match) return taxYear;
-	return `Tax Year ${match[1]}/${match[2].slice(2)} (Apr–Mar)`;
+	const [, start = '', end = ''] = match;
+	return `Tax Year ${start}/${end.slice(2)} (Apr–Mar)`;
 }
 
 export function listAvailableQuarters(availableMonths: readonly string[]): string[] {
@@ -212,7 +210,8 @@ export function getLatestFullMonth(
 	if (sorted.length === 0) return undefined;
 	const partialSet = new Set(partialMonths);
 	for (let i = sorted.length - 1; i >= 0; i--) {
-		if (!partialSet.has(sorted[i])) return sorted[i];
+		const m = sorted[i];
+		if (m && !partialSet.has(m)) return m;
 	}
 	return sorted[sorted.length - 1];
 }
@@ -332,17 +331,17 @@ export function resolvePeriodMonths(
 		const target =
 			selection.month && sorted.includes(selection.month)
 				? selection.month
-				: (getLatestFullMonth(sorted, partialMonths) ?? sorted[sorted.length - 1]);
-		months = [target];
+				: (getLatestFullMonth(sorted, partialMonths) ?? sorted.at(-1) ?? '');
+		months = target ? [target] : [];
 		label = formatMonthLong(target);
 		shortLabel = formatMonthShort(target);
 
 		const idx = sorted.indexOf(target);
-		prevMonth = idx > 0 ? sorted[idx - 1] : null;
-		nextMonth = idx >= 0 && idx < sorted.length - 1 ? sorted[idx + 1] : null;
+		prevMonth = idx > 0 ? (sorted[idx - 1] ?? null) : null;
+		nextMonth = idx >= 0 && idx < sorted.length - 1 ? (sorted[idx + 1] ?? null) : null;
 		comparisonMonth = prevMonth;
 
-		const [y, m] = target.split('-').map(Number);
+		const [y = 0, m = 1] = target.split('-').map(Number);
 		const candidateYoy = `${y - 1}-${String(m).padStart(2, '0')}`;
 		if (sorted.includes(candidateYoy)) {
 			yoyMonth = candidateYoy;
@@ -362,22 +361,23 @@ export function resolvePeriodMonths(
 		label = targetTy ? formatTaxYearLabel(targetTy) : 'Tax Year';
 		shortLabel = targetTy ? `TY ${targetTy.slice(2, 4)}/${targetTy.slice(7, 9)}` : 'Tax Year';
 	} else if (selection.mode === 'range') {
-		const rawFrom = selection.fromMonth && sorted.includes(selection.fromMonth) ? selection.fromMonth : sorted[0];
+		const rawFrom =
+			selection.fromMonth && sorted.includes(selection.fromMonth)
+				? selection.fromMonth
+				: (sorted[0] ?? '');
 		const rawTo =
 			selection.toMonth && sorted.includes(selection.toMonth)
 				? selection.toMonth
-				: sorted[sorted.length - 1];
+				: (sorted.at(-1) ?? '');
 		const from = rawFrom <= rawTo ? rawFrom : rawTo;
 		const to = rawFrom <= rawTo ? rawTo : rawFrom;
 		months = sorted.filter((m) => m >= from && m <= to);
 		label =
-			from === to
-				? formatMonthLong(from)
-				: `${formatMonthShort(from)} – ${formatMonthShort(to)}`;
+			from === to ? formatMonthLong(from) : `${formatMonthShort(from)} – ${formatMonthShort(to)}`;
 		shortLabel = label;
 	} else if (selection.mode === 'all') {
 		months = [...sorted];
-		label = `All ${months.length} Months (${formatMonthShort(months[0])} – ${formatMonthShort(months[months.length - 1])})`;
+		label = `All ${months.length} Months (${formatMonthShort(months[0] ?? '')} – ${formatMonthShort(months.at(-1) ?? '')})`;
 		shortLabel = `All (${months.length}m)`;
 	} else {
 		// Default: ttm — latest 12 complete months
@@ -386,7 +386,7 @@ export function resolvePeriodMonths(
 		months = source.slice(-12);
 		label =
 			months.length > 0
-				? `Last ${months.length} Full Months (${formatMonthShort(months[0])} – ${formatMonthShort(months[months.length - 1])})`
+				? `Last ${months.length} Full Months (${formatMonthShort(months[0] ?? '')} – ${formatMonthShort(months.at(-1) ?? '')})`
 				: 'Last 12 Full Months';
 		shortLabel = `TTM (${months.length}m)`;
 	}
@@ -638,8 +638,7 @@ export function buildPnlHierarchy(
 				costBehavior: cat.costBehavior,
 				total: cat.total,
 				avgPerMonth: round2(cat.total / monthCount),
-				pctOfTradingIn:
-					totals.operatingIn > 0 ? round2((cat.total / totals.operatingIn) * 100) : 0,
+				pctOfTradingIn: totals.operatingIn > 0 ? round2((cat.total / totals.operatingIn) * 100) : 0,
 				comparisonTotal: cTotal,
 				delta: catDelta.delta,
 				deltaPct: catDelta.deltaPct,

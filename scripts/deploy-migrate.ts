@@ -31,7 +31,10 @@ function main(): void {
 		return;
 	}
 
-	runStep('Seeding café operational & financial data (idempotent)', 'npx tsx scripts/migrate-legacy-data.ts');
+	runStep(
+		'Seeding café operational & financial data (idempotent)',
+		'npx tsx scripts/migrate-legacy-data.ts'
+	);
 	console.log('✓ db:deploy complete.');
 }
 

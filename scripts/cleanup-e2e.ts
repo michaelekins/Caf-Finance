@@ -9,8 +9,9 @@ const E2E_FRIDGE_WEEK = '2099-01-05';
 
 function parseSinceArg(argv: readonly string[]): Date | null {
 	const idx = argv.indexOf('--since');
-	if (idx === -1 || !argv[idx + 1]) return null;
-	const parsed = new Date(argv[idx + 1]);
+	const raw = argv[idx + 1];
+	if (idx === -1 || !raw) return null;
+	const parsed = new Date(raw);
 	return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
@@ -25,8 +26,7 @@ async function main(): Promise<void> {
 		ssl: resolvePostgresSsl(dbUrl),
 		max: 2,
 		prepare: false,
-		fetch_types: false,
-		max_pipeline: 0
+		fetch_types: false
 	});
 	const db = drizzle(client, { schema });
 

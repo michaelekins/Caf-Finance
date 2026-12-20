@@ -892,10 +892,7 @@ export const organisationSettings = pgTable('organisation_settings', {
 		.$type<Partial<AndonThresholds>>()
 		.notNull()
 		.default({}),
-	skillGradeConfig: jsonb('skill_grade_config')
-		.$type<SkillGradeConfig>()
-		.notNull()
-		.default({}),
+	skillGradeConfig: jsonb('skill_grade_config').$type<SkillGradeConfig>().notNull().default({}),
 	updatedAt: timestamp('updated_at').notNull().defaultNow()
 });
 
@@ -1094,10 +1091,7 @@ export const taskInspections = pgTable(
 		}),
 		inspectorName: text('inspector_name').notNull(),
 		verdict: text('verdict').notNull(),
-		pointResults: jsonb('point_results')
-			.$type<Record<string, boolean>>()
-			.notNull()
-			.default({}),
+		pointResults: jsonb('point_results').$type<Record<string, boolean>>().notNull().default({}),
 		selectedPresets: jsonb('selected_presets').$type<string[]>().notNull().default([]),
 		notes: text('notes').notNull().default(''),
 		isSelfInspection: boolean('is_self_inspection').notNull().default(false),
@@ -1141,7 +1135,11 @@ export const taskIssues = pgTable(
 		resolvedAt: timestamp('resolved_at')
 	},
 	(table) => [
-		index('task_issues_branch_status_idx').on(table.branchId, table.status, table.reportedAt.desc()),
+		index('task_issues_branch_status_idx').on(
+			table.branchId,
+			table.status,
+			table.reportedAt.desc()
+		),
 		index('task_issues_status_reported_idx').on(table.status, table.reportedAt.desc())
 	]
 );
@@ -1328,7 +1326,11 @@ export const dutyFeedback = pgTable(
 		resolvedAt: timestamp('resolved_at')
 	},
 	(table) => [
-		index('duty_feedback_branch_status_idx').on(table.branchId, table.status, table.createdAt.desc()),
+		index('duty_feedback_branch_status_idx').on(
+			table.branchId,
+			table.status,
+			table.createdAt.desc()
+		),
 		index('duty_feedback_template_idx').on(table.templateId)
 	]
 );
@@ -1546,7 +1548,11 @@ export const purchaseOrders = pgTable(
 		updatedAt: timestamp('updated_at').notNull().defaultNow()
 	},
 	(table) => [
-		index('purchase_orders_branch_status_idx').on(table.branchId, table.status, table.createdAt.desc()),
+		index('purchase_orders_branch_status_idx').on(
+			table.branchId,
+			table.status,
+			table.createdAt.desc()
+		),
 		index('purchase_orders_supplier_idx').on(table.supplierId, table.createdAt.desc())
 	]
 );

@@ -409,7 +409,8 @@
 						Scan &amp; Verify Till Report
 					</Dialog.Title>
 					<Dialog.Description class="mt-0.5 text-xs text-mint-light">
-						Upload or photograph the end-of-day till slip, then check each line item before applying.
+						Upload or photograph the end-of-day till slip, then check each line item before
+						applying.
 					</Dialog.Description>
 				</div>
 			</div>

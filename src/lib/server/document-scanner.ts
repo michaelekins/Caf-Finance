@@ -82,11 +82,17 @@ export async function extractStructuredDocument<T>(input: {
 			candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
 		};
 		const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-		const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+		const cleaned = rawText
+			.replace(/^```json\s*/i, '')
+			.replace(/```\s*$/i, '')
+			.trim();
 		try {
 			return JSON.parse(cleaned) as T;
 		} catch {
-			throw new DocumentScannerError('Scanner returned unreadable JSON. Try a clearer photo or PDF.', 422);
+			throw new DocumentScannerError(
+				'Scanner returned unreadable JSON. Try a clearer photo or PDF.',
+				422
+			);
 		}
 	}
 
@@ -215,11 +221,15 @@ Rules:
 
 	const lines: ScannedInvoiceLine[] = Array.isArray(raw.lines)
 		? raw.lines
-				.filter((l) => l && typeof l.rawDescription === 'string' && l.rawDescription.trim().length > 0)
+				.filter(
+					(l) => l && typeof l.rawDescription === 'string' && l.rawDescription.trim().length > 0
+				)
 				.map((l) => {
 					const quantity = Number.isFinite(Number(l.quantity)) ? Number(l.quantity) : 1;
 					const packUnits =
-						Number.isFinite(Number(l.packUnits)) && Number(l.packUnits) > 0 ? Number(l.packUnits) : 1;
+						Number.isFinite(Number(l.packUnits)) && Number(l.packUnits) > 0
+							? Number(l.packUnits)
+							: 1;
 					const unitPriceGbp = Number.isFinite(Number(l.unitPriceGbp)) ? Number(l.unitPriceGbp) : 0;
 					const lineTotalGbp = Number.isFinite(Number(l.lineTotalGbp))
 						? Number(l.lineTotalGbp)
@@ -231,7 +241,8 @@ Rules:
 						quantity,
 						packDescription: typeof l.packDescription === 'string' ? l.packDescription.trim() : '',
 						packUnits,
-						baseUnit: typeof l.baseUnit === 'string' && l.baseUnit.trim() ? l.baseUnit.trim() : 'unit',
+						baseUnit:
+							typeof l.baseUnit === 'string' && l.baseUnit.trim() ? l.baseUnit.trim() : 'unit',
 						unitPriceGbp,
 						vatRatePct,
 						lineTotalGbp
@@ -250,7 +261,9 @@ Rules:
 		grossTotal: Number.isFinite(Number(raw.grossTotal)) ? Number(raw.grossTotal) : null,
 		summary: typeof raw.summary === 'string' ? raw.summary.trim() : null,
 		lines,
-		notes: Array.isArray(raw.notes) ? raw.notes.filter((n): n is string => typeof n === 'string') : []
+		notes: Array.isArray(raw.notes)
+			? raw.notes.filter((n): n is string => typeof n === 'string')
+			: []
 	};
 }
 

@@ -88,9 +88,9 @@
 		const weekStart = getWeekStartFromEndingISO(weekEnding);
 		const targetIso = initialDate || new Date().toISOString().slice(0, 10);
 		if (targetIso >= weekStart && targetIso <= weekEnding) {
-			const [y, m, d] = weekStart.split('-').map(Number);
+			const [y = 1970, m = 1, d = 1] = weekStart.split('-').map(Number);
 			const startMs = Date.UTC(y, (m || 1) - 1, d || 1);
-			const [ty, tm, td] = targetIso.split('-').map(Number);
+			const [ty = 1970, tm = 1, td = 1] = targetIso.split('-').map(Number);
 			const targetMs = Date.UTC(ty, (tm || 1) - 1, td || 1);
 			const idx = Math.max(0, Math.min(6, Math.round((targetMs - startMs) / 86_400_000)));
 			selectedDay = DAY_KEYS[idx] ?? 'Mon';
@@ -176,9 +176,7 @@
 				</h2>
 				<StatusPill tone="info" label="Till Report Scan" />
 			</div>
-			<p class="text-xs text-ink-primary">
-				Enter today’s till report and cash count below.
-			</p>
+			<p class="text-xs text-ink-primary">Enter today’s till report and cash count below.</p>
 		</div>
 
 		<div class="flex flex-wrap items-center gap-2">
@@ -280,9 +278,7 @@
 		<div class="grid gap-5 lg:grid-cols-2">
 			<!-- Card A: Sales (Z-Read) -->
 			<div class="space-y-3.5 rounded-xl border border-border-sage bg-surface-subtle p-4">
-				<h4 class="text-xs font-bold tracking-wider text-pine-dark uppercase">
-					Sales Totals
-				</h4>
+				<h4 class="text-xs font-bold tracking-wider text-pine-dark uppercase">Sales Totals</h4>
 
 				<div class="grid gap-3 sm:grid-cols-2">
 					<div>

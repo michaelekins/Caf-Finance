@@ -1,10 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import {
-		Download,
-		RotateCcw,
-		Save
-	} from '@lucide/svelte';
+	import { Download, RotateCcw, Save } from '@lucide/svelte';
 	import AndonPageStrip from '#lib/components/AndonPageStrip.svelte';
 	import ContextStatBar from '#lib/components/ContextStatBar.svelte';
 	import SimpleSvgChart from '#lib/components/SimpleSvgChart.svelte';
@@ -156,9 +152,9 @@
 		const totalOut = rows.reduce((s, r) => s + r.totalOutflows, 0);
 		const totalOpProfit = rows.reduce((s, r) => s + r.operatingCashProfit, 0);
 		const totalNetMove = rows.reduce((s, r) => s + r.netCashMovement, 0);
-		const endingCash = rows.length > 0 ? rows[rows.length - 1].closingBalance : 0;
-		let minCash = rows.length > 0 ? rows[0].closingBalance : 0;
-		let minMonth: string | null = rows.length > 0 ? rows[0].month : null;
+		const endingCash = rows.at(-1)?.closingBalance ?? 0;
+		let minCash = rows[0]?.closingBalance ?? 0;
+		let minMonth: string | null = rows[0]?.month ?? null;
 		for (const r of rows) {
 			if (r.closingBalance < minCash) {
 				minCash = r.closingBalance;
@@ -166,7 +162,16 @@
 			}
 		}
 		const negativeMonths = rows.filter((r) => r.closingBalance < 0).length;
-		return { totalRev, totalOut, totalOpProfit, totalNetMove, endingCash, minCash, minMonth, negativeMonths };
+		return {
+			totalRev,
+			totalOut,
+			totalOpProfit,
+			totalNetMove,
+			endingCash,
+			minCash,
+			minMonth,
+			negativeMonths
+		};
 	});
 
 	const liveForecastSignal = $derived([
@@ -220,7 +225,6 @@
 		downloadFile(toCsv(csvRows), `STB_12M_Forecast_${new Date().toISOString().slice(0, 10)}.csv`);
 	}
 </script>
-
 
 <div class="space-y-5">
 	{#if form?.success}
@@ -335,8 +339,8 @@
 			<div>
 				<h2 class="text-sm font-bold text-ink-primary">Forecast Controls</h2>
 				<p class="text-xs text-ink-muted">
-					Adjust sales, stock costs, payroll, quarterly rent (Dec/Mar/Jun/Sep), bills, and tax
-					&amp; debt
+					Adjust sales, stock costs, payroll, quarterly rent (Dec/Mar/Jun/Sep), bills, and tax &amp;
+					debt
 				</p>
 			</div>
 			<form
@@ -487,9 +491,7 @@
 	<section class="rounded-2xl border border-border-sage bg-white p-5 shadow-xs">
 		<div class="mb-4 flex flex-wrap items-center justify-between gap-2">
 			<div>
-				<h2 class="text-base font-bold text-ink-primary">
-					12-Month Cash Projection
-				</h2>
+				<h2 class="text-base font-bold text-ink-primary">12-Month Cash Projection</h2>
 				<p class="text-xs text-ink-muted">
 					Quarterly £{levers.quarterlyRent.toLocaleString('en-GB')} rent spikes occur in Dec, Mar, Jun
 					&amp; Sep
@@ -516,9 +518,7 @@
 			class="flex flex-wrap items-center justify-between gap-2 border-b border-border-sage px-5 py-4"
 		>
 			<div>
-				<h2 class="text-base font-bold text-ink-primary">
-					Month-by-Month Cashflow Table
-				</h2>
+				<h2 class="text-base font-bold text-ink-primary">Month-by-Month Cashflow Table</h2>
 			</div>
 			<StatusPill
 				tone="info"

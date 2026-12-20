@@ -253,14 +253,14 @@
 			<div>
 				<h1 class="text-2xl font-bold tracking-tight">Import Data</h1>
 				<p class="mt-1 text-sm text-[#D7EFE3]">
-					Scan receipts, import bank statements (CSV, OFX, QIF, PDF), parse payroll
-					summaries, and bulk-load menu costings.
+					Scan receipts, import bank statements (CSV, OFX, QIF, PDF), parse payroll summaries, and
+					bulk-load menu costings.
 				</p>
 			</div>
 			{#if data.canWdbEdit}
 				<a
 					href="/wdb?tab=close&scan=1"
-					class="inline-flex items-center gap-2 rounded-xl bg-[#4A9477] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#3d7e64]"
+					class="inline-flex items-center gap-2 rounded-xl bg-[#2E6F56] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#235844]"
 				>
 					<Camera class="h-4 w-4" />
 					<span>Scan Till Report</span>
@@ -327,7 +327,7 @@
 
 	<!-- TAB 1: BANK STATEMENTS -->
 	{#if activeTab === 'bank' && data.canImportBank}
-		<section class="rounded-2xl border border-[#D5E2DC] bg-white p-6 shadow-xs space-y-5">
+		<section class="space-y-5 rounded-2xl border border-[#D5E2DC] bg-white p-6 shadow-xs">
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div>
 					<h2 class="text-lg font-bold text-[#17221D]">Multi-Format Bank Statement Importer</h2>
@@ -337,21 +337,22 @@
 						Settings rules and skips duplicates.
 					</p>
 				</div>
-				<a
-					href="/finance/ledger"
-					class="text-xs font-semibold text-[#2E6F56] hover:underline"
-				>
+				<a href="/finance/ledger" class="text-xs font-semibold text-[#2E6F56] hover:underline">
 					View Bank Ledger →
 				</a>
 			</div>
 
 			{#if bankError}
-				<div class="rounded-xl border border-[#C0322B]/30 bg-[#FCEBEC] px-4 py-3 text-xs font-medium text-[#C0322B]">
+				<div
+					class="rounded-xl border border-[#C0322B]/30 bg-[#FCEBEC] px-4 py-3 text-xs font-medium text-[#17221D]"
+				>
 					{bankError}
 				</div>
 			{/if}
 			{#if bankSuccess}
-				<div class="flex items-center gap-2 rounded-xl border border-[#147852]/30 bg-[#E6F5EE] px-4 py-3 text-xs font-medium text-[#147852]">
+				<div
+					class="flex items-center gap-2 rounded-xl border border-[#147852]/30 bg-[#E6F5EE] px-4 py-3 text-xs font-medium text-[#17221D]"
+				>
 					<CheckCircle2 class="h-4 w-4 shrink-0" />
 					<span>{bankSuccess}</span>
 				</div>
@@ -359,7 +360,9 @@
 
 			<div class="grid gap-4 sm:grid-cols-2">
 				<label class="space-y-1.5 text-xs">
-					<span class="font-semibold text-[#4C6158]">Upload Statement File (CSV, OFX, QIF, PDF)</span>
+					<span class="font-semibold text-[#4C6158]">
+						Upload Statement File (CSV, OFX, QIF, PDF)
+					</span>
 					<input
 						type="file"
 						accept=".csv,.ofx,.qfx,.qif,.pdf,text/csv,application/pdf"
@@ -425,19 +428,19 @@
 							{/if}
 						</div>
 						{#if bankPreview.reconciledExact === true}
-							<span class="rounded-full bg-[#E6F5EE] px-2.5 py-0.5 font-semibold text-[#147852]">
+							<span class="rounded-full bg-[#E6F5EE] px-2.5 py-0.5 font-semibold text-[#17221D]">
 								Balances match
 							</span>
 						{:else if bankPreview.reconciledExact === false}
-							<span class="rounded-full bg-[#FEF4E2] px-2.5 py-0.5 font-semibold text-[#B86E08]">
+							<span class="rounded-full bg-[#FEF4E2] px-2.5 py-0.5 font-semibold text-[#17221D]">
 								Balance variance: {(bankPreview.discrepancyPence / 100).toFixed(2)} GBP
 							</span>
 						{/if}
 					</div>
 
 					{#if bankPreview.warnings.length > 0}
-						<ul class="list-disc pl-5 text-xs text-[#B86E08]">
-							{#each bankPreview.warnings as w}
+						<ul class="list-disc pl-5 text-xs text-[#17221D]">
+							{#each bankPreview.warnings as w, i (i)}
 								<li>{w}</li>
 							{/each}
 						</ul>
@@ -455,9 +458,9 @@
 								</tr>
 							</thead>
 							<tbody class="divide-y divide-[#D5E2DC]">
-								{#each bankPreview.sampleRows as row}
+								{#each bankPreview.sampleRows as row, i (i)}
 									<tr>
-										<td class="whitespace-nowrap px-3 py-1.5 font-mono">{row.txnDate}</td>
+										<td class="px-3 py-1.5 font-mono whitespace-nowrap">{row.txnDate}</td>
 										<td class="max-w-xs truncate px-3 py-1.5">{row.description}</td>
 										<td class="px-3 py-1.5 text-[#3E6B58]">{row.category}</td>
 										<td class="px-3 py-1.5 text-right text-[#147852]">
@@ -480,9 +483,9 @@
 	{#if activeTab === 'daily' && data.canWdbEdit}
 		<div class="grid gap-6 md:grid-cols-2">
 			<!-- Petty Cash Receipt Scanner -->
-			<section class="rounded-2xl border border-[#D5E2DC] bg-white p-6 shadow-xs space-y-4">
+			<section class="space-y-4 rounded-2xl border border-[#D5E2DC] bg-white p-6 shadow-xs">
 				<div class="flex items-center gap-3">
-					<div class="rounded-xl bg-[#EAF2EE] p-2.5 text-[#2E6F56]">
+					<div class="rounded-xl bg-[#EAF2EE] p-2.5 text-[#17221D]">
 						<Receipt class="h-5 w-5" />
 					</div>
 					<div>
@@ -500,7 +503,7 @@
 						accept="image/*,application/pdf"
 						onchange={scanReceipt}
 						disabled={receiptLoading}
-						class="w-full rounded-xl border border-[#BACDC4] bg-[#F4F8F6] px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#2E6F56] file:px-3 py-1.5 file:text-xs file:font-semibold file:text-white"
+						class="w-full rounded-xl border border-[#BACDC4] bg-[#F4F8F6] px-3 py-1.5 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#2E6F56] file:px-3 file:text-xs file:font-semibold file:text-white"
 					/>
 				</label>
 
@@ -508,19 +511,48 @@
 					<p class="text-xs font-medium text-[#3E6B58]">Reading receipt…</p>
 				{/if}
 				{#if receiptError}
-					<p class="rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs text-[#C0322B]">{receiptError}</p>
+					<p class="rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs text-[#17221D]">{receiptError}</p>
 				{/if}
 				{#if receiptResult}
 					<div class="space-y-2 rounded-xl border border-[#D5E2DC] bg-[#F4F8F6] p-4 text-xs">
 						<div class="grid grid-cols-2 gap-2">
-							<div><span class="text-[#748A80]">Date:</span> <strong>{receiptResult.date ?? '—'}</strong></div>
-							<div><span class="text-[#748A80]">Supplier:</span> <strong>{receiptResult.supplier ?? '—'}</strong></div>
-							<div><span class="text-[#748A80]">Gross:</span> <strong>{receiptResult.amountGross !== null ? `£${receiptResult.amountGross.toFixed(2)}` : '—'}</strong></div>
-							<div><span class="text-[#748A80]">VAT:</span> <strong>{receiptResult.vatAmount !== null ? `£${receiptResult.vatAmount.toFixed(2)}` : '—'}</strong></div>
-							<div class="col-span-2"><span class="text-[#748A80]">Category:</span> <strong>{receiptResult.category ?? '—'}</strong></div>
-							<div class="col-span-2"><span class="text-[#748A80]">Description:</span> {receiptResult.description ?? '—'}</div>
+							<div>
+								<span class="text-[#17221D]">Date:</span>
+								<strong>{receiptResult.date ?? '—'}</strong>
+							</div>
+							<div>
+								<span class="text-[#17221D]">Supplier:</span>
+								<strong>{receiptResult.supplier ?? '—'}</strong>
+							</div>
+							<div>
+								<span class="text-[#17221D]">Gross:</span>
+								<strong>
+									{receiptResult.amountGross !== null
+										? `£${receiptResult.amountGross.toFixed(2)}`
+										: '—'}
+								</strong>
+							</div>
+							<div>
+								<span class="text-[#17221D]">VAT:</span>
+								<strong>
+									{receiptResult.vatAmount !== null
+										? `£${receiptResult.vatAmount.toFixed(2)}`
+										: '—'}
+								</strong>
+							</div>
+							<div class="col-span-2">
+								<span class="text-[#17221D]">Category:</span>
+								<strong>{receiptResult.category ?? '—'}</strong>
+							</div>
+							<div class="col-span-2">
+								<span class="text-[#17221D]">Description:</span>
+								{receiptResult.description ?? '—'}
+							</div>
 						</div>
-						<a href="/wdb?tab=expenses" class="inline-block pt-1 font-semibold text-[#2E6F56] hover:underline">
+						<a
+							href="/wdb?tab=expenses"
+							class="inline-block pt-1 font-semibold text-[#17221D] hover:underline"
+						>
 							Open Weekly Sales Expenses →
 						</a>
 					</div>
@@ -528,9 +560,9 @@
 			</section>
 
 			<!-- Supplier Invoice / Delivery Note Scanner -->
-			<section class="rounded-2xl border border-[#D5E2DC] bg-white p-6 shadow-xs space-y-4">
+			<section class="space-y-4 rounded-2xl border border-[#D5E2DC] bg-white p-6 shadow-xs">
 				<div class="flex items-center gap-3">
-					<div class="rounded-xl bg-[#EAF2EE] p-2.5 text-[#2E6F56]">
+					<div class="rounded-xl bg-[#EAF2EE] p-2.5 text-[#17221D]">
 						<Truck class="h-5 w-5" />
 					</div>
 					<div>
@@ -548,7 +580,7 @@
 						accept="image/*,application/pdf"
 						onchange={scanInvoice}
 						disabled={invoiceLoading}
-						class="w-full rounded-xl border border-[#BACDC4] bg-[#F4F8F6] px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#2E6F56] file:px-3 py-1.5 file:text-xs file:font-semibold file:text-white"
+						class="w-full rounded-xl border border-[#BACDC4] bg-[#F4F8F6] px-3 py-1.5 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#2E6F56] file:px-3 file:text-xs file:font-semibold file:text-white"
 					/>
 				</label>
 
@@ -556,20 +588,52 @@
 					<p class="text-xs font-medium text-[#3E6B58]">Reading invoice…</p>
 				{/if}
 				{#if invoiceError}
-					<p class="rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs text-[#C0322B]">{invoiceError}</p>
+					<p class="rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs text-[#17221D]">{invoiceError}</p>
 				{/if}
 				{#if invoiceResult}
 					<div class="space-y-2 rounded-xl border border-[#D5E2DC] bg-[#F4F8F6] p-4 text-xs">
 						<div class="grid grid-cols-2 gap-2">
-							<div><span class="text-[#748A80]">Date:</span> <strong>{invoiceResult.date ?? '—'}</strong></div>
-							<div><span class="text-[#748A80]">Supplier:</span> <strong>{invoiceResult.supplier ?? '—'}</strong></div>
-							<div><span class="text-[#748A80]">Invoice #:</span> <strong>{invoiceResult.invoiceNumber ?? '—'}</strong></div>
-							<div><span class="text-[#748A80]">Gross:</span> <strong>{invoiceResult.grossTotal !== null ? `£${invoiceResult.grossTotal.toFixed(2)}` : '—'}</strong></div>
-							<div><span class="text-[#748A80]">Net:</span> <strong>{invoiceResult.netTotal !== null ? `£${invoiceResult.netTotal.toFixed(2)}` : '—'}</strong></div>
-							<div><span class="text-[#748A80]">VAT:</span> <strong>{invoiceResult.vatTotal !== null ? `£${invoiceResult.vatTotal.toFixed(2)}` : '—'}</strong></div>
-							<div class="col-span-2"><span class="text-[#748A80]">Summary:</span> {invoiceResult.summary ?? '—'}</div>
+							<div>
+								<span class="text-[#17221D]">Date:</span>
+								<strong>{invoiceResult.date ?? '—'}</strong>
+							</div>
+							<div>
+								<span class="text-[#17221D]">Supplier:</span>
+								<strong>{invoiceResult.supplier ?? '—'}</strong>
+							</div>
+							<div>
+								<span class="text-[#17221D]">Invoice #:</span>
+								<strong>{invoiceResult.invoiceNumber ?? '—'}</strong>
+							</div>
+							<div>
+								<span class="text-[#17221D]">Gross:</span>
+								<strong>
+									{invoiceResult.grossTotal !== null
+										? `£${invoiceResult.grossTotal.toFixed(2)}`
+										: '—'}
+								</strong>
+							</div>
+							<div>
+								<span class="text-[#17221D]">Net:</span>
+								<strong>
+									{invoiceResult.netTotal !== null ? `£${invoiceResult.netTotal.toFixed(2)}` : '—'}
+								</strong>
+							</div>
+							<div>
+								<span class="text-[#17221D]">VAT:</span>
+								<strong>
+									{invoiceResult.vatTotal !== null ? `£${invoiceResult.vatTotal.toFixed(2)}` : '—'}
+								</strong>
+							</div>
+							<div class="col-span-2">
+								<span class="text-[#17221D]">Summary:</span>
+								{invoiceResult.summary ?? '—'}
+							</div>
 						</div>
-						<a href="/wdb?tab=goods" class="inline-block pt-1 font-semibold text-[#2E6F56] hover:underline">
+						<a
+							href="/wdb?tab=goods"
+							class="inline-block pt-1 font-semibold text-[#17221D] hover:underline"
+						>
 							Open Deliveries &amp; Stock →
 						</a>
 					</div>
@@ -580,10 +644,10 @@
 
 	<!-- TAB 3: PAYROLL SUMMARY -->
 	{#if activeTab === 'payroll' && data.canPayroll}
-		<section class="rounded-2xl border border-[#D5E2DC] bg-white p-6 shadow-xs space-y-4">
+		<section class="space-y-4 rounded-2xl border border-[#D5E2DC] bg-white p-6 shadow-xs">
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div class="flex items-center gap-3">
-					<div class="rounded-xl bg-[#EAF2EE] p-2.5 text-[#2E6F56]">
+					<div class="rounded-xl bg-[#EAF2EE] p-2.5 text-[#17221D]">
 						<FileText class="h-5 w-5" />
 					</div>
 					<div>
@@ -604,23 +668,35 @@
 				accept="application/pdf,image/*"
 				onchange={scanPayroll}
 				disabled={payrollLoading}
-				class="w-full max-w-md rounded-xl border border-[#BACDC4] bg-[#F4F8F6] px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#17231E] file:px-3 py-1.5 file:text-xs file:font-semibold file:text-white"
+				class="w-full max-w-md rounded-xl border border-[#BACDC4] bg-[#F4F8F6] px-3 py-1.5 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#17231E] file:px-3 file:text-xs file:font-semibold file:text-white"
 			/>
 
 			{#if payrollLoading}
 				<p class="text-xs font-medium text-[#3E6B58]">Extracting payroll figures…</p>
 			{/if}
 			{#if payrollError}
-				<p class="rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs text-[#C0322B]">{payrollError}</p>
+				<p class="rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs text-[#17221D]">{payrollError}</p>
 			{/if}
 			{#if payrollResult}
 				<div class="space-y-3 rounded-xl border border-[#D5E2DC] bg-[#F4F8F6] p-4 text-xs">
 					<div class="flex flex-wrap gap-4 font-semibold text-[#17221D]">
 						<span>Period: {payrollResult.payPeriodLabel ?? '—'}</span>
 						<span>Pay Date: {payrollResult.payDate ?? '—'}</span>
-						<span>Gross: {payrollResult.totalGross !== null ? `£${payrollResult.totalGross.toFixed(2)}` : '—'}</span>
-						<span>Employer NI: {payrollResult.totalEmployerNi !== null ? `£${payrollResult.totalEmployerNi.toFixed(2)}` : '—'}</span>
-						<span>Pension: {payrollResult.totalEmployerPension !== null ? `£${payrollResult.totalEmployerPension.toFixed(2)}` : '—'}</span>
+						<span>
+							Gross: {payrollResult.totalGross !== null
+								? `£${payrollResult.totalGross.toFixed(2)}`
+								: '—'}
+						</span>
+						<span>
+							Employer NI: {payrollResult.totalEmployerNi !== null
+								? `£${payrollResult.totalEmployerNi.toFixed(2)}`
+								: '—'}
+						</span>
+						<span>
+							Pension: {payrollResult.totalEmployerPension !== null
+								? `£${payrollResult.totalEmployerPension.toFixed(2)}`
+								: '—'}
+						</span>
 					</div>
 					{#if payrollResult.staffLines.length > 0}
 						<div class="overflow-x-auto rounded-lg border border-[#D5E2DC] bg-white">
@@ -635,13 +711,15 @@
 									</tr>
 								</thead>
 								<tbody class="divide-y divide-[#D5E2DC]">
-									{#each payrollResult.staffLines as line}
+									{#each payrollResult.staffLines as line, i (i)}
 										<tr>
 											<td class="px-3 py-1.5 font-medium">{line.employeeName}</td>
 											<td class="px-3 py-1.5 text-right">£{line.grossPay.toFixed(2)}</td>
 											<td class="px-3 py-1.5 text-right">£{line.employerNi.toFixed(2)}</td>
 											<td class="px-3 py-1.5 text-right">£{line.employerPension.toFixed(2)}</td>
-											<td class="px-3 py-1.5 text-right font-semibold">£{line.netPay.toFixed(2)}</td>
+											<td class="px-3 py-1.5 text-right font-semibold">
+												£{line.netPay.toFixed(2)}
+											</td>
 										</tr>
 									{/each}
 								</tbody>
@@ -655,14 +733,15 @@
 
 	<!-- TAB 4: MENU COSTINGS BULK IMPORTER -->
 	{#if activeTab === 'menu' && data.canMenu}
-		<section class="rounded-2xl border border-[#D5E2DC] bg-white p-6 shadow-xs space-y-5">
+		<section class="space-y-5 rounded-2xl border border-[#D5E2DC] bg-white p-6 shadow-xs">
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div>
 					<h2 class="text-lg font-bold text-[#17221D]">Bulk Menu & Costings Importer</h2>
 					<p class="text-xs text-[#4C6158]">
 						Paste rows directly from Excel / Google Sheets or upload a CSV with headers
-						<code class="rounded bg-[#EAF2EE] px-1">Category, Item, Variant, Supplier, Price, Cost</code>.
-						Existing items are updated automatically.
+						<code class="rounded bg-[#EAF2EE] px-1">
+							Category, Item, Variant, Supplier, Price, Cost
+						</code>. Existing items are updated automatically.
 					</p>
 				</div>
 				<a href="/finance/menu" class="text-xs font-semibold text-[#2E6F56] hover:underline">
@@ -671,12 +750,16 @@
 			</div>
 
 			{#if menuError}
-				<div class="rounded-xl border border-[#C0322B]/30 bg-[#FCEBEC] px-4 py-3 text-xs font-medium text-[#C0322B]">
+				<div
+					class="rounded-xl border border-[#C0322B]/30 bg-[#FCEBEC] px-4 py-3 text-xs font-medium text-[#17221D]"
+				>
 					{menuError}
 				</div>
 			{/if}
 			{#if menuSuccess}
-				<div class="flex items-center gap-2 rounded-xl border border-[#147852]/30 bg-[#E6F5EE] px-4 py-3 text-xs font-medium text-[#147852]">
+				<div
+					class="flex items-center gap-2 rounded-xl border border-[#147852]/30 bg-[#E6F5EE] px-4 py-3 text-xs font-medium text-[#17221D]"
+				>
 					<CheckCircle2 class="h-4 w-4 shrink-0" />
 					<span>{menuSuccess}</span>
 				</div>
@@ -689,7 +772,7 @@
 					menuFile = (e.currentTarget as HTMLInputElement).files?.[0] ?? null;
 					menuPreview = null;
 				}}
-				class="w-full max-w-md rounded-xl border border-[#BACDC4] bg-[#F4F8F6] px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#17231E] file:px-3 py-1 file:text-xs file:font-semibold file:text-white"
+				class="w-full max-w-md rounded-xl border border-[#BACDC4] bg-[#F4F8F6] px-3 py-1 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-[#17231E] file:px-3 file:text-xs file:font-semibold file:text-white"
 			/>
 
 			<textarea
@@ -736,11 +819,11 @@
 							</tr>
 						</thead>
 						<tbody class="divide-y divide-[#D5E2DC] bg-white">
-							{#each menuPreview.sampleRows as row}
+							{#each menuPreview.sampleRows as row, i (i)}
 								<tr>
 									<td class="px-3 py-1.5 text-[#3E6B58]">{row.category}</td>
 									<td class="px-3 py-1.5 font-medium">{row.item}</td>
-									<td class="px-3 py-1.5 text-[#748A80]">{row.variant || '—'}</td>
+									<td class="px-3 py-1.5 text-[#17221D]">{row.variant || '—'}</td>
 									<td class="px-3 py-1.5 text-right">£{row.menuPriceIncVat.toFixed(2)}</td>
 									<td class="px-3 py-1.5 text-right">£{row.estIngredientCost.toFixed(2)}</td>
 								</tr>

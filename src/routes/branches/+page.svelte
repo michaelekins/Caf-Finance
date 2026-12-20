@@ -69,7 +69,6 @@
 	const isOnlyBranch = $derived(data.branches.length <= 1);
 </script>
 
-
 <div class="space-y-6">
 	<!-- Header Banner -->
 	<section
@@ -79,8 +78,8 @@
 			<div>
 				<h1 class="text-2xl font-bold tracking-tight text-white">Branches</h1>
 				<p class="mt-1 text-sm text-mint-soft">
-					Add, configure, or remove café sites dynamically. Every branch maintains its own Weekly Day
-					Books, rotas, CookSafe fridge units, and staff sign-offs.
+					Add, configure, or remove café sites dynamically. Every branch maintains its own Weekly
+					Day Books, rotas, CookSafe fridge units, and staff sign-offs.
 				</p>
 			</div>
 
@@ -228,21 +227,23 @@
 					</div>
 
 					<!-- Emergency / Quick-Ref Summary -->
-					<dl class="mt-4 grid gap-x-4 gap-y-1.5 border-t border-border-sage pt-3 text-xs sm:grid-cols-2">
+					<dl
+						class="mt-4 grid gap-x-4 gap-y-1.5 border-t border-border-sage pt-3 text-xs sm:grid-cols-2"
+					>
 						<div class="truncate">
-							<dt class="inline font-semibold text-ink-muted">Premises: </dt>
+							<dt class="inline font-semibold text-ink-muted">Premises:</dt>
 							<dd class="inline text-ink-primary">{branch.premises}</dd>
 						</div>
 						<div class="truncate">
-							<dt class="inline font-semibold text-ink-muted">First Aider: </dt>
+							<dt class="inline font-semibold text-ink-muted">First Aider:</dt>
 							<dd class="inline text-ink-primary">{branch.firstAider}</dd>
 						</div>
 						<div class="truncate">
-							<dt class="inline font-semibold text-ink-muted">Fire Point: </dt>
+							<dt class="inline font-semibold text-ink-muted">Fire Point:</dt>
 							<dd class="inline text-ink-primary">{branch.fireAssembly}</dd>
 						</div>
 						<div class="truncate">
-							<dt class="inline font-semibold text-ink-muted">Environmental Health: </dt>
+							<dt class="inline font-semibold text-ink-muted">Environmental Health:</dt>
 							<dd class="inline text-ink-primary">{branch.localEho}</dd>
 						</div>
 					</dl>
@@ -339,7 +340,11 @@
 				<div class="space-y-3 rounded-xl border border-border-sage bg-surface-subtle p-3.5">
 					<div class="space-y-1.5">
 						<Label for="create-premises">Premises address</Label>
-						<Input id="create-premises" name="premises" placeholder="Full trading premises address" />
+						<Input
+							id="create-premises"
+							name="premises"
+							placeholder="Full trading premises address"
+						/>
 					</div>
 					<div class="grid gap-3 sm:grid-cols-2">
 						<div class="space-y-1.5">
@@ -422,7 +427,9 @@
 				</div>
 
 				<div class="space-y-3 rounded-xl border border-border-sage bg-surface-subtle p-3.5">
-					<p class="text-xs font-semibold text-pine-dark">H&amp;S &amp; Emergency Quick Reference</p>
+					<p class="text-xs font-semibold text-pine-dark">
+						H&amp;S &amp; Emergency Quick Reference
+					</p>
 					<div class="space-y-1.5">
 						<Label for="edit-premises">Premises</Label>
 						<Input id="edit-premises" name="premises" value={editTarget.premises} />
@@ -456,7 +463,9 @@
 				</div>
 
 				<Dialog.Footer>
-					<Button type="button" variant="outline" onclick={() => (editTarget = null)}>Cancel</Button>
+					<Button type="button" variant="outline" onclick={() => (editTarget = null)}>
+						Cancel
+					</Button>
 					<Button type="submit" class="bg-sage-accent text-white hover:bg-sage-hover">
 						Save Changes
 					</Button>
@@ -484,8 +493,7 @@
 			<Dialog.Header>
 				<Dialog.Title class="text-status-danger">Delete {deleteTarget.name}?</Dialog.Title>
 				<Dialog.Description>
-					Deleting branch <span class="font-mono font-semibold">{deleteTarget.id}</span> cannot be
-					undone.
+					Deleting branch <span class="font-mono font-semibold">{deleteTarget.id}</span> cannot be undone.
 				</Dialog.Description>
 			</Dialog.Header>
 

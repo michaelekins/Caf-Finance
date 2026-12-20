@@ -16,14 +16,7 @@ import {
 } from '#lib/domain/types';
 
 export type WdbTabId =
-	| 'close'
-	| 'summary'
-	| 'wbd'
-	| 'hourly'
-	| 'expenses'
-	| 'wastage'
-	| 'refunds'
-	| 'goods';
+	'close' | 'summary' | 'wbd' | 'hourly' | 'expenses' | 'wastage' | 'refunds' | 'goods';
 
 export const WDB_TABS: readonly { id: WdbTabId; label: string; shortLabel: string }[] = [
 	{ id: 'summary', label: 'Week Review', shortLabel: 'Review' },
@@ -294,8 +287,11 @@ export function normalizeHourlySales(input?: WdbHourlySales | null): {
 				sales[targetKey] = emptyDayNumbers();
 			}
 			const norm = normalizeDayNumberMap(dayMap);
-			for (const d of DAY_KEYS) {
-				sales[targetKey][d] = round2(sales[targetKey][d] + norm[d]);
+			const target = sales[targetKey];
+			if (target) {
+				for (const d of DAY_KEYS) {
+					target[d] = round2(target[d] + norm[d]);
+				}
 			}
 		}
 	}
@@ -350,6 +346,7 @@ export function buildEditableGoodsRows(
 
 	for (let i = 0; i < foodDefaults.length; i++) {
 		const name = foodDefaults[i];
+		if (!name) continue;
 		const key = `food|${name.toLowerCase()}`;
 		const existing = byKey.get(key);
 		usedKeys.add(key);
@@ -370,6 +367,7 @@ export function buildEditableGoodsRows(
 	const nonFoodRows: EditableGoodsRow[] = [];
 	for (let i = 0; i < nonFoodDefaults.length; i++) {
 		const name = nonFoodDefaults[i];
+		if (!name) continue;
 		const key = `nonfood|${name.toLowerCase()}`;
 		const existing = byKey.get(key);
 		usedKeys.add(key);
@@ -402,7 +400,7 @@ export function buildEditableGoodsRows(
 
 export function shiftSundayISO(weekEndingIso: string, deltaWeeks: number): string {
 	const snapped = snapToSundayISO(weekEndingIso);
-	const [y, m, d] = snapped.split('-').map(Number);
+	const [y = 1970, m = 1, d = 1] = snapped.split('-').map(Number);
 	const dt = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
 	dt.setUTCDate(dt.getUTCDate() + deltaWeeks * 7);
 	const yyyy = dt.getUTCFullYear();
@@ -413,7 +411,7 @@ export function shiftSundayISO(weekEndingIso: string, deltaWeeks: number): strin
 
 export function getDayDatesForWeekEnding(weekEndingIso: string): Record<DayKey, string> {
 	const snapped = snapToSundayISO(weekEndingIso);
-	const [y, m, d] = snapped.split('-').map(Number);
+	const [y = 1970, m = 1, d = 1] = snapped.split('-').map(Number);
 	const sun = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
 	const out = {} as Record<DayKey, string>;
 	DAY_KEYS.forEach((day, idx) => {

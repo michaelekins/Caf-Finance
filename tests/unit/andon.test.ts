@@ -361,13 +361,53 @@ describe('ANDON signal evaluators (15 controls)', () => {
 		).toBe('caution');
 
 		const scorecards = computeSupplierScorecards([
-			{ id: '1', date: '2026-01-01', source: 'Bank', supplier: 'MilkCo', category: 'COGS', description: 'Inv 1', amount: 100 },
-			{ id: '2', date: '2026-02-01', source: 'Bank', supplier: 'MilkCo', category: 'COGS', description: 'Inv 2', amount: 100 },
-			{ id: '3', date: '2026-03-01', source: 'Bank', supplier: 'MilkCo', category: 'COGS', description: 'Inv 3', amount: 120 },
-			{ id: '4', date: '2026-04-01', source: 'Bank', supplier: 'MilkCo', category: 'COGS', description: 'Inv 4', amount: 120 },
-			{ id: '5', date: '2026-05-01', source: 'Bank', supplier: 'MilkCo', category: 'COGS', description: 'Inv 5', amount: 120 }
+			{
+				id: '1',
+				date: '2026-01-01',
+				source: 'Bank',
+				supplier: 'MilkCo',
+				category: 'COGS',
+				description: 'Inv 1',
+				amount: 100
+			},
+			{
+				id: '2',
+				date: '2026-02-01',
+				source: 'Bank',
+				supplier: 'MilkCo',
+				category: 'COGS',
+				description: 'Inv 2',
+				amount: 100
+			},
+			{
+				id: '3',
+				date: '2026-03-01',
+				source: 'Bank',
+				supplier: 'MilkCo',
+				category: 'COGS',
+				description: 'Inv 3',
+				amount: 120
+			},
+			{
+				id: '4',
+				date: '2026-04-01',
+				source: 'Bank',
+				supplier: 'MilkCo',
+				category: 'COGS',
+				description: 'Inv 4',
+				amount: 120
+			},
+			{
+				id: '5',
+				date: '2026-05-01',
+				source: 'Bank',
+				supplier: 'MilkCo',
+				category: 'COGS',
+				description: 'Inv 5',
+				amount: 120
+			}
 		]);
-		expect(scorecards[0].creepPct).toBe(20);
+		expect(scorecards[0]?.creepPct).toBe(20);
 		expect(
 			evaluateSupplierCreepSignal({
 				periodKey: '2026-10',

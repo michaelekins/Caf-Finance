@@ -34,7 +34,14 @@
 		type FlowSectionKey,
 		type PnlCategoryNode
 	} from '#lib/domain/finance-periods';
-	import { downloadFile, formatGBP, formatNumber, formatPct, formatUKDate, toCsv } from '#lib/format';
+	import {
+		downloadFile,
+		formatGBP,
+		formatNumber,
+		formatPct,
+		formatUKDate,
+		toCsv
+	} from '#lib/format';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -64,9 +71,7 @@
 
 	const selectedMonthSet = $derived(new Set(resolved.months));
 
-	const visibleMonths = $derived(
-		data.monthly.filter((m) => selectedMonthSet.has(m.month))
-	);
+	const visibleMonths = $derived(data.monthly.filter((m) => selectedMonthSet.has(m.month)));
 
 	const hierarchy = $derived(
 		buildPnlHierarchy(data.transactions, resolved.months, resolved.comparisonMonth)
@@ -198,11 +203,11 @@
 		const params = new SvelteURLSearchParams();
 		if (opts.month) {
 			params.set('month', opts.month);
-		} else if (resolved.months.length === 1) {
+		} else if (resolved.months.length === 1 && resolved.months[0]) {
 			params.set('month', resolved.months[0]);
 		} else if (resolved.months.length > 1) {
-			params.set('monthFrom', opts.monthFrom ?? resolved.months[0]);
-			params.set('monthTo', opts.monthTo ?? resolved.months[resolved.months.length - 1]);
+			params.set('monthFrom', opts.monthFrom ?? resolved.months[0] ?? '');
+			params.set('monthTo', opts.monthTo ?? resolved.months.at(-1) ?? '');
 		}
 		if (opts.category) params.set('category', opts.category);
 		if (opts.subcat) params.set('subcat', opts.subcat);
@@ -245,11 +250,7 @@
 		});
 	}
 
-	function openSubcatDrilldown(
-		cat: PnlCategoryNode,
-		subcat: string,
-		specificMonth?: string
-	): void {
+	function openSubcatDrilldown(cat: PnlCategoryNode, subcat: string, specificMonth?: string): void {
 		const sub = cat.subcats.find((s) => s.subcat === subcat);
 		if (!sub) return;
 		const txns: FinanceTxnItem[] = [];
@@ -319,7 +320,10 @@
 		}
 	]);
 
-	function formatDeltaBadge(delta: number | null, invertGood = false): {
+	function formatDeltaBadge(
+		delta: number | null,
+		invertGood = false
+	): {
 		text: string;
 		cls: string;
 	} | null {
@@ -417,36 +421,46 @@
 				class="inline-flex items-center gap-1.5 rounded-xl border border-border-strong bg-surface-tint px-3.5 py-2 text-xs font-semibold text-pine-dark transition-colors hover:bg-surface-banner"
 			>
 				<Download class="size-3.5" />
-				Export {activeView === 'matrix' ? 'Matrix' : activeView === 'tree' ? 'Breakdown' : 'Monthly'} CSV
+				Export {activeView === 'matrix'
+					? 'Matrix'
+					: activeView === 'tree'
+						? 'Breakdown'
+						: 'Monthly'} CSV
 			</button>
 		{/snippet}
 	</FinancePeriodBar>
 
 	<!-- ANDON Controls -->
-	<AndonPageStrip signals={pnlSignals} canResolve={data.andon.canResolve} title="Cash & Cost Alerts" />
+	<AndonPageStrip
+		signals={pnlSignals}
+		canResolve={data.andon.canResolve}
+		title="Cash & Cost Alerts"
+	/>
 
 	<!-- Period KPI Context Strip -->
 	<ContextStatBar
 		items={[
 			{
 				label:
-					resolved.months.length === 1
+					resolved.months.length === 1 && resolved.months[0]
 						? `${formatMonthShort(resolved.months[0])} Trading In`
 						: 'Trading Money In',
 				value: formatGBP(totals.operatingIn),
-				subtext: compTotals
-					? `vs ${formatGBP(compTotals.operatingIn)} in ${formatMonthShort(resolved.comparisonMonth!)} (${formatGBP(totals.operatingIn - compTotals.operatingIn, { signed: true })})`
-					: `Avg ${formatGBP(resolved.months.length > 0 ? totals.operatingIn / resolved.months.length : 0)}/mo across ${resolved.months.length} months`
+				subtext:
+					compTotals && resolved.comparisonMonth
+						? `vs ${formatGBP(compTotals.operatingIn)} in ${formatMonthShort(resolved.comparisonMonth)} (${formatGBP(totals.operatingIn - compTotals.operatingIn, { signed: true })})`
+						: `Avg ${formatGBP(resolved.months.length > 0 ? totals.operatingIn / resolved.months.length : 0)}/mo across ${resolved.months.length} months`
 			},
 			{
 				label:
-					resolved.months.length === 1
+					resolved.months.length === 1 && resolved.months[0]
 						? `${formatMonthShort(resolved.months[0])} Operating Costs`
 						: 'Operating Costs',
 				value: formatGBP(totals.operatingOut),
-				subtext: compTotals
-					? `vs ${formatGBP(compTotals.operatingOut)} in ${formatMonthShort(resolved.comparisonMonth!)} (${formatGBP(totals.operatingOut - compTotals.operatingOut, { signed: true })})`
-					: `Non-op outflows: ${formatGBP(totals.nonOperatingOut)} (drawings & transfers)`
+				subtext:
+					compTotals && resolved.comparisonMonth
+						? `vs ${formatGBP(compTotals.operatingOut)} in ${formatMonthShort(resolved.comparisonMonth)} (${formatGBP(totals.operatingOut - compTotals.operatingOut, { signed: true })})`
+						: `Non-op outflows: ${formatGBP(totals.nonOperatingOut)} (drawings & transfers)`
 			},
 			{
 				label: 'Operating Cash Profit',
@@ -455,16 +469,12 @@
 			},
 			{
 				label:
-					resolved.months.length === 1
+					resolved.months.length === 1 && resolved.months[0]
 						? `${formatMonthShort(resolved.months[0])} Closing Balance`
 						: 'Period Closing Balance',
-				value: formatGBP(
-					visibleMonths.length > 0
-						? visibleMonths[visibleMonths.length - 1].closingBalance
-						: data.closingBalance
-				),
+				value: formatGBP(visibleMonths.at(-1)?.closingBalance ?? data.closingBalance),
 				subtext:
-					resolved.months.length === 1
+					resolved.months.length === 1 && resolved.months[0]
 						? `${formatNumber(totals.txnCount)} bank transactions in ${formatMonthShort(resolved.months[0])}`
 						: data.latestPeriodEnd
 							? `Latest statement: ${formatUKDate(data.latestPeriodEnd)} (${data.statementCount} statements)`
@@ -582,12 +592,10 @@
 				<table class="w-full border-collapse text-left text-xs">
 					<thead class="bg-table-head text-white">
 						<tr>
-							<th class="px-4 py-3 font-semibold">
-								Category › Subcategory › Supplier
-							</th>
+							<th class="px-4 py-3 font-semibold"> Category › Subcategory › Supplier </th>
 							<th class="px-3 py-3 text-right font-semibold">Txns</th>
 							<th class="px-4 py-3 text-right font-semibold">
-								{resolved.months.length === 1
+								{resolved.months.length === 1 && resolved.months[0]
 									? formatMonthShort(resolved.months[0])
 									: 'Period Total'}
 							</th>
@@ -639,7 +647,9 @@
 										</td>
 										<td class="px-3 py-2.5 text-right tabular-nums">
 											{#if delta}
-												<span class={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${delta.cls}`}>
+												<span
+													class={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${delta.cls}`}
+												>
 													{delta.text}
 												</span>
 											{:else}
@@ -675,7 +685,8 @@
 												{/if}
 												<span>{cat.category}</span>
 												<span class="text-[11px] font-normal text-ink-muted">
-													({cat.subcats.length} {cat.subcats.length === 1 ? 'subcat' : 'subcats'})
+													({cat.subcats.length}
+													{cat.subcats.length === 1 ? 'subcat' : 'subcats'})
 												</span>
 											</button>
 										</td>
@@ -691,7 +702,9 @@
 											</td>
 											<td class="px-3 py-2.5 text-right tabular-nums">
 												{#if catDelta}
-													<span class={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${catDelta.cls}`}>
+													<span
+														class={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${catDelta.cls}`}
+													>
 														{catDelta.text}
 													</span>
 												{:else}
@@ -737,14 +750,17 @@
 														{/if}
 														<span>{sub.subcat}</span>
 														<span class="text-[11px] font-normal text-ink-muted">
-															({sub.suppliers.length} {sub.suppliers.length === 1 ? 'supplier' : 'suppliers'})
+															({sub.suppliers.length}
+															{sub.suppliers.length === 1 ? 'supplier' : 'suppliers'})
 														</span>
 													</button>
 												</td>
 												<td class="px-3 py-2 text-right text-ink-muted tabular-nums">
 													{formatNumber(sub.txnCount)}
 												</td>
-												<td class="px-4 py-2 text-right font-semibold text-ink-primary tabular-nums">
+												<td
+													class="px-4 py-2 text-right font-semibold text-ink-primary tabular-nums"
+												>
 													{formatGBP(sub.total)}
 												</td>
 												{#if compTotals && resolved.comparisonMonth}
@@ -753,7 +769,9 @@
 													</td>
 													<td class="px-3 py-2 text-right tabular-nums">
 														{#if subDelta}
-															<span class={`inline-block rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${subDelta.cls}`}>
+															<span
+																class={`inline-block rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${subDelta.cls}`}
+															>
 																{subDelta.text}
 															</span>
 														{:else}
@@ -766,7 +784,9 @@
 													</td>
 												{/if}
 												<td class="px-4 py-2 text-right text-ink-muted tabular-nums">
-													{formatPct(totals.operatingIn > 0 ? (sub.total / totals.operatingIn) * 100 : 0)}
+													{formatPct(
+														totals.operatingIn > 0 ? (sub.total / totals.operatingIn) * 100 : 0
+													)}
 												</td>
 												<td class="px-3 py-2 text-right">
 													<button
@@ -788,7 +808,12 @@
 															<button
 																type="button"
 																onclick={() =>
-																	openSupplierDrilldown(cat, sub.subcat, sup.supplier, sup.transactions)}
+																	openSupplierDrilldown(
+																		cat,
+																		sub.subcat,
+																		sup.supplier,
+																		sup.transactions
+																	)}
 																class="inline-flex items-center gap-1.5 text-left font-medium text-pine-dark hover:underline"
 															>
 																<span>{sup.supplier}</span>
@@ -797,16 +822,22 @@
 														<td class="px-3 py-1.5 text-right text-ink-muted tabular-nums">
 															{formatNumber(sup.txnCount)}
 														</td>
-														<td class="px-4 py-1.5 text-right font-medium text-ink-primary tabular-nums">
+														<td
+															class="px-4 py-1.5 text-right font-medium text-ink-primary tabular-nums"
+														>
 															{formatGBP(sup.total)}
 														</td>
 														{#if compTotals && resolved.comparisonMonth}
 															<td class="px-3 py-1.5 text-right text-ink-muted tabular-nums">
-																{sup.comparisonTotal !== null ? formatGBP(sup.comparisonTotal) : '—'}
+																{sup.comparisonTotal !== null
+																	? formatGBP(sup.comparisonTotal)
+																	: '—'}
 															</td>
 															<td class="px-3 py-1.5 text-right tabular-nums">
 																{#if supDelta}
-																	<span class={`inline-block rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${supDelta.cls}`}>
+																	<span
+																		class={`inline-block rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${supDelta.cls}`}
+																	>
 																		{supDelta.text}
 																	</span>
 																{:else}
@@ -819,13 +850,20 @@
 															</td>
 														{/if}
 														<td class="px-4 py-1.5 text-right text-ink-muted tabular-nums">
-															{formatPct(totals.operatingIn > 0 ? (sup.total / totals.operatingIn) * 100 : 0)}
+															{formatPct(
+																totals.operatingIn > 0 ? (sup.total / totals.operatingIn) * 100 : 0
+															)}
 														</td>
 														<td class="px-3 py-1.5 text-right">
 															<button
 																type="button"
 																onclick={() =>
-																	openSupplierDrilldown(cat, sub.subcat, sup.supplier, sup.transactions)}
+																	openSupplierDrilldown(
+																		cat,
+																		sub.subcat,
+																		sup.supplier,
+																		sup.transactions
+																	)}
 																class="text-[11px] font-semibold text-pine-dark hover:underline"
 															>
 																Inspect
@@ -840,7 +878,9 @@
 							{/if}
 						{/each}
 					</tbody>
-					<tfoot class="border-t-2 border-border-strong bg-surface-subtle font-bold text-ink-primary">
+					<tfoot
+						class="border-t-2 border-border-strong bg-surface-subtle font-bold text-ink-primary"
+					>
 						<tr>
 							<td class="px-4 py-3">Operating Cash Profit (Trading In − Operating Out)</td>
 							<td class="px-3 py-3 text-right text-ink-muted tabular-nums">
@@ -859,7 +899,9 @@
 								</td>
 								<td class="px-3 py-3 text-right tabular-nums">
 									{#if profDelta}
-										<span class={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${profDelta.cls}`}>
+										<span
+											class={`inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${profDelta.cls}`}
+										>
 											{profDelta.text}
 										</span>
 									{:else}
@@ -882,16 +924,21 @@
 				</table>
 			</div>
 
-		<!-- VIEW 2: Month × Category Pivot Matrix -->
+			<!-- VIEW 2: Month × Category Pivot Matrix -->
 		{:else if activeView === 'matrix'}
-			<div class="border-b border-border-sage bg-surface-tint/40 px-5 py-2 text-[11px] text-ink-muted">
-				Click any <strong>amount cell</strong> to inspect the exact bank transactions for that category &amp; month, or click a <strong>month header</strong> to open that historic month.
+			<div
+				class="border-b border-border-sage bg-surface-tint/40 px-5 py-2 text-[11px] text-ink-muted"
+			>
+				Click any <strong>amount cell</strong> to inspect the exact bank transactions for that
+				category &amp; month, or click a <strong>month header</strong> to open that historic month.
 			</div>
 			<div class="overflow-x-auto">
 				<table class="w-full border-collapse text-left text-xs">
 					<thead class="bg-table-head text-white">
 						<tr>
-							<th class="sticky left-0 z-20 min-w-52 bg-table-head px-4 py-3 font-semibold shadow-[2px_0_4px_-2px_rgba(0,0,0,0.25)]">
+							<th
+								class="sticky left-0 z-20 min-w-52 bg-table-head px-4 py-3 font-semibold shadow-[2px_0_4px_-2px_rgba(0,0,0,0.25)]"
+							>
 								Category / Subcategory
 							</th>
 							{#each resolved.months as m (m)}
@@ -906,7 +953,9 @@
 									</button>
 								</th>
 							{/each}
-							<th class="sticky right-0 z-20 min-w-28 bg-pine-mid px-4 py-3 text-right font-semibold shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.25)]">
+							<th
+								class="sticky right-0 z-20 min-w-28 bg-pine-mid px-4 py-3 text-right font-semibold shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.25)]"
+							>
 								Total
 							</th>
 							<th class="min-w-24 bg-pine-mid px-3 py-3 text-right font-semibold whitespace-nowrap">
@@ -932,7 +981,9 @@
 											{colSum > 0 ? formatGBP(colSum, { decimals: 0 }) : '—'}
 										</td>
 									{/each}
-									<td class="sticky right-0 z-10 bg-surface-banner px-4 py-2 text-right tabular-nums">
+									<td
+										class="sticky right-0 z-10 bg-surface-banner px-4 py-2 text-right tabular-nums"
+									>
 										{formatGBP(secTotal)}
 									</td>
 									<td class="bg-surface-banner/60 px-3 py-2 text-right text-pine-dark tabular-nums">
@@ -946,7 +997,9 @@
 								{#each cats as cat (cat.key)}
 									{@const isExp = expandedMatrixCats.has(cat.key)}
 									<tr class="bg-white hover:bg-surface-subtle">
-										<td class="sticky left-0 z-10 bg-white px-4 py-2 font-semibold text-ink-primary shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+										<td
+											class="sticky left-0 z-10 bg-white px-4 py-2 font-semibold text-ink-primary shadow-[2px_0_4px_-2px_rgba(0,0,0,0.08)]"
+										>
 											<button
 												type="button"
 												onclick={() => toggleMatrixCat(cat.key)}
@@ -977,7 +1030,9 @@
 												{/if}
 											</td>
 										{/each}
-										<td class="sticky right-0 z-10 bg-surface-subtle px-4 py-2 text-right font-bold text-pine-dark tabular-nums shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.08)]">
+										<td
+											class="sticky right-0 z-10 bg-surface-subtle px-4 py-2 text-right font-bold text-pine-dark tabular-nums shadow-[-2px_0_4px_-2px_rgba(0,0,0,0.08)]"
+										>
 											<button
 												type="button"
 												onclick={() => openCategoryDrilldown(cat)}
@@ -997,7 +1052,9 @@
 									{#if isExp}
 										{#each cat.subcats as sub (`${cat.key}|${sub.subcat}`)}
 											<tr class="bg-surface-subtle/60 hover:bg-surface-tint/60">
-												<td class="sticky left-0 z-10 bg-surface-subtle py-1.5 pr-4 pl-9 text-ink-muted shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]">
+												<td
+													class="sticky left-0 z-10 bg-surface-subtle py-1.5 pr-4 pl-9 text-ink-muted shadow-[2px_0_4px_-2px_rgba(0,0,0,0.06)]"
+												>
 													{sub.subcat}
 												</td>
 												{#each resolved.months as m (m)}
@@ -1016,7 +1073,9 @@
 														{/if}
 													</td>
 												{/each}
-												<td class="sticky right-0 z-10 bg-surface-subtle px-4 py-1.5 text-right font-semibold text-ink-primary tabular-nums">
+												<td
+													class="sticky right-0 z-10 bg-surface-subtle px-4 py-1.5 text-right font-semibold text-ink-primary tabular-nums"
+												>
 													<button
 														type="button"
 														onclick={() => openSubcatDrilldown(cat, sub.subcat)}
@@ -1042,7 +1101,9 @@
 							{/if}
 						{/each}
 					</tbody>
-					<tfoot class="border-t-2 border-border-strong bg-surface-subtle font-bold text-ink-primary">
+					<tfoot
+						class="border-t-2 border-border-strong bg-surface-subtle font-bold text-ink-primary"
+					>
 						<tr>
 							<td class="sticky left-0 z-10 bg-surface-subtle px-4 py-3">
 								Operating Cash Profit
@@ -1052,7 +1113,9 @@
 									{formatGBP(m.operatingProfit, { decimals: 0, signed: true })}
 								</td>
 							{/each}
-							<td class="sticky right-0 z-10 bg-surface-subtle px-4 py-3 text-right text-pine-dark tabular-nums">
+							<td
+								class="sticky right-0 z-10 bg-surface-subtle px-4 py-3 text-right text-pine-dark tabular-nums"
+							>
 								{formatGBP(totals.operatingProfit, { signed: true })}
 							</td>
 							<td class="px-3 py-3 text-right text-ink-muted tabular-nums">
@@ -1069,10 +1132,13 @@
 				</table>
 			</div>
 
-		<!-- VIEW 3: Monthly Summary Table -->
+			<!-- VIEW 3: Monthly Summary Table -->
 		{:else}
-			<div class="border-b border-border-sage bg-surface-tint/40 px-5 py-2 text-[11px] text-ink-muted">
-				Click any <strong>month</strong> to drill into its full category &amp; operational breakdown, or use the ledger icon to jump straight to Bank Transactions.
+			<div
+				class="border-b border-border-sage bg-surface-tint/40 px-5 py-2 text-[11px] text-ink-muted"
+			>
+				Click any <strong>month</strong> to drill into its full category &amp; operational breakdown,
+				or use the ledger icon to jump straight to Bank Transactions.
 			</div>
 			<div class="overflow-x-auto">
 				<table class="w-full border-collapse text-left text-xs">
@@ -1150,7 +1216,9 @@
 							</tr>
 						{/each}
 					</tbody>
-					<tfoot class="border-t-2 border-border-strong bg-surface-subtle font-bold text-ink-primary">
+					<tfoot
+						class="border-t-2 border-border-strong bg-surface-subtle font-bold text-ink-primary"
+					>
 						<tr>
 							<td class="px-4 py-3">Total ({visibleMonths.length} months)</td>
 							<td class="px-4 py-3 text-right tabular-nums">{formatGBP(totals.operatingIn)}</td>
@@ -1164,11 +1232,7 @@
 								{formatGBP(totals.netCashFlow, { signed: true })}
 							</td>
 							<td class="px-4 py-3 text-right text-pine-dark tabular-nums">
-								{formatGBP(
-									visibleMonths.length > 0
-										? visibleMonths[visibleMonths.length - 1].closingBalance
-										: data.closingBalance
-								)}
+								{formatGBP(visibleMonths.at(-1)?.closingBalance ?? data.closingBalance)}
 							</td>
 							<td class="px-3 py-3 text-right"></td>
 						</tr>
@@ -1194,7 +1258,8 @@
 									Weekly Trading (WDB) — {resolved.shortLabel}
 								</h3>
 								<p class="text-[11px] text-ink-muted">
-									{periodWdbWeeks.length} trading {periodWdbWeeks.length === 1 ? 'week' : 'weeks'} recorded in this period
+									{periodWdbWeeks.length} trading {periodWdbWeeks.length === 1 ? 'week' : 'weeks'} recorded
+									in this period
 								</p>
 							</div>
 						</div>
@@ -1253,7 +1318,9 @@
 									Payroll Runs — {resolved.shortLabel}
 								</h3>
 								<p class="text-[11px] text-ink-muted">
-									{periodPayrollRuns.length} verified {periodPayrollRuns.length === 1 ? 'run' : 'runs'} paid in this period
+									{periodPayrollRuns.length} verified {periodPayrollRuns.length === 1
+										? 'run'
+										: 'runs'} paid in this period
 								</p>
 							</div>
 						</div>
@@ -1303,7 +1370,8 @@
 		>
 			<CalendarDays class="size-4 text-sage-accent" />
 			<span>
-				No Weekly Trading (WDB) or verified Payroll records fall inside {resolved.label}; bank transactions above reflect the complete reconciled RBS ledger for this month.
+				No Weekly Trading (WDB) or verified Payroll records fall inside {resolved.label}; bank
+				transactions above reflect the complete reconciled RBS ledger for this month.
 			</span>
 		</div>
 	{/if}

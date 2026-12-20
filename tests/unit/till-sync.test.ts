@@ -61,7 +61,9 @@ describe('till-sync domain logic', () => {
 	});
 
 	it('detects branchHint mismatches between Battlefield and Shawlands', () => {
-		expect(checkBranchHintMismatch('battlefield', 'Spill The Beans — Battlefield', 'Battlefield')).toBeNull();
+		expect(
+			checkBranchHintMismatch('battlefield', 'Spill The Beans — Battlefield', 'Battlefield')
+		).toBeNull();
 		expect(checkBranchHintMismatch('shawlands', 'Spill The Beans — Shawlands', null)).toBeNull();
 		expect(
 			checkBranchHintMismatch('battlefield', 'Spill The Beans — Battlefield', 'Shawlands')

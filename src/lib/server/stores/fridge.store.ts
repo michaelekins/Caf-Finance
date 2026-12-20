@@ -237,6 +237,7 @@ export async function logTempReading(
 			.returning();
 
 		let correctiveActionId: string | null = null;
+		if (!reading) throw new Error('Failed to record temperature reading.');
 		if (status !== 'pass') {
 			const [ca] = await tx
 				.insert(schema.correctiveActions)
@@ -258,7 +259,7 @@ export async function logTempReading(
 					loggedByUserId: actor.id
 				})
 				.returning();
-			correctiveActionId = ca.id;
+			correctiveActionId = ca?.id ?? null;
 		}
 
 		return { id: reading.id, status, correctiveActionId };
@@ -356,5 +357,6 @@ export async function verifyFridgeWeek(
 		detail: `Verified CookSafe weekly temperature sheet WC ${weekCommencing} (probe calibrated: ${input.probeCalibrated ? 'Yes' : 'No'})`
 	});
 
+	if (!row) throw new Error('Failed to verify fridge week.');
 	return row;
 }

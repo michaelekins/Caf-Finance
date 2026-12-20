@@ -226,7 +226,10 @@ export async function listBranchesWithStats(actor: StoreActor): Promise<BranchWi
 	});
 }
 
-export async function createBranch(actor: StoreActor, input: CreateBranchInput): Promise<BranchRow> {
+export async function createBranch(
+	actor: StoreActor,
+	input: CreateBranchInput
+): Promise<BranchRow> {
 	assertStoreAccess(actor, { resource: 'branches', action: 'manage' });
 
 	const name = input.name.trim();
@@ -272,6 +275,7 @@ export async function createBranch(actor: StoreActor, input: CreateBranchInput):
 		})
 		.returning();
 
+	if (!created) throw new Error('Failed to create branch.');
 	await writeAuditLog({
 		actor,
 		eventType: 'branch_created',
@@ -327,6 +331,7 @@ export async function updateBranch(
 		.where(eq(schema.branches.id, branchId))
 		.returning();
 
+	if (!updated) throw new Error('Branch not found.');
 	await writeAuditLog({
 		actor,
 		eventType: 'branch_updated',
@@ -356,18 +361,20 @@ export async function deleteBranch(
 		error(404, `Branch "${branchId}" not found`);
 	}
 
-	const [{ count: totalBranches }] = await db
-		.select({ count: sql<number>`count(*)::int` })
-		.from(schema.branches);
+	const totalBranches =
+		(await db.select({ count: sql<number>`count(*)::int` }).from(schema.branches))[0]?.count ?? 0;
 
 	if ((totalBranches ?? 0) <= 1) {
 		error(400, 'Cannot delete the last remaining branch.');
 	}
 
-	const [{ count: assignedUsers }] = await db
-		.select({ count: sql<number>`count(*)::int` })
-		.from(schema.user)
-		.where(eq(schema.user.branchAccess, branchId));
+	const assignedUsers =
+		(
+			await db
+				.select({ count: sql<number>`count(*)::int` })
+				.from(schema.user)
+				.where(eq(schema.user.branchAccess, branchId))
+		)[0]?.count ?? 0;
 
 	if ((assignedUsers ?? 0) > 0) {
 		error(
@@ -425,7 +432,9 @@ export async function deleteBranch(
 	}
 
 	await db.transaction(async (tx) => {
-		await tx.delete(schema.correctiveActions).where(eq(schema.correctiveActions.branchId, branchId));
+		await tx
+			.delete(schema.correctiveActions)
+			.where(eq(schema.correctiveActions.branchId, branchId));
 		await tx.delete(schema.tempReadings).where(eq(schema.tempReadings.branchId, branchId));
 		await tx
 			.delete(schema.weeklyTempVerifications)
@@ -491,6 +500,7 @@ export async function updateBranchQuickRef(
 		detail: `Updated site emergency & quick-reference details for ${branchId}`
 	});
 
+	if (!updated) throw new Error('Branch not found.');
 	return updated;
 }
 

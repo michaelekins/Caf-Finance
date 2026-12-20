@@ -436,12 +436,13 @@ async function main(): Promise<void> {
 	// ------------------------------------------------------------------------
 	// 6. Seed Bank Statements (14), Excluded Files (5), Bank Transactions (1,612)
 	// ------------------------------------------------------------------------
+	const str = (v: string | undefined): string => (v ?? '').trim();
 	const stmtValues = statementsCsv.map((r) => ({
-		fileName: r.file.trim(),
+		fileName: str(r.file),
 		accountNumber: '19241641',
-		statementDate: r.statementDate.trim(),
-		periodStart: r.periodStart.trim(),
-		periodEnd: r.periodEnd.trim(),
+		statementDate: str(r.statementDate),
+		periodStart: str(r.periodStart),
+		periodEnd: str(r.periodEnd),
 		prevBalance: toNumericString(parseNumeric(r.prevBalance)),
 		paidIn: toNumericString(parseNumeric(r.paidIn)),
 		withdrawn: toNumericString(parseNumeric(r.withdrawn)),
@@ -471,22 +472,22 @@ async function main(): Promise<void> {
 	}
 
 	const txnValues = txnsCsv.map((r) => {
-		const stmtLabel = r.stmt.trim();
+		const stmtLabel = str(r.stmt);
 		return {
 			externalTxnId: Math.round(parseNumeric(r.id)),
 			statementId: stmtIdByLabel.get(stmtLabel) ?? null,
-			txnDate: r.date.trim(),
-			month: r.month.trim(),
+			txnDate: str(r.date),
+			month: str(r.month),
 			stmtLabel,
-			description: r.description.trim(),
+			description: str(r.description),
 			paidIn: toNumericString(parseNumeric(r.paidIn)),
 			withdrawn: toNumericString(parseNumeric(r.withdrawn)),
 			balance: toNumericString(parseNumeric(r.balance)),
-			flowType: r.flowType.trim(),
-			category: r.category.trim(),
-			subcat: r.subcat.trim(),
-			supplier: r.supplier.trim(),
-			costBehavior: r.costBehavior.trim()
+			flowType: str(r.flowType),
+			category: str(r.category),
+			subcat: str(r.subcat),
+			supplier: str(r.supplier),
+			costBehavior: str(r.costBehavior)
 		};
 	});
 	for (const batch of chunkArray(txnValues, 250)) {
@@ -500,11 +501,11 @@ async function main(): Promise<void> {
 	// 7. Seed Chart of Accounts (42), General Journal (1,693 JEs / 3,444 lines) & Checks (12)
 	// ------------------------------------------------------------------------
 	const coaValues = coaCsv.map((r) => ({
-		code: r.Code.trim(),
-		accountName: r.AccountName.trim(),
-		type: r.Type.trim() as 'Asset' | 'Liability' | 'Equity' | 'Revenue' | 'Expense',
-		normalBalance: r.NormalBalance.trim() as 'DR' | 'CR',
-		accountGroup: r.Group.trim()
+		code: str(r.Code),
+		accountName: str(r.AccountName),
+		type: str(r.Type) as 'Asset' | 'Liability' | 'Equity' | 'Revenue' | 'Expense',
+		normalBalance: str(r.NormalBalance) as 'DR' | 'CR',
+		accountGroup: str(r.Group)
 	}));
 	await db
 		.insert(schema.chartOfAccounts)
@@ -556,11 +557,11 @@ async function main(): Promise<void> {
 	}
 
 	const checkValues = checksCsv.map((r) => ({
-		id: r.id.trim(),
-		category: r.category.trim(),
-		name: r.name.trim(),
-		status: r.status.trim(),
-		detail: r.detail.trim(),
+		id: str(r.id),
+		category: str(r.category),
+		name: str(r.name),
+		status: str(r.status),
+		detail: str(r.detail),
 		expected: toNumericString(parseNumeric(r.expected)),
 		actual: toNumericString(parseNumeric(r.actual)),
 		variance: toNumericString(parseNumeric(r.variance))
@@ -579,20 +580,20 @@ async function main(): Promise<void> {
 	);
 
 	const wdbWeekValues = wdbWeeklyCsv.map((r) => {
-		const branchId = mapLegacyBranchId(r.Store);
-		const weekEnding = r.WeekEnding.trim();
+		const branchId = mapLegacyBranchId(str(r.Store));
+		const weekEnding = str(r.WeekEnding);
 		const rawW = rawWdbByKey.get(`${branchId}|${weekEnding}`);
 
 		return {
 			branchId,
-			weekStart: r.WeekStart.trim(),
+			weekStart: str(r.WeekStart),
 			weekEnding,
-			month: r.Month.trim(),
-			source: r.Source.trim() || 'xls',
-			sourceFile: r.File.trim(),
+			month: str(r.Month),
+			source: str(r.Source) || 'xls',
+			sourceFile: str(r.File),
 			completedBy: rawW?.by?.trim() ?? '',
-			hasSales: r.HasSales.trim().toLowerCase() === 'true',
-			hourlyStatus: r.HourlyStatus.trim() || 'EMPTY',
+			hasSales: str(r.HasSales).toLowerCase() === 'true',
+			hourlyStatus: str(r.HourlyStatus) || 'EMPTY',
 			forecastSales: toNumericString(parseNumeric(r.ForecastSales)),
 			grossSales: toNumericString(parseNumeric(r.GrossSales)),
 			netSales: toNumericString(parseNumeric(r.NetSales)),
@@ -677,8 +678,8 @@ async function main(): Promise<void> {
 
 	// Goods Received (409)
 	const goodsValues = wdbGoodsCsv.flatMap((r) => {
-		const branchId = mapLegacyBranchId(r.Store);
-		const weekEnding = r.WeekEnding.trim();
+		const branchId = mapLegacyBranchId(str(r.Store));
+		const weekEnding = str(r.WeekEnding);
 		const weekId = wdbWeekIdByKey.get(`${branchId}|${weekEnding}`);
 		if (!weekId) return [];
 		const amount = parseNumeric(r.Amount);
@@ -689,8 +690,8 @@ async function main(): Promise<void> {
 				wdbWeekId: weekId,
 				branchId,
 				weekEnding,
-				supplier: r.Supplier.trim(),
-				supplierGroup: mapSupplierGroup(r.Type),
+				supplier: str(r.Supplier),
+				supplierGroup: mapSupplierGroup(str(r.Type)),
 				openingStock: '0.00',
 				deliveries,
 				totalAmount: toNumericString(amount),
@@ -714,15 +715,15 @@ async function main(): Promise<void> {
 
 	// Petty Cash (1,162)
 	const pettyCashValues = wdbPettyCsv.flatMap((r, idx) => {
-		const branchId = mapLegacyBranchId(r.store);
-		const weekEnding = r.we.trim();
+		const branchId = mapLegacyBranchId(str(r.store));
+		const weekEnding = str(r.we);
 		const weekId = wdbWeekIdByKey.get(`${branchId}|${weekEnding}`);
 		if (!weekId) return [];
 		const entryDate = r.dt?.trim() || null;
 		const hash = computePettyCashRowHash(
 			{
-				we: r.we,
-				store: r.store,
+				we: str(r.we),
+				store: str(r.store),
 				dt: r.dt ?? '',
 				day: r.day ?? '',
 				desc: r.desc ?? '',
@@ -737,10 +738,10 @@ async function main(): Promise<void> {
 				branchId,
 				weekEnding,
 				entryDate,
-				dayKey: normalizeDayKey(r.day),
+				dayKey: normalizeDayKey(str(r.day)),
 				receiptNo: '',
-				description: r.desc.trim(),
-				category: r.cat.trim(),
+				description: str(r.desc),
+				category: str(r.cat),
 				foodStock: '',
 				cost: toNumericString(parseNumeric(r.cost)),
 				sourceRowHash: hash
@@ -758,12 +759,12 @@ async function main(): Promise<void> {
 	// 9. Seed Payroll Runs (27), Payroll Staff Lines (283), Holiday Balances (10)
 	// ------------------------------------------------------------------------
 	const payrollRunValues = payrollRunsCsv.map((r) => ({
-		taxYear: r.TaxYear.trim(),
-		period: r.Period.trim(),
-		sourceFile: r.File.trim(),
-		status: r.Status.trim(),
-		statusNote: (r.StatusNote ?? '').trim(),
-		payDate: r.PayDate.trim(),
+		taxYear: str(r.TaxYear),
+		period: str(r.Period),
+		sourceFile: str(r.File),
+		status: str(r.Status),
+		statusNote: str(r.StatusNote),
+		payDate: str(r.PayDate),
 		rawExcelPayDate: r.RawExcelPayDate?.trim() || null,
 		staffCount: Math.round(parseNumeric(r.StaffCount)),
 		workedHours: toNumericString(parseNumeric(r.WorkedHours)),
@@ -806,15 +807,13 @@ async function main(): Promise<void> {
 	);
 
 	const payrollStaffValues = payrollStaffCsv.flatMap((r) => {
-		const runId = payrollRunIdByKey.get(
-			`${r.TaxYear.trim()}|${r.Period.trim()}|${r.PayDate.trim()}`
-		);
+		const runId = payrollRunIdByKey.get(`${str(r.TaxYear)}|${str(r.Period)}|${str(r.PayDate)}`);
 		if (!runId) return [];
 		return [
 			{
 				payrollRunId: runId,
-				employeeName: r.Employee.trim(),
-				role: r.Role.trim(),
+				employeeName: str(r.Employee),
+				role: str(r.Role),
 				workedHours: toNumericString(parseNumeric(r.WorkedHours)),
 				supervisorHours: toNumericString(parseNumeric(r.SupervisorHours)),
 				serverHours: toNumericString(parseNumeric(r.ServerHours)),
@@ -866,8 +865,8 @@ async function main(): Promise<void> {
 	// 10. Seed Menu Items (64), Company Debts (7), Forecast Months (12)
 	// ------------------------------------------------------------------------
 	const menuValues = menuCsv.map((r) => ({
-		category: r.Category.trim(),
-		item: r.Item.trim(),
+		category: str(r.Category),
+		item: str(r.Item),
 		variant: (r.SizeOrVariant ?? '').trim(),
 		primarySupplier: (r.PrimarySupplier ?? '').trim(),
 		dietaryNotes: (r.DietaryNotes ?? '').trim(),
@@ -884,15 +883,15 @@ async function main(): Promise<void> {
 		});
 
 	const debtValues = debtCsv.map((r) => ({
-		creditor: r.Creditor.trim(),
-		category: r.Category.trim(),
-		priority: r.Priority.trim(),
-		status: r.Status.trim(),
+		creditor: str(r.Creditor),
+		category: str(r.Category),
+		priority: str(r.Priority),
+		status: str(r.Status),
 		notes: (r.Notes ?? '').trim(),
 		balance: toNumericString(parseNumeric(r.Balance)),
 		monthlyPayment: toNumericString(parseNumeric(r.MonthlyPayment)),
 		apr: toNumericString(parseNumeric(r.APR)),
-		includeInForecast: r.IncludeInForecast.trim().toLowerCase() !== 'no'
+		includeInForecast: str(r.IncludeInForecast).toLowerCase() !== 'no'
 	}));
 	await db
 		.insert(schema.companyDebts)
@@ -900,7 +899,7 @@ async function main(): Promise<void> {
 		.onConflictDoNothing({ target: schema.companyDebts.creditor });
 
 	const forecastValues = forecastCsv.map((r) => ({
-		month: r.Month.trim(),
+		month: str(r.Month),
 		seasonalityIdx: toNumericString(parseNumeric(r.SeasonalityIdx), 4),
 		openingBalance: toNumericString(parseNumeric(r.OpeningBalance)),
 		projectedRevenue: toNumericString(parseNumeric(r.ProjectedRevenue)),
@@ -938,7 +937,7 @@ async function main(): Promise<void> {
 	for (const csvRow of trialBalanceCsv) {
 		const expectedNet =
 			toPence(parseNumeric(csvRow.AccrualCloseDr)) - toPence(parseNumeric(csvRow.AccrualCloseCr));
-		const actualNet = dbTbByCode.get(csvRow.Code.trim()) ?? 0;
+		const actualNet = dbTbByCode.get(str(csvRow.Code)) ?? 0;
 		if (expectedNet !== actualNet) {
 			tbMismatches++;
 			console.error(`[TB MISMATCH] ${csvRow.Code} expected=${expectedNet}p actual=${actualNet}p`);
@@ -953,144 +952,157 @@ async function main(): Promise<void> {
 		[
 			'branches',
 			2,
-			async () => (await db.select({ c: sql<number>`count(*)::int` }).from(schema.branches))[0].c
+			async () =>
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.branches))[0]?.c ?? 0
 		],
 		[
 			'cold_units',
 			20,
-			async () => (await db.select({ c: sql<number>`count(*)::int` }).from(schema.coldUnits))[0].c
+			async () =>
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.coldUnits))[0]?.c ?? 0
 		],
 		[
 			'user',
 			profilesFile.profiles.length,
-			async () => (await db.select({ c: sql<number>`count(*)::int` }).from(schema.user))[0].c
+			async () => (await db.select({ c: sql<number>`count(*)::int` }).from(schema.user))[0]?.c ?? 0
 		],
 		[
 			'account',
 			profilesFile.profiles.length,
-			async () => (await db.select({ c: sql<number>`count(*)::int` }).from(schema.account))[0].c
+			async () =>
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.account))[0]?.c ?? 0
 		],
 		[
 			'audit_logs',
 			auditRows.length,
-			async () => (await db.select({ c: sql<number>`count(*)::int` }).from(schema.auditLogs))[0].c
+			async () =>
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.auditLogs))[0]?.c ?? 0
 		],
 		[
 			'manual_sections',
 			sectionRows.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.manualSections))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.manualSections))[0]?.c ?? 0
 		],
 		[
 			'manual_chapters',
 			chapterRows.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.manualChapters))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.manualChapters))[0]?.c ?? 0
 		],
 		[
 			'manual_quiz_questions',
 			quizRows.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.manualQuizQuestions))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.manualQuizQuestions))[0]
+					?.c ?? 0
 		],
 		[
 			'bank_statements',
 			stmtValues.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.bankStatements))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.bankStatements))[0]?.c ?? 0
 		],
 		[
 			'excluded_files',
 			excludedRows.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.excludedFiles))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.excludedFiles))[0]?.c ?? 0
 		],
 		[
 			'bank_transactions',
 			txnValues.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.bankTransactions))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.bankTransactions))[0]?.c ??
+				0
 		],
 		[
 			'chart_of_accounts',
 			coaValues.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.chartOfAccounts))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.chartOfAccounts))[0]?.c ?? 0
 		],
 		[
 			'journal_entries',
 			transformedJes.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.journalEntries))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.journalEntries))[0]?.c ?? 0
 		],
 		[
 			'journal_lines',
 			allJlValues.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.journalLines))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.journalLines))[0]?.c ?? 0
 		],
 		[
 			'verification_checks',
 			checkValues.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.verificationChecks))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.verificationChecks))[0]
+					?.c ?? 0
 		],
 		[
 			'wdb_weeks',
 			wdbWeekValues.length,
-			async () => (await db.select({ c: sql<number>`count(*)::int` }).from(schema.wdbWeeks))[0].c
+			async () =>
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.wdbWeeks))[0]?.c ?? 0
 		],
 		[
 			'rota_entries',
 			rotaValues.length,
-			async () => (await db.select({ c: sql<number>`count(*)::int` }).from(schema.rotaEntries))[0].c
+			async () =>
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.rotaEntries))[0]?.c ?? 0
 		],
 		[
 			'wdb_goods_received',
 			goodsValues.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.wdbGoodsReceived))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.wdbGoodsReceived))[0]?.c ??
+				0
 		],
 		[
 			'wdb_petty_cash',
 			pettyCashValues.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.wdbPettyCash))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.wdbPettyCash))[0]?.c ?? 0
 		],
 		[
 			'payroll_runs',
 			payrollRunValues.length,
-			async () => (await db.select({ c: sql<number>`count(*)::int` }).from(schema.payrollRuns))[0].c
+			async () =>
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.payrollRuns))[0]?.c ?? 0
 		],
 		[
 			'payroll_staff_lines',
 			payrollStaffValues.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.payrollStaffLines))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.payrollStaffLines))[0]?.c ??
+				0
 		],
 		[
 			'payroll_holiday_balances',
 			holidayValues.length,
 			async () =>
 				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.payrollHolidayBalances))[0]
-					.c
+					?.c ?? 0
 		],
 		[
 			'menu_items',
 			menuValues.length,
-			async () => (await db.select({ c: sql<number>`count(*)::int` }).from(schema.menuItems))[0].c
+			async () =>
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.menuItems))[0]?.c ?? 0
 		],
 		[
 			'company_debts',
 			debtValues.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.companyDebts))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.companyDebts))[0]?.c ?? 0
 		],
 		[
 			'forecast_months',
 			forecastValues.length,
 			async () =>
-				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.forecastMonths))[0].c
+				(await db.select({ c: sql<number>`count(*)::int` }).from(schema.forecastMonths))[0]?.c ?? 0
 		]
 	];
 

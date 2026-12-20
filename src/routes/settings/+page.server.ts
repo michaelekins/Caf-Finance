@@ -83,9 +83,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		tabParam === 'andon' ||
 		tabParam === 'tills' ||
 		(tabParam === 'audit' && canViewAudit)
-			? (tabParam === 'andon'
-					? 'thresholds'
-					: (tabParam as 'compliance' | 'finance' | 'thresholds' | 'tills' | 'audit'))
+			? tabParam === 'andon'
+				? 'thresholds'
+				: (tabParam as 'compliance' | 'finance' | 'thresholds' | 'tills' | 'audit')
 			: 'branding';
 
 	const mergedForecastLevers = {
@@ -238,9 +238,9 @@ export const actions: Actions = {
 		const fd = await request.formData();
 
 		const name = String(fd.get('name') ?? '').trim();
-		const supplierGroup = (String(fd.get('supplierGroup') ?? 'food') === 'nonfood'
-			? 'nonfood'
-			: 'food') as SupplierGroup;
+		const supplierGroup = (
+			String(fd.get('supplierGroup') ?? 'food') === 'nonfood' ? 'nonfood' : 'food'
+		) as SupplierGroup;
 
 		try {
 			const created = await settingsStore.createOrgSupplier(actor, { name, supplierGroup });
@@ -383,10 +383,16 @@ export const actions: Actions = {
 		const name = String(fd.get('name') ?? '').trim();
 
 		if (!branchId) {
-			return fail(400, { action: 'createTillDevice', error: 'Please select a branch (e.g. Battlefield or Shawlands).' });
+			return fail(400, {
+				action: 'createTillDevice',
+				error: 'Please select a branch (e.g. Battlefield or Shawlands).'
+			});
 		}
 		if (name.length < 2) {
-			return fail(400, { action: 'createTillDevice', error: 'Till name must be at least 2 characters.' });
+			return fail(400, {
+				action: 'createTillDevice',
+				error: 'Till name must be at least 2 characters.'
+			});
 		}
 
 		try {

@@ -339,9 +339,7 @@
 						<td class="px-3.5 py-2 font-bold text-ink-primary">Cash Over / Short</td>
 						{#each DAY_KEYS as d (d)}
 							{@const v = computed.daily.cashVariance[d]}
-							<td
-								class="px-2.5 py-2 text-right font-semibold text-ink-primary tabular-nums"
-							>
+							<td class="px-2.5 py-2 text-right font-semibold text-ink-primary tabular-nums">
 								{formatGBP(v, { signed: true })}
 							</td>
 						{/each}

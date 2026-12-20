@@ -4,7 +4,15 @@ import type { AuditSeverity, BranchId, BranchScope } from '#lib/domain/types';
 import { toCsv } from '#lib/format';
 import { canAccessBranch, hasPermission } from '#lib/permissions';
 import { requireApiAuth, toStoreActor } from '#lib/server/auth/guards';
-import { branchesStore, checksStore, financeStore, fridgeStore, settingsStore, teamStore, wdbStore } from '#lib/server/stores';
+import {
+	branchesStore,
+	checksStore,
+	financeStore,
+	fridgeStore,
+	settingsStore,
+	teamStore,
+	wdbStore
+} from '#lib/server/stores';
 import type { RequestHandler } from './$types';
 
 async function resolveRequestedBranch(
@@ -142,7 +150,12 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 				toDate,
 				limit: 1000
 			});
-			return buildExportResponse(exportPrefix, `task_audit_${branchId}`, format, auditRows as unknown as Record<string, unknown>[]);
+			return buildExportResponse(
+				exportPrefix,
+				`task_audit_${branchId}`,
+				format,
+				auditRows as unknown as Record<string, unknown>[]
+			);
 		}
 
 		case 'wdb-weekly': {
@@ -509,7 +522,12 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 				satActualHrs: e.actualHrs.Sat,
 				sunActualHrs: e.actualHrs.Sun
 			}));
-			return buildExportResponse(exportPrefix, `${resource}_${branchId}_${rota.week.weekEnding}`, format, rows);
+			return buildExportResponse(
+				exportPrefix,
+				`${resource}_${branchId}_${rota.week.weekEnding}`,
+				format,
+				rows
+			);
 		}
 
 		case 'fridge-readings': {
@@ -542,7 +560,12 @@ export const GET: RequestHandler = async ({ locals, params, url }) => {
 					loggedAt: r.loggedAt.toISOString()
 				};
 			});
-			return buildExportResponse(exportPrefix, `${resource}_${branchId}_${fridge.weekCommencing}`, format, rows);
+			return buildExportResponse(
+				exportPrefix,
+				`${resource}_${branchId}_${fridge.weekCommencing}`,
+				format,
+				rows
+			);
 		}
 
 		default:

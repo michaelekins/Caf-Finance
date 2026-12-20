@@ -137,7 +137,8 @@ export async function updateOrganisationSettings(
 		.values({
 			id: 'default',
 			orgName: nextOrgName,
-			tagline: input.tagline !== undefined ? input.tagline.trim() || current.tagline : current.tagline,
+			tagline:
+				input.tagline !== undefined ? input.tagline.trim() || current.tagline : current.tagline,
 			currencyCode:
 				input.currencyCode !== undefined
 					? input.currencyCode.trim().toUpperCase().slice(0, 6) || current.currencyCode
@@ -172,7 +173,7 @@ export async function updateOrganisationSettings(
 			andonThresholds:
 				input.andonThresholds !== undefined
 					? input.andonThresholds
-					: current.andonThresholds ?? {},
+					: (current.andonThresholds ?? {}),
 			updatedAt: new Date()
 		})
 		.onConflictDoUpdate({
@@ -189,8 +190,7 @@ export async function updateOrganisationSettings(
 					input.currencySymbol !== undefined
 						? input.currencySymbol.trim().slice(0, 4) || current.currencySymbol
 						: current.currencySymbol,
-				locale:
-					input.locale !== undefined ? input.locale.trim() || current.locale : current.locale,
+				locale: input.locale !== undefined ? input.locale.trim() || current.locale : current.locale,
 				exportPrefix: nextExportPrefix,
 				complianceFramework:
 					input.complianceFramework !== undefined
@@ -216,12 +216,13 @@ export async function updateOrganisationSettings(
 				andonThresholds:
 					input.andonThresholds !== undefined
 						? input.andonThresholds
-						: current.andonThresholds ?? {},
+						: (current.andonThresholds ?? {}),
 				updatedAt: new Date()
 			}
 		})
 		.returning();
 
+	if (!updated) throw new Error('Failed to update org settings.');
 	await writeAuditLog({
 		actor,
 		eventType: 'org_settings_updated',
@@ -291,6 +292,7 @@ export async function createOrgSupplier(
 		})
 		.returning();
 
+	if (!created) throw new Error('Failed to create supplier.');
 	await writeAuditLog({
 		actor,
 		eventType: 'org_supplier_created',
@@ -399,6 +401,7 @@ export async function createBankClassificationRule(
 		})
 		.returning();
 
+	if (!created) throw new Error('Failed to create bank rule.');
 	await writeAuditLog({
 		actor,
 		eventType: 'bank_rule_created',

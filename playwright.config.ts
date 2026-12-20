@@ -18,6 +18,7 @@ export default defineConfig({
 	reporter: [['list'], ['html', { open: 'never' }]],
 	use: {
 		baseURL,
+		serviceWorkers: 'block',
 		trace: 'on-first-retry',
 		screenshot: 'only-on-failure',
 		viewport: { width: 1440, height: 900 }

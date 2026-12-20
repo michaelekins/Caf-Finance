@@ -91,7 +91,8 @@
 				<button
 					type="button"
 					onclick={() => (viewMode = 'mine')}
-					class="min-h-9 rounded-lg px-3 py-1.5 text-xs font-semibold transition {viewMode === 'mine'
+					class="min-h-9 rounded-lg px-3 py-1.5 text-xs font-semibold transition {viewMode ===
+					'mine'
 						? 'bg-pine-dark text-white shadow-xs'
 						: 'text-ink-muted hover:text-ink-primary'}"
 				>
@@ -100,7 +101,8 @@
 				<button
 					type="button"
 					onclick={() => (viewMode = 'team')}
-					class="min-h-9 rounded-lg px-3 py-1.5 text-xs font-semibold transition {viewMode === 'team'
+					class="min-h-9 rounded-lg px-3 py-1.5 text-xs font-semibold transition {viewMode ===
+					'team'
 						? 'bg-pine-dark text-white shadow-xs'
 						: 'text-ink-muted hover:text-ink-primary'}"
 				>
@@ -129,7 +131,11 @@
 							</p>
 							<h3 class="mt-0.5 text-sm font-bold text-ink-primary">{tpl.title}</h3>
 						</div>
-						<span class="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold {gradeBadgeClass(grade)}">
+						<span
+							class="inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold {gradeBadgeClass(
+								grade
+							)}"
+						>
 							<Award class="size-3" />
 							{meta.shortLabel}
 						</span>
@@ -162,7 +168,9 @@
 						</div>
 					</div>
 
-					<div class="mt-3 flex items-center justify-between border-t border-border-sage pt-2.5 text-[11px] text-ink-muted">
+					<div
+						class="mt-3 flex items-center justify-between border-t border-border-sage pt-2.5 text-[11px] text-ink-muted"
+					>
 						<span>
 							{#if row?.turnsSinceInspection}
 								Done {row.turnsSinceInspection}× since last check
@@ -188,7 +196,9 @@
 			<div class="overflow-x-auto">
 				<table class="w-full border-collapse text-left text-xs">
 					<thead>
-						<tr class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase">
+						<tr
+							class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase"
+						>
 							<th class="sticky left-0 z-10 bg-table-head px-4 py-3">Team Member</th>
 							{#each activeTemplates as tpl (tpl.id)}
 								<th class="min-w-36 px-3 py-3">{tpl.title}</th>
@@ -213,10 +223,14 @@
 										<button
 											type="button"
 											onclick={() => openOverride(member, tpl)}
-											class="flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition hover:border-sage-accent {gradeBadgeClass(grade)}"
+											class="flex w-full items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition hover:border-sage-accent {gradeBadgeClass(
+												grade
+											)}"
 										>
 											<div>
-												<p class="text-[11px] font-bold">Level {grade} · {meta.label.split(' ')[0]}</p>
+												<p class="text-[11px] font-bold">
+													Level {grade} · {meta.label.split(' ')[0]}
+												</p>
 												<p class="text-[10px] opacity-80">
 													{#if meta.cleanToPromote !== null}
 														{cell?.consecutiveClean ?? 0}/{meta.cleanToPromote} passes
@@ -271,7 +285,8 @@
 						<button
 							type="button"
 							onclick={() => (overrideGrade = g)}
-							class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs transition {overrideGrade === g
+							class="flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs transition {overrideGrade ===
+							g
 								? 'border-sage-accent bg-surface-tint ring-1 ring-sage-accent'
 								: 'border-border-sage bg-white hover:bg-surface-subtle'}"
 						>

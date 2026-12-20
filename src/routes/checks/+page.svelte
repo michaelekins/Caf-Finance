@@ -217,7 +217,10 @@
 		if (
 			data.permissions.canWdb &&
 			t.includes('closing') &&
-			(t.includes('lock-up') || t.includes('lockup') || t.includes('till') || t.includes('sanitise'))
+			(t.includes('lock-up') ||
+				t.includes('lockup') ||
+				t.includes('till') ||
+				t.includes('sanitise'))
 		) {
 			return {
 				title: 'End-of-Day Till Z-Read & Receipts',
@@ -280,7 +283,10 @@
 		tutorialOpen = true;
 	}
 
-	async function recordTutorialSeen(templateId: string, mode: 'task' | 'inspection'): Promise<void> {
+	async function recordTutorialSeen(
+		templateId: string,
+		mode: 'task' | 'inspection'
+	): Promise<void> {
 		try {
 			const fd = new FormData();
 			fd.set('templateId', templateId);
@@ -319,7 +325,9 @@
 		const firstObs = (obligationsByTemplate.get(template.id) ?? [])[0];
 		logShiftPatternId =
 			reworkTarget?.shiftPatternId ??
-			(shiftFilter !== 'all' && shiftFilter !== 'mine' ? shiftFilter : (firstObs?.shiftPatternId ?? ''));
+			(shiftFilter !== 'all' && shiftFilter !== 'mine'
+				? shiftFilter
+				: (firstObs?.shiftPatternId ?? ''));
 		logStatus = 'pass';
 		logNumericValue = '';
 		const checks: Record<string, boolean> = {};
@@ -414,10 +422,11 @@
 	}
 </script>
 
-
 <div class="mx-auto max-w-5xl space-y-4 pb-24 lg:pb-8">
 	<!-- Calm Compact Top Bar -->
-	<header class="flex flex-col gap-3 rounded-2xl border border-border-sage bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+	<header
+		class="flex flex-col gap-3 rounded-2xl border border-border-sage bg-white p-4 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+	>
 		<div>
 			<h1 class="text-lg font-bold tracking-tight text-pine-dark sm:text-xl">Shift Tasks</h1>
 			<p class="text-xs text-ink-muted">
@@ -444,7 +453,8 @@
 			<button
 				type="button"
 				onclick={() => (viewMode = viewMode === 'my_skills' ? 'tasks' : 'my_skills')}
-				class="inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition {viewMode === 'my_skills'
+				class="inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition {viewMode ===
+				'my_skills'
 					? 'border-pine-dark bg-pine-dark text-white'
 					: 'border-border-mid bg-surface-subtle text-ink-primary hover:bg-surface-tint'}"
 			>
@@ -455,7 +465,8 @@
 			<button
 				type="button"
 				onclick={() => (viewMode = viewMode === 'history' ? 'tasks' : 'history')}
-				class="inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition {viewMode === 'history'
+				class="inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition {viewMode ===
+				'history'
 					? 'border-pine-dark bg-pine-dark text-white'
 					: 'border-border-mid bg-surface-subtle text-ink-primary hover:bg-surface-tint'}"
 			>
@@ -489,14 +500,16 @@
 	{#if showPrimarySwitcher && (viewMode === 'tasks' || viewMode === 'inspect' || viewMode === 'setup')}
 		<nav
 			aria-label="Task workspace mode"
-			class="grid gap-1.5 rounded-2xl border border-border-sage bg-surface-subtle p-1.5 {data.canInspectAny && data.permissions.canManageTemplates
+			class="grid gap-1.5 rounded-2xl border border-border-sage bg-surface-subtle p-1.5 {data.canInspectAny &&
+			data.permissions.canManageTemplates
 				? 'grid-cols-3'
 				: 'grid-cols-2'}"
 		>
 			<button
 				type="button"
 				onclick={() => (viewMode = 'tasks')}
-				class="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition {viewMode === 'tasks'
+				class="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition {viewMode ===
+				'tasks'
 					? 'bg-pine-dark text-white shadow-xs'
 					: 'text-ink-muted hover:text-ink-primary'}"
 			>
@@ -508,7 +521,8 @@
 				<button
 					type="button"
 					onclick={() => (viewMode = 'inspect')}
-					class="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition {viewMode === 'inspect'
+					class="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition {viewMode ===
+					'inspect'
 						? 'bg-pine-dark text-white shadow-xs'
 						: 'text-ink-muted hover:text-ink-primary'}"
 				>
@@ -530,7 +544,8 @@
 				<button
 					type="button"
 					onclick={() => (viewMode = 'setup')}
-					class="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition {viewMode === 'setup'
+					class="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition {viewMode ===
+					'setup'
 						? 'bg-pine-dark text-white shadow-xs'
 						: 'text-ink-muted hover:text-ink-primary'}"
 				>
@@ -549,19 +564,25 @@
 					<AlertTriangle class="mt-0.5 size-5 shrink-0 text-status-danger" />
 					<div class="min-w-0 flex-1 space-y-2">
 						<p class="text-sm font-bold text-ink-primary">
-							{data.reworkCompletions.length} task{data.reworkCompletions.length === 1 ? '' : 's'} sent back to redo
+							{data.reworkCompletions.length} task{data.reworkCompletions.length === 1 ? '' : 's'} sent
+							back to redo
 						</p>
 						{#each data.reworkCompletions as rw (rw.id)}
 							{@const rwTpl = templateById.get(rw.templateId)}
 							{@const latestInsp = (data.inspectionsByCompletion[rw.id] ?? [])[0]}
-							<div class="flex flex-col gap-2 rounded-xl border border-status-danger/35 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+							<div
+								class="flex flex-col gap-2 rounded-xl border border-status-danger/35 bg-white p-3 sm:flex-row sm:items-center sm:justify-between"
+							>
 								<div class="text-xs">
 									<p class="font-bold text-ink-primary">
-										{rwTpl?.title ?? 'Task'} · <span class="text-ink-muted">{rw.completedByName}</span>
+										{rwTpl?.title ?? 'Task'} ·
+										<span class="text-ink-muted">{rw.completedByName}</span>
 									</p>
 									{#if latestInsp}
 										<p class="mt-0.5 font-medium text-ink-primary">
-											{latestInsp.inspectorName}: {[...latestInsp.selectedPresets, latestInsp.notes].filter(Boolean).join(' · ') || 'Redo required'}
+											{latestInsp.inspectorName}: {[...latestInsp.selectedPresets, latestInsp.notes]
+												.filter(Boolean)
+												.join(' · ') || 'Redo required'}
 										</p>
 									{/if}
 								</div>
@@ -588,7 +609,8 @@
 			<button
 				type="button"
 				onclick={() => (shiftFilter = 'all')}
-				class="min-h-9 shrink-0 rounded-full border px-3.5 py-1 text-xs font-semibold transition {shiftFilter === 'all'
+				class="min-h-9 shrink-0 rounded-full border px-3.5 py-1 text-xs font-semibold transition {shiftFilter ===
+				'all'
 					? 'border-pine-dark bg-pine-dark text-white'
 					: 'border-border-sage bg-white text-ink-muted hover:text-ink-primary'}"
 			>
@@ -597,7 +619,8 @@
 			<button
 				type="button"
 				onclick={() => (shiftFilter = 'mine')}
-				class="min-h-9 shrink-0 rounded-full border px-3.5 py-1 text-xs font-semibold transition {shiftFilter === 'mine'
+				class="min-h-9 shrink-0 rounded-full border px-3.5 py-1 text-xs font-semibold transition {shiftFilter ===
+				'mine'
 					? 'border-pine-dark bg-pine-dark text-white'
 					: 'border-border-sage bg-white text-ink-muted hover:text-ink-primary'}"
 			>
@@ -607,7 +630,8 @@
 				<button
 					type="button"
 					onclick={() => (shiftFilter = pat.id)}
-					class="min-h-9 shrink-0 rounded-full border px-3.5 py-1 text-xs font-semibold transition {shiftFilter === pat.id
+					class="min-h-9 shrink-0 rounded-full border px-3.5 py-1 text-xs font-semibold transition {shiftFilter ===
+					pat.id
 						? 'border-pine-dark bg-pine-dark text-white'
 						: 'border-border-sage bg-white text-ink-muted hover:text-ink-primary'}"
 				>
@@ -617,7 +641,9 @@
 		</div>
 
 		{#if filteredTemplates.length === 0}
-			<div class="rounded-2xl border border-border-sage bg-white p-8 text-center text-sm text-ink-muted">
+			<div
+				class="rounded-2xl border border-border-sage bg-white p-8 text-center text-sm text-ink-muted"
+			>
 				No tasks scheduled for this shift filter.
 			</div>
 		{:else}
@@ -653,7 +679,9 @@
 							<div class="min-w-0 flex-1">
 								<div class="flex flex-wrap items-center gap-1.5">
 									{#each obs.slice(0, 2) as ob (ob.assignmentId)}
-										<span class="rounded-md border border-border-sage bg-surface-tint px-2 py-0.5 text-[10px] font-bold text-ink-primary">
+										<span
+											class="rounded-md border border-border-sage bg-surface-tint px-2 py-0.5 text-[10px] font-bold text-ink-primary"
+										>
 											{formatObligationBadge(ob)}
 										</span>
 									{/each}
@@ -702,7 +730,9 @@
 								{/if}
 
 								<ChevronDown
-									class="size-4 text-ink-muted transition-transform duration-200 {isExpanded ? 'rotate-180 text-sage-accent' : ''}"
+									class="size-4 text-ink-muted transition-transform duration-200 {isExpanded
+										? 'rotate-180 text-sage-accent'
+										: ''}"
 								/>
 							</div>
 						</button>
@@ -722,14 +752,18 @@
 								</div>
 								{#if getTaskLoaderAction(tpl)}
 									{@const loaderAction = getTaskLoaderAction(tpl)!}
-									<div class="mb-4 flex flex-col gap-3 rounded-xl border border-sage-accent/35 bg-surface-tint p-3.5 sm:flex-row sm:items-center sm:justify-between">
+									<div
+										class="mb-4 flex flex-col gap-3 rounded-xl border border-sage-accent/35 bg-surface-tint p-3.5 sm:flex-row sm:items-center sm:justify-between"
+									>
 										<div class="flex items-start gap-2.5">
-											<span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-pine-dark text-mint-soft">
+											<span
+												class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-pine-dark text-mint-soft"
+											>
 												<Camera class="size-4" />
 											</span>
 											<div class="min-w-0">
 												<p class="text-xs font-bold text-pine-dark">{loaderAction.title}</p>
-												<p class="mt-0.5 text-[11px] text-ink-muted">
+												<p class="mt-0.5 text-[11px] text-ink-primary">
 													{loaderAction.description}
 												</p>
 											</div>
@@ -780,11 +814,14 @@
 															numVal
 														)
 													: null}
-												<div class="flex items-center justify-between gap-3 rounded-xl border bg-white px-3.5 py-2.5 {unitStatus === 'critical'
-													? 'border-status-danger/50'
-													: unitStatus === 'caution'
-														? 'border-status-warn/50'
-														: 'border-border-sage'}">
+												<div
+													class="flex items-center justify-between gap-3 rounded-xl border bg-white px-3.5 py-2.5 {unitStatus ===
+													'critical'
+														? 'border-status-danger/50'
+														: unitStatus === 'caution'
+															? 'border-status-warn/50'
+															: 'border-border-sage'}"
+												>
 													<div class="min-w-0 flex-1">
 														<p class="text-xs font-bold text-ink-primary">
 															{unit.code} · {unit.name}
@@ -794,7 +831,11 @@
 															{#if unitStatus === 'critical'}
 																· <span class="font-bold text-status-danger">Above limit</span>
 															{:else if unitStatus === 'caution'}
-																· <span class="font-bold text-ink-primary underline decoration-status-warn decoration-2 underline-offset-2">Warm</span>
+																· <span
+																	class="font-bold text-ink-primary underline decoration-status-warn decoration-2 underline-offset-2"
+																>
+																	Warm
+																</span>
 															{:else if unitStatus === 'pass'}
 																· <span class="font-semibold text-status-pass">OK</span>
 															{/if}
@@ -813,7 +854,9 @@
 													</div>
 												</div>
 											{:else}
-												<p class="rounded-xl border border-border-sage bg-white p-3 text-xs text-ink-muted">
+												<p
+													class="rounded-xl border border-border-sage bg-white p-3 text-xs text-ink-muted"
+												>
 													No cold units configured for {branchName}.
 												</p>
 											{/each}
@@ -821,7 +864,9 @@
 
 										{#if chips.issues.length > 0}
 											<div class="space-y-1.5">
-												<p class="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+												<p
+													class="text-[11px] font-semibold tracking-wider text-ink-muted uppercase"
+												>
 													Report an Issue (1-tap)
 												</p>
 												<div class="flex flex-wrap gap-1.5">
@@ -829,7 +874,8 @@
 														<button
 															type="button"
 															onclick={() => triggerQuickIssue(iss.label, iss.severity)}
-															class="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold text-ink-primary transition {iss.severity === 'fail'
+															class="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold text-ink-primary transition {iss.severity ===
+															'fail'
 																? 'border-status-danger/55 bg-status-danger-soft hover:border-status-danger'
 																: 'border-status-warn/60 bg-status-warn-soft hover:border-status-warn'}"
 														>
@@ -847,7 +893,9 @@
 
 										{#if chips.notes.length > 0}
 											<div class="space-y-1.5">
-												<p class="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+												<p
+													class="text-[11px] font-semibold tracking-wider text-ink-muted uppercase"
+												>
 													Quick Notes
 												</p>
 												<div class="flex flex-wrap gap-1.5">
@@ -872,7 +920,9 @@
 										/>
 
 										{#if needsCorrectiveAction}
-											<div class="space-y-1.5 rounded-xl border border-status-danger/50 bg-status-danger-soft p-3">
+											<div
+												class="space-y-1.5 rounded-xl border border-status-danger/50 bg-status-danger-soft p-3"
+											>
 												<Label for="log-ca-{tpl.id}" class="text-xs font-semibold text-ink-primary">
 													Issue / Corrective Action (alerts manager)
 												</Label>
@@ -889,10 +939,18 @@
 										{/if}
 
 										<div class="flex items-center justify-end gap-2 pt-1">
-											<Button type="button" variant="outline" onclick={() => toggleCard(tpl)} class="h-11 rounded-xl px-4">
+											<Button
+												type="button"
+												variant="outline"
+												onclick={() => toggleCard(tpl)}
+												class="h-11 rounded-xl px-4"
+											>
 												Cancel
 											</Button>
-											<Button type="submit" class="h-11 rounded-xl bg-sage-accent px-5 text-xs font-bold text-white hover:bg-sage-hover">
+											<Button
+												type="submit"
+												class="h-11 rounded-xl bg-sage-accent px-5 text-xs font-bold text-white hover:bg-sage-hover"
+											>
 												Save {logShiftSlot} Temps
 											</Button>
 										</div>
@@ -904,7 +962,9 @@
 										<input type="hidden" name="shiftPatternId" value={logShiftPatternId} />
 										{#if reworkCompletionId}
 											<input type="hidden" name="reworkOfCompletionId" value={reworkCompletionId} />
-											<div class="rounded-xl border border-status-danger/50 bg-status-danger-soft px-3 py-2 text-xs font-semibold text-ink-primary">
+											<div
+												class="rounded-xl border border-status-danger/50 bg-status-danger-soft px-3 py-2 text-xs font-semibold text-ink-primary"
+											>
 												Resubmitting — routes straight back to inspection.
 											</div>
 										{/if}
@@ -919,7 +979,8 @@
 												<button
 													type="button"
 													onclick={() => (logShiftSlot = 'AM')}
-													class="min-h-11 rounded-xl border text-xs font-bold transition {logShiftSlot === 'AM'
+													class="min-h-11 rounded-xl border text-xs font-bold transition {logShiftSlot ===
+													'AM'
 														? 'border-pine-dark bg-pine-dark text-white'
 														: 'border-border-mid bg-white text-ink-primary'}"
 												>
@@ -928,7 +989,8 @@
 												<button
 													type="button"
 													onclick={() => (logShiftSlot = 'PM')}
-													class="min-h-11 rounded-xl border text-xs font-bold transition {logShiftSlot === 'PM'
+													class="min-h-11 rounded-xl border text-xs font-bold transition {logShiftSlot ===
+													'PM'
 														? 'border-pine-dark bg-pine-dark text-white'
 														: 'border-border-mid bg-white text-ink-primary'}"
 												>
@@ -943,7 +1005,8 @@
 										{#if tpl.checkType === 'numeric'}
 											<div class="space-y-1.5">
 												<Label for="log-numeric-{tpl.id}">
-													Reading ({tpl.unitLabel || 'value'}) — Target {tpl.targetMin ?? '—'} to {tpl.targetMax ?? '—'}
+													Reading ({tpl.unitLabel || 'value'}) — Target {tpl.targetMin ?? '—'} to {tpl.targetMax ??
+														'—'}
 												</Label>
 												<Input
 													id="log-numeric-{tpl.id}"
@@ -955,14 +1018,24 @@
 													class="h-11 bg-white text-base"
 												/>
 												{#if logNumericValue.trim() !== ''}
-													<p class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-primary">
+													<p
+														class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-primary"
+													>
 														<span
-															class="size-2 rounded-full {numericOutOfRange ? 'bg-status-danger' : 'bg-status-pass'}"
+															class="size-2 rounded-full {numericOutOfRange
+																? 'bg-status-danger'
+																: 'bg-status-pass'}"
 														></span>
-														<span>{numericOutOfRange ? 'Outside target range' : 'Within target range'}</span>
+														<span>
+															{numericOutOfRange ? 'Outside target range' : 'Within target range'}
+														</span>
 													</p>
 												{/if}
-												<input type="hidden" name="status" value={numericOutOfRange ? 'fail' : 'pass'} />
+												<input
+													type="hidden"
+													name="status"
+													value={numericOutOfRange ? 'fail' : 'pass'}
+												/>
 											</div>
 										{:else if tpl.checkType === 'checklist'}
 											<div class="space-y-2.5 rounded-xl border border-border-sage bg-white p-3.5">
@@ -982,13 +1055,19 @@
 												</div>
 												<div class="space-y-2">
 													{#each tpl.checklistItems as item (item)}
-														<label class="flex min-h-10 cursor-pointer items-center gap-3 rounded-xl border border-border-sage/60 px-3 py-2 text-xs transition hover:bg-surface-subtle">
+														<label
+															class="flex min-h-10 cursor-pointer items-center gap-3 rounded-xl border border-border-sage/60 px-3 py-2 text-xs transition hover:bg-surface-subtle"
+														>
 															<input
 																type="checkbox"
 																bind:checked={logChecklistState[item]}
 																class="size-5 accent-sage-accent"
 															/>
-															<span class={logChecklistState[item] ? 'font-semibold text-ink-primary' : 'text-ink-muted'}>
+															<span
+																class={logChecklistState[item]
+																	? 'font-semibold text-ink-primary'
+																	: 'text-ink-muted'}
+															>
 																{item}
 															</span>
 														</label>
@@ -1010,7 +1089,9 @@
 													</button>
 												</div>
 											{:else if !checklistAllChecked && logIssueMode}
-												<div class="space-y-2 rounded-xl border border-status-warn/30 bg-status-warn-soft/50 p-3">
+												<div
+													class="space-y-2 rounded-xl border border-status-warn/30 bg-status-warn-soft/50 p-3"
+												>
 													<div class="flex items-center justify-between">
 														<span class="text-xs font-bold text-pine-dark">Issue Severity</span>
 														<button
@@ -1040,7 +1121,8 @@
 												<button
 													type="button"
 													onclick={() => (logStatus = 'pass')}
-													class="min-h-11 rounded-xl border text-xs font-bold transition {logStatus === 'pass'
+													class="min-h-11 rounded-xl border text-xs font-bold transition {logStatus ===
+													'pass'
 														? 'border-status-pass bg-status-pass text-white'
 														: 'border-border-mid bg-white text-ink-primary'}"
 												>
@@ -1049,7 +1131,8 @@
 												<button
 													type="button"
 													onclick={() => (logStatus = 'caution')}
-													class="min-h-11 rounded-xl border text-xs font-bold transition {logStatus === 'caution'
+													class="min-h-11 rounded-xl border text-xs font-bold transition {logStatus ===
+													'caution'
 														? 'border-status-warn bg-status-warn-soft text-ink-primary ring-2 ring-status-warn/45'
 														: 'border-border-mid bg-white text-ink-primary'}"
 												>
@@ -1058,7 +1141,8 @@
 												<button
 													type="button"
 													onclick={() => (logStatus = 'fail')}
-													class="min-h-11 rounded-xl border text-xs font-bold transition {logStatus === 'fail'
+													class="min-h-11 rounded-xl border text-xs font-bold transition {logStatus ===
+													'fail'
 														? 'border-status-danger bg-status-danger text-white'
 														: 'border-border-mid bg-white text-ink-primary'}"
 												>
@@ -1071,7 +1155,9 @@
 										<!-- Pre-canned Issue Reports & Quick Notes -->
 										{#if chips.issues.length > 0}
 											<div class="space-y-1.5">
-												<p class="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
+												<p
+													class="text-[11px] font-semibold tracking-wider text-ink-muted uppercase"
+												>
 													Report an Issue (1-tap)
 												</p>
 												<div class="flex flex-wrap gap-1.5">
@@ -1079,7 +1165,8 @@
 														<button
 															type="button"
 															onclick={() => triggerQuickIssue(iss.label, iss.severity)}
-															class="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold text-ink-primary transition {iss.severity === 'fail'
+															class="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold text-ink-primary transition {iss.severity ===
+															'fail'
 																? 'border-status-danger/55 bg-status-danger-soft hover:border-status-danger'
 																: 'border-status-warn/60 bg-status-warn-soft hover:border-status-warn'}"
 														>
@@ -1120,7 +1207,9 @@
 										</div>
 
 										{#if needsCorrectiveAction}
-											<div class="space-y-1.5 rounded-xl border border-status-danger/50 bg-status-danger-soft p-3">
+											<div
+												class="space-y-1.5 rounded-xl border border-status-danger/50 bg-status-danger-soft p-3"
+											>
 												<Label for="log-ca-{tpl.id}" class="text-xs font-semibold text-ink-primary">
 													Mandatory Corrective Action
 												</Label>
@@ -1147,7 +1236,9 @@
 											</Button>
 											<Button
 												type="submit"
-												disabled={tpl.checkType === 'checklist' && !checklistAllChecked && !logIssueMode}
+												disabled={tpl.checkType === 'checklist' &&
+													!checklistAllChecked &&
+													!logIssueMode}
 												class="h-11 rounded-xl bg-sage-accent px-5 text-xs font-bold text-white hover:bg-sage-hover disabled:opacity-50"
 											>
 												{reworkCompletionId
@@ -1168,7 +1259,7 @@
 			</div>
 		{/if}
 
-	<!-- MODE 2: INSPECT QUEUE -->
+		<!-- MODE 2: INSPECT QUEUE -->
 	{:else if viewMode === 'inspect' && data.canInspectAny}
 		<InspectionQueuePanel
 			currentUserId={data.currentUserId}
@@ -1181,15 +1272,17 @@
 			onOpenTutorial={(tpl) => openTutorial(tpl, 'inspection')}
 		/>
 
-	<!-- MODE 3: MANAGER SETUP -->
+		<!-- MODE 3: MANAGER SETUP -->
 	{:else if viewMode === 'setup' && data.permissions.canManageTemplates}
 		{#if orphanedObligations.length > 0}
-			<div class="rounded-2xl border border-status-warn/55 bg-status-warn-soft px-4 py-3 text-xs text-ink-primary">
-				<p class="font-bold">
-					Assigned person is off today:
-				</p>
+			<div
+				class="rounded-2xl border border-status-warn/55 bg-status-warn-soft px-4 py-3 text-xs text-ink-primary"
+			>
+				<p class="font-bold">Assigned person is off today:</p>
 				<p class="mt-0.5 text-ink-primary">
-					{orphanedObligations.map((o) => `${templateById.get(o.templateId)?.title ?? 'Task'} (${o.orphanReason})`).join(' · ')}
+					{orphanedObligations
+						.map((o) => `${templateById.get(o.templateId)?.title ?? 'Task'} (${o.orphanReason})`)
+						.join(' · ')}
 				</p>
 			</div>
 		{/if}
@@ -1209,7 +1302,7 @@
 			onOpenTutorial={(tpl) => openTutorial(tpl, 'task')}
 		/>
 
-	<!-- SUB-VIEW: MY SKILLS -->
+		<!-- SUB-VIEW: MY SKILLS -->
 	{:else if viewMode === 'my_skills'}
 		<div class="flex items-center justify-between">
 			<button
@@ -1233,9 +1326,11 @@
 			onOpenTutorial={(tpl) => openTutorial(tpl, 'task')}
 		/>
 
-	<!-- SUB-VIEW: AUDIT HISTORY & AUTHORITY REPORTS -->
+		<!-- SUB-VIEW: AUDIT HISTORY & AUTHORITY REPORTS -->
 	{:else if viewMode === 'history'}
-		<div class="flex flex-col gap-3 rounded-2xl border border-border-sage bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+		<div
+			class="flex flex-col gap-3 rounded-2xl border border-border-sage bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between"
+		>
 			<button
 				type="button"
 				onclick={() => (viewMode = 'tasks')}
@@ -1263,7 +1358,9 @@
 					>
 						<span>Export / Print ▾</span>
 					</summary>
-					<div class="absolute right-0 z-20 mt-2 w-48 space-y-1 rounded-xl border border-[#D5E2DC] bg-white p-1.5 shadow-lg">
+					<div
+						class="absolute right-0 z-20 mt-2 w-48 space-y-1 rounded-xl border border-[#D5E2DC] bg-white p-1.5 shadow-lg"
+					>
 						<a
 							href={`/checks/print${historyTaskFilter ? `?templateId=${encodeURIComponent(historyTaskFilter)}` : ''}`}
 							class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#17221D] hover:bg-[#EAF2EE]"
@@ -1287,7 +1384,9 @@
 			<div class="overflow-x-auto">
 				<table class="w-full border-collapse text-left text-xs">
 					<thead>
-						<tr class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase">
+						<tr
+							class="bg-table-head text-[11px] font-semibold tracking-wider text-mint-light uppercase"
+						>
 							<th class="px-4 py-3">Date / Shift</th>
 							<th class="px-4 py-3">Task</th>
 							<th class="px-4 py-3">Outcome</th>
@@ -1391,12 +1490,7 @@
 			<div class="grid gap-3 sm:grid-cols-2">
 				<div class="space-y-1.5">
 					<Label for="tpl-title">Task Title</Label>
-					<Input
-						id="tpl-title"
-						name="title"
-						required
-						placeholder="e.g. Clean Prep Fridge"
-					/>
+					<Input id="tpl-title" name="title" required placeholder="e.g. Clean Prep Fridge" />
 				</div>
 				<div class="space-y-1.5">
 					<Label for="tpl-cat">Category</Label>
@@ -1461,7 +1555,9 @@
 			</div>
 
 			{#if newCheckType === 'numeric'}
-				<div class="grid gap-3 rounded-xl border border-border-sage bg-surface-subtle p-3 sm:grid-cols-3">
+				<div
+					class="grid gap-3 rounded-xl border border-border-sage bg-surface-subtle p-3 sm:grid-cols-3"
+				>
 					<div class="space-y-1">
 						<Label for="tpl-unit" class="text-xs">Unit</Label>
 						<Input id="tpl-unit" name="unitLabel" placeholder="°C / ppm" class="bg-white" />
@@ -1498,12 +1594,7 @@
 			</div>
 
 			<label class="flex items-center gap-2 text-xs font-medium text-ink-primary">
-				<input
-					type="checkbox"
-					name="requiresCorrectiveAction"
-					checked
-					class="accent-sage-accent"
-				/>
+				<input type="checkbox" name="requiresCorrectiveAction" checked class="accent-sage-accent" />
 				<span>Require corrective action note when status is Caution or Fail</span>
 			</label>
 

@@ -1,8 +1,5 @@
 import { parseNumeric, round2 } from '#lib/domain/calculations';
-import {
-	parsePeriodFromSearchParams,
-	resolvePeriodMonths
-} from '#lib/domain/finance-periods';
+import { parsePeriodFromSearchParams, resolvePeriodMonths } from '#lib/domain/finance-periods';
 import { requirePermission, toStoreActor } from '#lib/server/auth/guards';
 import { financeStore } from '#lib/server/stores';
 import type { PageServerLoad } from './$types';

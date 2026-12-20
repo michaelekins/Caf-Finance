@@ -9,8 +9,14 @@ export default defineConfig({
 		}
 	},
 	test: {
-		include: ['tests/unit/**/*.test.ts'],
 		environment: 'node',
-		globals: false
+		globals: false,
+		include: ['src/**/*.{test,spec}.ts', 'tests/unit/**/*.{test,spec}.ts'],
+		expect: {
+			requireAssertions: true
+		},
+		testTimeout: 15_000,
+		clearMocks: true,
+		restoreMocks: true
 	}
 });

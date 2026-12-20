@@ -80,7 +80,7 @@ export function formatUKDate(
 	if (value instanceof Date) {
 		date = value;
 	} else if (/^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
-		const [y, m, d] = value.trim().split('-').map(Number);
+		const [y = 1970, m = 1, d = 1] = value.trim().split('-').map(Number);
 		date = new Date(Date.UTC(y, (m || 1) - 1, d || 1));
 	} else {
 		date = new Date(value);

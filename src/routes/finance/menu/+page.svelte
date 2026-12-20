@@ -1,14 +1,7 @@
 <script lang="ts">
 	import { SvelteMap } from 'svelte/reactivity';
 	import { enhance } from '$app/forms';
-	import {
-		Download,
-		Pencil,
-		Plus,
-		Search,
-		Trash2,
-		X
-	} from '@lucide/svelte';
+	import { Download, Pencil, Plus, Search, Trash2, X } from '@lucide/svelte';
 	import AndonPageStrip from '#lib/components/AndonPageStrip.svelte';
 	import ContextStatBar from '#lib/components/ContextStatBar.svelte';
 	import SimpleSvgChart from '#lib/components/SimpleSvgChart.svelte';
@@ -119,8 +112,8 @@
 		const sorted = computedItems.map((i) => i.sim.netPrice).sort((a, b) => a - b);
 		const mid = Math.floor(sorted.length / 2);
 		return sorted.length % 2 === 0
-			? round2((sorted[mid - 1] + sorted[mid]) / 2)
-			: round2(sorted[mid]);
+			? round2(((sorted[mid - 1] ?? 0) + (sorted[mid] ?? 0)) / 2)
+			: round2(sorted[mid] ?? 0);
 	});
 
 	function classifyQuadrant(netPrice: number, gpPct: number): MatrixQuadrant {
@@ -188,9 +181,7 @@
 		const avgCashMargin =
 			list.length > 0 ? list.reduce((s, i) => s + i.sim.gpAmount, 0) / list.length : 0;
 		const topHero =
-			list.length > 0
-				? [...list].sort((a, b) => b.sim.gpAmount - a.sim.gpAmount)[0]
-				: null;
+			list.length > 0 ? [...list].sort((a, b) => b.sim.gpAmount - a.sim.gpAmount)[0] : null;
 
 		const allBaseBelowTarget = computedItems.filter((i) => i.base.gpPct < targetGpPct).length;
 		const allBaseAvgCash =
@@ -255,23 +246,22 @@
 	const QUADRANT_BADGE: Record<MatrixQuadrant, { label: string; cls: string }> = {
 		stars: {
 			label: '★ High Profit',
-			cls: 'bg-status-pass-soft text-status-pass border-status-pass/30'
+			cls: 'bg-status-pass-soft text-ink-primary border-status-pass/30'
 		},
 		cash_cows: {
 			label: '● High Margin',
-			cls: 'bg-surface-tint text-sage-accent border-border-strong'
+			cls: 'bg-surface-tint text-ink-primary border-border-strong'
 		},
 		margin_squeeze: {
 			label: '▲ Low Margin (Reprice)',
-			cls: 'bg-status-danger-soft text-status-danger border-status-danger/30'
+			cls: 'bg-status-danger-soft text-ink-primary border-status-danger/30'
 		},
 		watchlist: {
 			label: '◆ Low Margin (Low Price)',
-			cls: 'bg-status-warn-soft text-status-warn border-status-warn/30'
+			cls: 'bg-status-warn-soft text-ink-primary border-status-warn/30'
 		}
 	};
 </script>
-
 
 <div class="space-y-5">
 	{#if form?.success}
@@ -290,7 +280,11 @@
 	{/if}
 
 	<!-- ANDON Menu Margin Control -->
-	<AndonPageStrip signals={liveMenuSignal} canResolve={data.andon.canResolve} title="Menu Margin Alerts" />
+	<AndonPageStrip
+		signals={liveMenuSignal}
+		canResolve={data.andon.canResolve}
+		title="Menu Margin Alerts"
+	/>
 
 	<!-- Quiet Context Strip -->
 	<ContextStatBar
@@ -357,10 +351,10 @@
 		<section class="rounded-2xl border border-border-sage bg-white p-5 shadow-xs">
 			<div class="mb-3 flex items-center justify-between gap-2">
 				<div>
-					<h2 class="text-sm font-bold text-ink-primary">
-						Category Margin (%) vs. Target
-					</h2>
-					<p class="text-xs text-ink-muted">Average margin per menu section after VAT &amp; ingredient cost</p>
+					<h2 class="text-sm font-bold text-ink-primary">Category Margin (%) vs. Target</h2>
+					<p class="text-xs text-ink-muted">
+						Average margin per menu section after VAT &amp; ingredient cost
+					</p>
 				</div>
 				<StatusPill tone="pass" label={`Target ${targetGpPct}%`} />
 			</div>
@@ -375,9 +369,7 @@
 		<section class="rounded-2xl border border-border-sage bg-white p-5 shadow-xs">
 			<div class="mb-3 flex items-center justify-between gap-2">
 				<div>
-					<h2 class="text-sm font-bold text-ink-primary">
-						Menu Profit Map (Price vs. Margin %)
-					</h2>
+					<h2 class="text-sm font-bold text-ink-primary">Menu Profit Map (Price vs. Margin %)</h2>
 				</div>
 			</div>
 			<MenuEngineeringMatrix
@@ -395,12 +387,9 @@
 	<section class="rounded-2xl border border-border-sage bg-white p-5 shadow-xs">
 		<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
 			<div>
-				<h2 class="text-sm font-bold text-ink-primary">
-					Price &amp; Ingredient Cost Simulator
-				</h2>
+				<h2 class="text-sm font-bold text-ink-primary">Price &amp; Ingredient Cost Simulator</h2>
 				<p class="text-xs text-ink-muted">
-					Test menu price changes or supplier price rises across all {data.items
-						.length} items
+					Test menu price changes or supplier price rises across all {data.items.length} items
 				</p>
 			</div>
 			<div class="flex flex-wrap items-center gap-1.5">
@@ -466,7 +455,9 @@
 			<label class="block space-y-1.5">
 				<div class="flex justify-between text-xs font-semibold">
 					<span class="text-ink-primary">Ingredient Cost Inflation</span>
-					<span class="text-ink-primary tabular-nums underline decoration-status-warn decoration-2 underline-offset-2">
+					<span
+						class="text-ink-primary tabular-nums underline decoration-status-warn decoration-2 underline-offset-2"
+					>
 						{formatPct(costInflationPct, 1, true)}
 					</span>
 				</div>

@@ -122,7 +122,7 @@ function normalizeIsoDate(raw: unknown): string | null {
 	if (typeof raw !== 'string') return null;
 	const trimmed = raw.trim();
 	if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null;
-	const [y, m, d] = trimmed.split('-').map(Number);
+	const [y = 1970, m = 1, d = 1] = trimmed.split('-').map(Number);
 	const dt = new Date(Date.UTC(y, m - 1, d));
 	if (dt.getUTCFullYear() !== y || dt.getUTCMonth() + 1 !== m || dt.getUTCDate() !== d) {
 		return null;

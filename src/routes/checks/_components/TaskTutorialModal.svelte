@@ -115,7 +115,9 @@
 			transition:fly={{ y: 24, duration: 240, easing: cubicOut }}
 		>
 			<!-- Espresso-Pine Animated Header -->
-			<div class="relative overflow-hidden bg-linear-to-br from-pine-dark via-pine-mid to-pine-light px-5 pt-5 pb-6 text-white">
+			<div
+				class="relative overflow-hidden bg-linear-to-br from-pine-dark via-pine-mid to-pine-light px-5 pt-5 pb-6 text-white"
+			>
 				<!-- Subtle decorative rings positioned away from the close button -->
 				<div
 					class="pointer-events-none absolute -bottom-12 -left-12 size-36 rounded-full border border-sage-bright/20 motion-safe:animate-pulse"
@@ -187,7 +189,9 @@
 						</div>
 
 						{#if currentStep?.tip}
-							<div class="rounded-xl border border-border-sage bg-surface-subtle px-3.5 py-2.5 text-xs text-ink-primary">
+							<div
+								class="rounded-xl border border-border-sage bg-surface-subtle px-3.5 py-2.5 text-xs text-ink-primary"
+							>
 								<span class="font-semibold text-pine-dark">Pro tip: </span>
 								{currentStep.tip}
 							</div>
@@ -218,7 +222,9 @@
 			</div>
 
 			<!-- Touch-Friendly Footer Actions -->
-			<div class="flex items-center justify-between gap-2 border-t border-border-sage bg-surface-subtle px-5 py-3.5">
+			<div
+				class="flex items-center justify-between gap-2 border-t border-border-sage bg-surface-subtle px-5 py-3.5"
+			>
 				{#if stepIndex > 0}
 					<Button
 						type="button"

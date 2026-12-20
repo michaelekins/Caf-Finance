@@ -5,7 +5,13 @@ import {
 	type ContractType,
 	type StaffContractProfile
 } from '#lib/domain/rota-ai';
-import { DAY_KEYS, type AppRole, type AuditSeverity, type BranchScope, type DayKey } from '#lib/domain/types';
+import {
+	DAY_KEYS,
+	type AppRole,
+	type AuditSeverity,
+	type BranchScope,
+	type DayKey
+} from '#lib/domain/types';
 import {
 	CONFIGURABLE_PERMISSION_GROUPS,
 	hasDefaultRolePermission,
@@ -184,11 +190,7 @@ export const actions: Actions = {
 		}
 
 		try {
-			const customPermissions = extractCustomPermissions(
-				formData,
-				ctx.user,
-				parsed.data.role
-			);
+			const customPermissions = extractCustomPermissions(formData, ctx.user, parsed.data.role);
 
 			const schedulingProfile = extractSchedulingProfile(formData);
 

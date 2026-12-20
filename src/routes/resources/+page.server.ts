@@ -15,9 +15,13 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const canMarketIntel = hasPermission(ctx.user, 'marketIntel', 'read');
 
 	const [inventory, commitments, observations] = await Promise.all([
-		canInventory ? resourcesStore.listInventory(actor, branchId).catch(() => []) : Promise.resolve([]),
+		canInventory
+			? resourcesStore.listInventory(actor, branchId).catch(() => [])
+			: Promise.resolve([]),
 		canCommitments ? resourcesStore.listCommitments(actor).catch(() => []) : Promise.resolve([]),
-		canMarketIntel ? resourcesStore.listPriceObservations(actor).catch(() => []) : Promise.resolve([])
+		canMarketIntel
+			? resourcesStore.listPriceObservations(actor).catch(() => [])
+			: Promise.resolve([])
 	]);
 
 	return {
@@ -76,13 +80,8 @@ export const actions: Actions = {
 		if (!title || !counterparty) return fail(400, { error: 'Title and counterparty are required' });
 		await resourcesStore.createCommitment(actor, {
 			branchId,
-			category: (String(form.get('category') ?? 'lease') as
-				| 'lease'
-				| 'utility'
-				| 'insurance'
-				| 'equipment_finance'
-				| 'software'
-				| 'other'),
+			category: String(form.get('category') ?? 'lease') as
+				'lease' | 'utility' | 'insurance' | 'equipment_finance' | 'software' | 'other',
 			title,
 			counterparty,
 			monthlyCostGbp: Number(form.get('monthlyCostGbp') ?? 0),
@@ -100,13 +99,11 @@ export const actions: Actions = {
 		const form = await request.formData();
 		const entityName = String(form.get('entityName') ?? '').trim();
 		const itemLabel = String(form.get('itemLabel') ?? '').trim();
-		if (!entityName || !itemLabel) return fail(400, { error: 'Entity and item label are required' });
+		if (!entityName || !itemLabel)
+			return fail(400, { error: 'Entity and item label are required' });
 		await resourcesStore.recordPriceObservation(actor, {
-			source: (String(form.get('source') ?? 'competitor_scrape') as
-				| 'supplier_invoice'
-				| 'competitor_scrape'
-				| 'market_benchmark'
-				| 'manual'),
+			source: String(form.get('source') ?? 'competitor_scrape') as
+				'supplier_invoice' | 'competitor_scrape' | 'market_benchmark' | 'manual',
 			entityName,
 			itemLabel,
 			observedPriceGbp: Number(form.get('observedPriceGbp') ?? 0),

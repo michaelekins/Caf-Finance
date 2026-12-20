@@ -273,7 +273,7 @@ describe('simulateDebtPayoff', () => {
 		expect(avalanche.monthsToPayoff).not.toBeNull();
 		expect(snowball.monthsToPayoff).not.toBeNull();
 		expect(priority.monthsToPayoff).not.toBeNull();
-		expect(avalanche.trajectory[0].totalBalance).toBe(2600); // excluded debt omitted
+		expect(avalanche.trajectory[0]?.totalBalance).toBe(2600); // excluded debt omitted
 		expect(avalanche.totalInterest).toBeLessThanOrEqual(snowball.totalInterest);
 		expect(avalanche.negativeAmortizationCreditors).toEqual([]);
 	});

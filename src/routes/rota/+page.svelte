@@ -265,7 +265,6 @@
 	);
 </script>
 
-
 <div class="print-landscape space-y-5">
 	<!-- Hidden Forms for Manager/Admin Mutations -->
 	{#if data.permissions.canManage}
@@ -472,7 +471,11 @@
 	{/if}
 
 	<!-- Live Rota & Labour Productivity ANDON -->
-	<AndonPageStrip signals={rotaSignal} canResolve={data.andon.canResolve} title="Rota & Labour Alerts" />
+	<AndonPageStrip
+		signals={rotaSignal}
+		canResolve={data.andon.canResolve}
+		title="Rota & Labour Alerts"
+	/>
 
 	<!-- Quiet Context Strip -->
 	<ContextStatBar
@@ -568,8 +571,8 @@
 				<Dialog.Description class="text-xs text-ink-muted">
 					This copies staff rows, scheduled shifts, and hours from the most recent earlier week for
 					<strong>{data.branch.name}</strong> into
-					<strong>Week ending {formatUKDate(data.weekEnding)}</strong>. Existing entries for matching staff
-					names in this week will be updated.
+					<strong>Week ending {formatUKDate(data.weekEnding)}</strong>. Existing entries for
+					matching staff names in this week will be updated.
 				</Dialog.Description>
 			</Dialog.Header>
 			<Dialog.Footer class="gap-2">
@@ -599,8 +602,8 @@
 				<Dialog.Title class="text-ink-primary">Reset Staff Rota?</Dialog.Title>
 				<Dialog.Description class="text-xs text-ink-muted">
 					This clears all staff rows, shifts, and logged hours for
-					<strong>{data.branch.name} Week ending {formatUKDate(data.weekEnding)}</strong> and recalculates linked
-					Weekly Day Book labour totals. Weekly sales and cash figures are not affected.
+					<strong>{data.branch.name} Week ending {formatUKDate(data.weekEnding)}</strong> and recalculates
+					linked Weekly Day Book labour totals. Weekly sales and cash figures are not affected.
 				</Dialog.Description>
 			</Dialog.Header>
 			<Dialog.Footer class="gap-2">

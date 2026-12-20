@@ -9,9 +9,7 @@
 	let { data, form }: PageProps = $props();
 
 	let submitting = $state(false);
-	let selectedBranch = $derived<string>(
-		form?.branchAccess || data.branches[0]?.id || ''
-	);
+	let selectedBranch = $derived<string>(form?.branchAccess || data.branches[0]?.id || '');
 
 	$effect(() => {
 		if (form?.branchAccess && data.branches.some((b) => b.id === form.branchAccess)) {
@@ -19,7 +17,6 @@
 		}
 	});
 </script>
-
 
 <div class="grid min-h-screen bg-canvas lg:grid-cols-12">
 	<!-- Brand Panel -->

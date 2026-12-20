@@ -53,7 +53,9 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 		canWdb ? wdbStore.getLatestWdbSummaryForHome(actor, branchId) : Promise.resolve(null),
 		canFinancePnl ? financeStore.getPnlOverview(actor) : Promise.resolve(null),
 		canChecks ? checksStore.getChecksDashboard(actor, branchId, todayIso) : Promise.resolve(null),
-		canInventory ? resourcesStore.listInventory(actor, branchId).catch(() => []) : Promise.resolve([])
+		canInventory
+			? resourcesStore.listInventory(actor, branchId).catch(() => [])
+			: Promise.resolve([])
 	]);
 
 	const stockSignal =
@@ -63,8 +65,9 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 					periodKey: todayIso,
 					totalTrackedItems: inventoryRows.length,
 					outOfStockCount: inventoryRows.filter((i) => i.currentQty <= 0).length,
-					belowReorderCount: inventoryRows.filter((i) => i.currentQty > 0 && i.currentQty <= i.reorderPoint)
-						.length
+					belowReorderCount: inventoryRows.filter(
+						(i) => i.currentQty > 0 && i.currentQty <= i.reorderPoint
+					).length
 				})
 			: null;
 

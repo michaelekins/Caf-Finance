@@ -129,7 +129,9 @@ describe('channel-native order dispatch formatters', () => {
 			accountRef: 'STB-BF01',
 			expectedDeliveryDate: '2026-12-19',
 			phone: '07700 900123',
-			lines: [{ supplierSku: 'MLK2', itemName: 'Whole Milk', packDescription: '6x2L', orderedQty: 4 }]
+			lines: [
+				{ supplierSku: 'MLK2', itemName: 'Whole Milk', packDescription: '6x2L', orderedQty: 4 }
+			]
 		});
 		expect(wa.text).toContain('PO-2026-1001');
 		expect(wa.text).toContain('4 × [MLK2] Whole Milk (6x2L)');
@@ -165,10 +167,10 @@ describe('Dext CSV parser', () => {
 
 		const rows = parseDextCsv(sample);
 		expect(rows).toHaveLength(2);
-		expect(rows[0].dextDocumentId).toBe('DX-901');
-		expect(rows[0].invoiceDate).toBe('2026-11-15');
-		expect(rows[0].netGbp).toBe(412.5);
-		expect(rows[0].grossGbp).toBe(425);
-		expect(rows[1].supplierName).toBe('Fife Creamery Ltd');
+		expect(rows[0]?.dextDocumentId).toBe('DX-901');
+		expect(rows[0]?.invoiceDate).toBe('2026-11-15');
+		expect(rows[0]?.netGbp).toBe(412.5);
+		expect(rows[0]?.grossGbp).toBe(425);
+		expect(rows[1]?.supplierName).toBe('Fife Creamery Ltd');
 	});
 });

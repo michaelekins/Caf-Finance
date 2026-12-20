@@ -1,12 +1,6 @@
 import { fail, isHttpError, redirect } from '@sveltejs/kit';
-import {
-	normalizeStaffContractProfile,
-	type ContractType
-} from '#lib/domain/rota-ai';
-import {
-	STAFF_DOCUMENT_TYPES,
-	type StaffDocumentType
-} from '#lib/domain/staff-profile';
+import { normalizeStaffContractProfile, type ContractType } from '#lib/domain/rota-ai';
+import { STAFF_DOCUMENT_TYPES, type StaffDocumentType } from '#lib/domain/staff-profile';
 import { DAY_KEYS, type AppRole, type BranchScope, type DayKey } from '#lib/domain/types';
 import { canManageTargetUser, hasPermission } from '#lib/permissions';
 import { requirePermission, requireRole, toStoreActor } from '#lib/server/auth/guards';
@@ -19,12 +13,7 @@ import {
 } from '#lib/server/stores/staff-profile.store';
 import type { Actions, PageServerLoad } from './$types';
 
-const ALLOWED_MIME_TYPES = new Set([
-	'application/pdf',
-	'image/png',
-	'image/jpeg',
-	'image/webp'
-]);
+const ALLOWED_MIME_TYPES = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']);
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB
 
 function mapActionError(action: string, err: unknown) {
@@ -263,7 +252,7 @@ export const actions: Actions = {
 	},
 
 	deleteUser: async ({ locals, params }) => {
-		const ctx = requireRole(locals, 'admin');
+		const ctx = requireRole(locals, ['admin']);
 		const actor = toStoreActor(ctx.user);
 
 		try {

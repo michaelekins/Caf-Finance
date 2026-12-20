@@ -389,6 +389,7 @@ export function transformDailyArraysToFigures(week: RawWdbWeek): WdbDailyFigures
 	const df = emptyWdbDailyFigures();
 	for (let i = 0; i < DAY_KEYS.length; i++) {
 		const d = DAY_KEYS[i];
+		if (!d) continue;
 		const gross = parseNumeric(week.dS?.[i]);
 		df.salesVat[d] = round2(gross);
 		df.cardTakings[d] = round2(parseNumeric(week.dC?.[i]));
@@ -409,7 +410,8 @@ export function transformHourlyGridToMap(
 		const dayMap = emptyDayNumbers();
 		const row = hrG[h] ?? [];
 		for (let i = 0; i < DAY_KEYS.length; i++) {
-			dayMap[DAY_KEYS[i]] = round2(parseNumeric(row[i]));
+			const d = DAY_KEYS[i];
+			if (d) dayMap[d] = round2(parseNumeric(row[i]));
 		}
 		out[label] = dayMap;
 	}
@@ -434,6 +436,7 @@ export function transformRotaStaffRows(
 
 	for (let idx = 0; idx < rStaff.length; idx++) {
 		const item = rStaff[idx];
+		if (!item) continue;
 		const baseName = (item.n || 'Unassigned').trim() || 'Unassigned';
 		const prevCount = seenCounts.get(baseName) ?? 0;
 		seenCounts.set(baseName, prevCount + 1);
@@ -446,6 +449,7 @@ export function transformRotaStaffRows(
 		const parsedDays: Array<{ day: DayKey; hrs: number }> = [];
 		for (let i = 0; i < DAY_KEYS.length; i++) {
 			const day = DAY_KEYS[i];
+			if (!day) continue;
 			const sh = (item.sh?.[i] ?? '').trim();
 			shifts[day] = sh;
 			const parsed = parseShiftHours(sh);
@@ -467,9 +471,10 @@ export function transformRotaStaffRows(
 				const scale = srcFc / parsedTotal;
 				let acc = 0;
 				for (let i = 0; i < parsedDays.length; i++) {
-					const val =
-						i === parsedDays.length - 1 ? round2(srcFc - acc) : round2(parsedDays[i].hrs * scale);
-					forecastHrs[parsedDays[i].day] = val;
+					const pd = parsedDays[i];
+					if (!pd) continue;
+					const val = i === parsedDays.length - 1 ? round2(srcFc - acc) : round2(pd.hrs * scale);
+					forecastHrs[pd.day] = val;
 					acc = round2(acc + val);
 				}
 			} else if (srcFc > 0) {
@@ -482,9 +487,10 @@ export function transformRotaStaffRows(
 				const scale = srcAc / parsedTotal;
 				let acc = 0;
 				for (let i = 0; i < parsedDays.length; i++) {
-					const val =
-						i === parsedDays.length - 1 ? round2(srcAc - acc) : round2(parsedDays[i].hrs * scale);
-					actualHrs[parsedDays[i].day] = val;
+					const pd = parsedDays[i];
+					if (!pd) continue;
+					const val = i === parsedDays.length - 1 ? round2(srcAc - acc) : round2(pd.hrs * scale);
+					actualHrs[pd.day] = val;
 					acc = round2(acc + val);
 				}
 			} else if (srcAc > 0) {

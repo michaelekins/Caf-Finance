@@ -75,10 +75,7 @@
 
 	const spotCheckCandidates = $derived(
 		recentCompletions.filter(
-			(c) =>
-				c.workflowStatus === 'completed' &&
-				!c.verifiedAt &&
-				inspectableSet.has(c.templateId)
+			(c) => c.workflowStatus === 'completed' && !c.verifiedAt && inspectableSet.has(c.templateId)
 		)
 	);
 
@@ -185,13 +182,13 @@
 <div class="space-y-4">
 	{#if awaitingCompletions.length === 0}
 		<div class="rounded-2xl border border-border-sage bg-white p-6 text-center shadow-xs">
-			<div class="mx-auto flex size-12 items-center justify-center rounded-2xl border border-status-pass/40 bg-status-pass-soft text-pine-dark">
+			<div
+				class="mx-auto flex size-12 items-center justify-center rounded-2xl border border-status-pass/40 bg-status-pass-soft text-pine-dark"
+			>
 				<ShieldCheck class="size-6" />
 			</div>
 			<h3 class="mt-3 text-base font-bold text-ink-primary">All caught up</h3>
-			<p class="mt-1 text-xs text-ink-muted">
-				Nothing waiting to be inspected.
-			</p>
+			<p class="mt-1 text-xs text-ink-muted">Nothing waiting to be inspected.</p>
 		</div>
 	{:else}
 		<div class="space-y-3">
@@ -199,11 +196,17 @@
 				{@const tpl = templateMap.get(item.templateId)}
 				{@const points = getPoints(item)}
 				{@const isSelf = item.completedByUserId === currentUserId}
-				{@const skill = item.completedByUserId ? skillLookup.get(`${item.completedByUserId}:${item.templateId}`) : undefined}
+				{@const skill = item.completedByUserId
+					? skillLookup.get(`${item.completedByUserId}:${item.templateId}`)
+					: undefined}
 				{@const grade = clampSkillGrade(skill?.grade ?? 0)}
 				{@const isOpen = activeId === item.id}
 
-				<article class="overflow-hidden rounded-2xl border border-border-sage bg-white shadow-xs transition {isOpen ? 'ring-2 ring-sage-accent/30' : ''}">
+				<article
+					class="overflow-hidden rounded-2xl border border-border-sage bg-white shadow-xs transition {isOpen
+						? 'ring-2 ring-sage-accent/30'
+						: ''}"
+				>
 					<button
 						type="button"
 						onclick={() => openInspection(item)}
@@ -211,11 +214,17 @@
 					>
 						<div class="min-w-0 flex-1 space-y-1.5">
 							<div class="flex flex-wrap items-center gap-1.5">
-								<span class="rounded-md bg-pine-dark px-2 py-0.5 text-[10px] font-bold tracking-wider text-mint-soft uppercase">
+								<span
+									class="rounded-md bg-pine-dark px-2 py-0.5 text-[10px] font-bold tracking-wider text-mint-soft uppercase"
+								>
 									{reasonBadge(item.inspectionReason)}
 								</span>
 								<StatusPill
-									tone={item.status === 'pass' ? 'pass' : item.status === 'caution' ? 'caution' : 'critical'}
+									tone={item.status === 'pass'
+										? 'pass'
+										: item.status === 'caution'
+											? 'caution'
+											: 'critical'}
 									label={item.status.toUpperCase()}
 								/>
 								{#if item.reworkCount > 0}
@@ -228,29 +237,39 @@
 							<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
 								<span class="font-medium text-ink-primary">Done by {item.completedByName}</span>
 								<span>· {formatUKDate(item.checkDate)}</span>
-								<span class="inline-flex items-center gap-1 rounded-full border border-border-sage bg-surface-tint px-2 py-0.5 text-[11px] font-semibold text-ink-primary">
+								<span
+									class="inline-flex items-center gap-1 rounded-full border border-border-sage bg-surface-tint px-2 py-0.5 text-[11px] font-semibold text-ink-primary"
+								>
 									<Award class="size-3 text-sage-accent" />
 									{gradeTable[grade].shortLabel}
 								</span>
 							</div>
 
 							{#if item.notes || item.correctiveAction}
-								<p class="line-clamp-2 rounded-lg bg-surface-subtle px-2.5 py-1.5 text-xs text-ink-muted">
+								<p
+									class="line-clamp-2 rounded-lg bg-surface-subtle px-2.5 py-1.5 text-xs text-ink-muted"
+								>
 									{item.correctiveAction ? `Action: ${item.correctiveAction}` : item.notes}
 								</p>
 							{/if}
 						</div>
 
 						<div class="flex shrink-0 items-center gap-1.5 pt-1">
-							<span class="rounded-lg border border-border-sage bg-surface-tint px-2.5 py-1.5 text-xs font-semibold text-ink-primary">
+							<span
+								class="rounded-lg border border-border-sage bg-surface-tint px-2.5 py-1.5 text-xs font-semibold text-ink-primary"
+							>
 								{isOpen ? 'Close' : 'Inspect'}
 							</span>
-							<ChevronDown class="size-4 text-ink-muted transition-transform {isOpen ? 'rotate-180' : ''}" />
+							<ChevronDown
+								class="size-4 text-ink-muted transition-transform {isOpen ? 'rotate-180' : ''}"
+							/>
 						</div>
 					</button>
 
 					{#if isOpen}
-						{@const allPointsChecked = points.length === 0 || points.every((p) => pointResults[p.id] === 'pass' || pointResults[p.id] === 'fail')}
+						{@const allPointsChecked =
+							points.length === 0 ||
+							points.every((p) => pointResults[p.id] === 'pass' || pointResults[p.id] === 'fail')}
 						<form
 							method="POST"
 							action="?/inspectCompletion"
@@ -260,11 +279,17 @@
 							<input type="hidden" name="completionId" value={item.id} />
 							<input type="hidden" name="verdict" value={chosenVerdict} />
 							<input type="hidden" name="pointResultsJson" value={serializePointResults(points)} />
-							<input type="hidden" name="selectedPresetsJson" value={JSON.stringify(selectedPresets)} />
+							<input
+								type="hidden"
+								name="selectedPresetsJson"
+								value={JSON.stringify(selectedPresets)}
+							/>
 
 							<div class="flex items-center justify-between gap-2">
 								{#if isSelf}
-									<div class="flex items-center gap-1.5 rounded-xl border border-status-warn/50 bg-status-warn-soft px-3 py-2 text-xs font-medium text-ink-primary">
+									<div
+										class="flex items-center gap-1.5 rounded-xl border border-status-warn/50 bg-status-warn-soft px-3 py-2 text-xs font-medium text-ink-primary"
+									>
 										<UserCheck class="size-4 shrink-0 text-status-warn" />
 										<span>Checking your own task (won’t change your level).</span>
 									</div>
@@ -286,7 +311,9 @@
 
 							<!-- Inspection Points (explicit tick or cross — no auto-pass) -->
 							{#if points.length > 0}
-								{@const checkedCount = points.filter((p) => pointResults[p.id] === 'pass' || pointResults[p.id] === 'fail').length}
+								{@const checkedCount = points.filter(
+									(p) => pointResults[p.id] === 'pass' || pointResults[p.id] === 'fail'
+								).length}
 								<div class="space-y-2">
 									<p class="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
 										Inspection Points ({checkedCount}/{points.length} checked)
@@ -295,7 +322,8 @@
 										{#each points as pt (pt.id)}
 											{@const state = pointResults[pt.id]}
 											<div
-												class="flex min-h-12 items-center justify-between gap-3 rounded-xl border px-3.5 py-2 text-xs font-medium transition {state === 'pass'
+												class="flex min-h-12 items-center justify-between gap-3 rounded-xl border px-3.5 py-2 text-xs font-medium transition {state ===
+												'pass'
 													? 'border-status-pass/45 bg-white text-ink-primary'
 													: state === 'fail'
 														? 'border-status-danger/55 bg-status-danger-soft text-ink-primary'
@@ -308,7 +336,8 @@
 														onclick={() => setPoint(pt.id, 'pass')}
 														aria-label={`Pass: ${pt.label}`}
 														aria-pressed={state === 'pass'}
-														class="flex size-9 items-center justify-center rounded-lg border transition {state === 'pass'
+														class="flex size-9 items-center justify-center rounded-lg border transition {state ===
+														'pass'
 															? 'border-status-pass bg-status-pass text-white shadow-xs'
 															: 'border-border-mid bg-surface-subtle text-ink-muted hover:border-status-pass hover:bg-status-pass hover:text-white'}"
 													>
@@ -319,7 +348,8 @@
 														onclick={() => setPoint(pt.id, 'fail')}
 														aria-label={`Fail: ${pt.label}`}
 														aria-pressed={state === 'fail'}
-														class="flex size-9 items-center justify-center rounded-lg border transition {state === 'fail'
+														class="flex size-9 items-center justify-center rounded-lg border transition {state ===
+														'fail'
 															? 'border-status-danger bg-status-danger text-white shadow-xs'
 															: 'border-border-mid bg-surface-subtle text-ink-muted hover:border-status-danger hover:bg-status-danger hover:text-white'}"
 													>
@@ -367,7 +397,8 @@
 								<button
 									type="button"
 									onclick={() => (chosenVerdict = 'clean')}
-									class="flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold transition {chosenVerdict === 'clean'
+									class="flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold transition {chosenVerdict ===
+									'clean'
 										? 'border-status-pass bg-status-pass text-white shadow-xs'
 										: 'border-border-mid bg-white text-ink-primary hover:bg-status-pass-soft'}"
 								>
@@ -377,7 +408,8 @@
 								<button
 									type="button"
 									onclick={() => (chosenVerdict = 'notes_minor')}
-									class="flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold transition {chosenVerdict === 'notes_minor'
+									class="flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold transition {chosenVerdict ===
+									'notes_minor'
 										? 'border-status-warn bg-status-warn-soft text-ink-primary shadow-xs ring-2 ring-status-warn/50'
 										: 'border-border-mid bg-white text-ink-primary hover:bg-status-warn-soft'}"
 								>
@@ -387,7 +419,8 @@
 								<button
 									type="button"
 									onclick={() => (chosenVerdict = 'rework_required')}
-									class="flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold transition {chosenVerdict === 'rework_required'
+									class="flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-bold transition {chosenVerdict ===
+									'rework_required'
 										? 'border-status-danger bg-status-danger text-white shadow-xs'
 										: 'border-border-mid bg-white text-ink-primary hover:bg-status-danger-soft'}"
 								>
@@ -396,7 +429,9 @@
 								</button>
 							</div>
 
-							<div class="flex flex-col gap-2 rounded-xl border border-border-sage bg-white px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+							<div
+								class="flex flex-col gap-2 rounded-xl border border-border-sage bg-white px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+							>
 								<p class="text-xs font-medium text-ink-muted">
 									{allPointsChecked
 										? outcomePreview(item, chosenVerdict)
@@ -430,21 +465,30 @@
 						Spot-check completed tasks ({spotCheckCandidates.length})
 					</p>
 				</div>
-				<ChevronDown class="size-4 text-ink-muted transition-transform {showSpotCheck ? 'rotate-180' : ''}" />
+				<ChevronDown
+					class="size-4 text-ink-muted transition-transform {showSpotCheck ? 'rotate-180' : ''}"
+				/>
 			</button>
 
 			{#if showSpotCheck}
 				<div class="mt-3 space-y-2 border-t border-border-sage pt-3">
 					{#each spotCheckCandidates.slice(0, 8) as c (c.id)}
 						{@const tpl = templateMap.get(c.templateId)}
-						<div class="flex items-center justify-between gap-2 rounded-xl border border-border-sage bg-surface-subtle px-3 py-2 text-xs">
+						<div
+							class="flex items-center justify-between gap-2 rounded-xl border border-border-sage bg-surface-subtle px-3 py-2 text-xs"
+						>
 							<div>
 								<p class="font-semibold text-ink-primary">{tpl?.title ?? 'Task'}</p>
 								<p class="text-[11px] text-ink-muted">
 									{c.completedByName} · {formatUKDate(c.checkDate)}
 								</p>
 							</div>
-							<form method="POST" action="?/inspectCompletion" use:enhance class="flex items-center gap-1.5">
+							<form
+								method="POST"
+								action="?/inspectCompletion"
+								use:enhance
+								class="flex items-center gap-1.5"
+							>
 								<input type="hidden" name="completionId" value={c.id} />
 								<input type="hidden" name="verdict" value="clean" />
 								<input type="hidden" name="pointResultsJson" value={'{}'} />
@@ -454,7 +498,12 @@
 									value={JSON.stringify(['Spotless — great standard'])}
 								/>
 								<input type="hidden" name="notes" value="Ad-hoc spot check" />
-								<Button type="submit" size="sm" variant="outline" class="h-8 border-sage-accent/45 text-[11px] text-ink-primary hover:bg-surface-tint">
+								<Button
+									type="submit"
+									size="sm"
+									variant="outline"
+									class="h-8 border-sage-accent/45 text-[11px] text-ink-primary hover:bg-surface-tint"
+								>
 									Spot-Check Pass
 								</Button>
 							</form>

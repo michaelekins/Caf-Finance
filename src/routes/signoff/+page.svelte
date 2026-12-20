@@ -76,7 +76,6 @@
 	);
 </script>
 
-
 <div class="print-portrait space-y-6">
 	<!-- Print-Only EHO Compliance Register Header -->
 	<div class="print-only rounded-xl bg-pine-dark p-4 text-white">
@@ -114,8 +113,9 @@
 				</h1>
 				<p class="max-w-2xl text-sm text-mint-soft">
 					Complete your {data.orgSettings.complianceFramework} compliance declaration for
-					<strong class="font-semibold text-white">{companyName || data.orgSettings.orgName}</strong>.
-					Your completed quiz results are automatically attached.
+					<strong class="font-semibold text-white">
+						{companyName || data.orgSettings.orgName}
+					</strong>. Your completed quiz results are automatically attached.
 				</p>
 			</div>
 
@@ -212,9 +212,7 @@
 						<UserCheck class="size-5" />
 					</div>
 					<div>
-						<h2 class="text-base font-bold text-ink-primary">
-							Sign Off Your Training
-						</h2>
+						<h2 class="text-base font-bold text-ink-primary">Sign Off Your Training</h2>
 						<p class="mt-0.5 text-xs text-ink-muted">
 							Submitting creates a permanent, timestamped compliance record for the {branchName}
 							branch register.
@@ -323,9 +321,10 @@
 						class="mt-0.5 size-4 shrink-0 rounded border-border-mid accent-sage-accent"
 					/>
 					<span class="text-xs leading-relaxed font-semibold text-pine-dark">
-						I confirm that I have read, understood, and agree to follow all {data.orgSettings.orgName}
-						safety and {data.orgSettings.complianceFramework} procedures ({data.orgSettings.handbookVersion})
-						at the {branchName} branch.
+						I confirm that I have read, understood, and agree to follow all {data.orgSettings
+							.orgName}
+						safety and {data.orgSettings.complianceFramework} procedures ({data.orgSettings
+							.handbookVersion}) at the {branchName} branch.
 					</span>
 				</label>
 

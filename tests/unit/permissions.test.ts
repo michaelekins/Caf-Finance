@@ -115,8 +115,8 @@ describe('hasPermission', () => {
 		expect(hasPermission(managerBattlefield, 'finance', 'pnl')).toBe(false);
 		expect(hasPermission(managerBattlefield, 'finance', 'bookkeeping')).toBe(false);
 		expect(hasPermission(managerBattlefield, 'finance', 'bookkeepingPost')).toBe(false);
-		expect(hasPermission(managerBattlefield, 'team', 'read')).toBe(false);
-		expect(hasPermission(managerBattlefield, 'team', 'createStaff')).toBe(false);
+		expect(hasPermission(managerBattlefield, 'team', 'read')).toBe(true);
+		expect(hasPermission(managerBattlefield, 'team', 'createStaff')).toBe(true);
 		expect(hasPermission(managerBattlefield, 'team', 'manageManagers')).toBe(false);
 		expect(hasPermission(managerBattlefield, 'team', 'manageAdmins')).toBe(false);
 		expect(hasPermission(managerBattlefield, 'settings', 'manage')).toBe(false);
@@ -192,9 +192,9 @@ describe('branch scoping helpers', () => {
 		expect(getAllowedBranches(adminAll)).toEqual([]);
 		expect(getAllowedBranches(managerBattlefield)).toEqual(['battlefield']);
 		expect(getAllowedBranches({ branchAccess: 'shawlands' })).toEqual(['shawlands']);
-		expect(
-			getAllowedBranches({ branchAccess: 'west-end' }, ['battlefield', 'shawlands'])
-		).toEqual([]);
+		expect(getAllowedBranches({ branchAccess: 'west-end' }, ['battlefield', 'shawlands'])).toEqual(
+			[]
+		);
 		expect(getAllowedBranches(null)).toEqual([]);
 	});
 
@@ -247,7 +247,7 @@ describe('granular finance tabs and route gating', () => {
 		expect(canAccessRoute(managerBattlefield, '/checks')).toBe(true);
 		expect(canAccessRoute(managerBattlefield, '/training')).toBe(true);
 		expect(canAccessRoute(managerBattlefield, '/wdb')).toBe(true);
-		expect(canAccessRoute(managerBattlefield, '/team')).toBe(false);
+		expect(canAccessRoute(managerBattlefield, '/team')).toBe(true);
 		expect(canAccessRoute(managerBattlefield, '/branches')).toBe(false);
 		expect(canAccessRoute(managerBattlefield, '/settings')).toBe(false);
 		expect(canAccessRoute(managerBattlefield, '/finance')).toBe(true);

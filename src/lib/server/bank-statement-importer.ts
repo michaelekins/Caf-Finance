@@ -59,8 +59,7 @@ function mapStatementOutputToRows(
 		const amountPounds = round2(row.amountPence / 100);
 		const paidIn = row.direction === 'credit' ? amountPounds : 0;
 		const withdrawn = row.direction === 'debit' ? amountPounds : 0;
-		const balance =
-			row.runningBalancePence !== null ? round2(row.runningBalancePence / 100) : 0;
+		const balance = row.runningBalancePence !== null ? round2(row.runningBalancePence / 100) : 0;
 
 		const numericExternal =
 			row.externalId && /^\d+$/.test(row.externalId) ? Number(row.externalId) : Number.NaN;
@@ -180,7 +179,10 @@ async function parseBankStatementPdfWithGemini(
 		candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
 	};
 	const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-	const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+	const cleaned = rawText
+		.replace(/^```json\s*/i, '')
+		.replace(/```\s*$/i, '')
+		.trim();
 	const data = JSON.parse(cleaned) as {
 		bankName?: string;
 		periodStart?: string | null;

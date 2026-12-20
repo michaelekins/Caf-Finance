@@ -35,11 +35,12 @@
 	});
 </script>
 
-
 <div class="min-h-screen bg-canvas p-4 text-ink-primary sm:p-8 print:bg-white print:p-0">
 	<div class="mx-auto max-w-6xl space-y-5">
 		<!-- Screen-Only Controls -->
-		<div class="no-print flex flex-col gap-3 rounded-2xl border border-border-sage bg-white p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between">
+		<div
+			class="no-print flex flex-col gap-3 rounded-2xl border border-border-sage bg-white p-4 shadow-xs lg:flex-row lg:items-center lg:justify-between"
+		>
 			<div class="flex flex-wrap items-center gap-2">
 				<a
 					href="/checks"
@@ -98,19 +99,21 @@
 		</div>
 
 		<!-- Printable Espresso-Pine Audit Header -->
-		<header class="rounded-2xl border border-pine-light bg-pine-dark p-6 text-white print:rounded-none">
+		<header
+			class="rounded-2xl border border-pine-light bg-pine-dark p-6 text-white print:rounded-none"
+		>
 			<div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
 				<div>
 					<p class="text-[11px] font-semibold tracking-widest text-mint-soft uppercase">
 						{data.org.orgName} · {data.org.complianceFramework}
 					</p>
-					<h1 class="mt-1 text-xl font-bold text-white">
-						Audited Operations &amp; Safety Report
-					</h1>
+					<h1 class="mt-1 text-xl font-bold text-white">Audited Operations &amp; Safety Report</h1>
 					<p class="mt-1 text-xs text-mint-soft">
 						Scope: <strong class="text-white">{data.selectedTemplateTitle}</strong>
 						{#if fromDate || toDate}
-							· Period: {fromDate ? formatUKDate(fromDate) : 'Earliest'} to {toDate ? formatUKDate(toDate) : 'Latest'}
+							· Period: {fromDate ? formatUKDate(fromDate) : 'Earliest'} to {toDate
+								? formatUKDate(toDate)
+								: 'Latest'}
 						{/if}
 					</p>
 				</div>
@@ -126,7 +129,9 @@
 		</header>
 
 		<!-- Audit Table -->
-		<div class="overflow-hidden rounded-2xl border border-border-sage bg-white shadow-xs print:rounded-none print:shadow-none">
+		<div
+			class="overflow-hidden rounded-2xl border border-border-sage bg-white shadow-xs print:rounded-none print:shadow-none"
+		>
 			<table class="w-full border-collapse text-left text-xs">
 				<thead>
 					<tr class="bg-table-head text-[10px] font-bold tracking-wider text-mint-light uppercase">
@@ -156,11 +161,14 @@
 								{row.completedByName}
 							</td>
 							<td class="px-3 py-2.5">
-								<span class="inline-block rounded border px-1.5 py-0.5 text-[10px] font-bold text-ink-primary uppercase {row.status === 'pass'
-									? 'border-status-pass/50 bg-status-pass-soft'
-									: row.status === 'caution'
-										? 'border-status-warn/55 bg-status-warn-soft'
-										: 'border-status-danger/55 bg-status-danger-soft'}">
+								<span
+									class="inline-block rounded border px-1.5 py-0.5 text-[10px] font-bold text-ink-primary uppercase {row.status ===
+									'pass'
+										? 'border-status-pass/50 bg-status-pass-soft'
+										: row.status === 'caution'
+											? 'border-status-warn/55 bg-status-warn-soft'
+											: 'border-status-danger/55 bg-status-danger-soft'}"
+								>
 									{row.status}
 								</span>
 								{#if row.numericValue !== null}

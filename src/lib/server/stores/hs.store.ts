@@ -142,8 +142,11 @@ export async function getManualSectionDetail(
 	for (let i = shuffled.length - 1; i > 0; i--) {
 		const j = Math.floor(Math.random() * (i + 1));
 		const tmp = shuffled[i];
-		shuffled[i] = shuffled[j];
-		shuffled[j] = tmp;
+		const swap = shuffled[j];
+		if (tmp && swap) {
+			shuffled[i] = swap;
+			shuffled[j] = tmp;
+		}
 	}
 
 	const drawn: ClientQuizQuestion[] = shuffled.slice(0, quizDrawCount).map((q) => ({
@@ -242,6 +245,7 @@ export async function submitQuizAttempt(
 		detail: `Completed ${section.code} quiz: ${score}/${total} (${pct}%) — ${passed ? 'PASS' : 'RETRY'}`
 	});
 
+	if (!attempt) throw new Error('Failed to record quiz attempt.');
 	return { attempt, review };
 }
 
@@ -302,6 +306,7 @@ export async function submitSignoff(
 		detail: `Submitted H&S induction declaration (${sectionsPassed.length}/10 sections passed)`
 	});
 
+	if (!row) throw new Error('Failed to record signoff.');
 	return row;
 }
 
@@ -341,5 +346,6 @@ export async function verifySignoff(
 		detail: `Manager verified H&S induction sign-off for ${existing.staffName}`
 	});
 
+	if (!updated) throw new Error('Signoff not found.');
 	return updated;
 }
