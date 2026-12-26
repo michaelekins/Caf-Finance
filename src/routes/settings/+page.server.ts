@@ -206,9 +206,14 @@ export const actions: Actions = {
 		};
 
 		try {
+			const {
+				rentMonths: _rentMonths,
+				baseHmrcPayeMonthly: _basePaye,
+				...scalarDefaults
+			} = DEFAULT_FORECAST_LEVERS;
 			await settingsStore.updateOrganisationSettings(actor, {
 				defaultForecastLevers: {
-					...DEFAULT_FORECAST_LEVERS,
+					...scalarDefaults,
 					cogsPct: num('cogsPct', DEFAULT_FORECAST_LEVERS.cogsPct),
 					quarterlyRent: num('quarterlyRent', DEFAULT_FORECAST_LEVERS.quarterlyRent),
 					electricityMonthly: num('electricityMonthly', DEFAULT_FORECAST_LEVERS.electricityMonthly),

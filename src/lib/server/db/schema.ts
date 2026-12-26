@@ -865,6 +865,30 @@ export const forecastScenarios = pgTable('forecast_scenarios', {
 	updatedAt: timestamp('updated_at').notNull().defaultNow()
 });
 
+export const recurringBillRules = pgTable(
+	'ft_recurring_bill_rules',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		merchantKey: text('merchant_key').notNull().unique(),
+		displayName: text('display_name').notNull(),
+		status: text('status').notNull().default('active'),
+		cadence: text('cadence'),
+		amountPence: integer('amount_pence'),
+		dueDay: integer('due_day'),
+		anchorDate: date('anchor_date'),
+		category: text('category'),
+		flowType: text('flow_type').notNull().default('Operating Expense'),
+		isFixed: boolean('is_fixed').notNull().default(true),
+		notes: text('notes').notNull().default(''),
+		updatedByUserId: text('updated_by_user_id').references(() => user.id, {
+			onDelete: 'set null'
+		}),
+		createdAt: timestamp('created_at').notNull().defaultNow(),
+		updatedAt: timestamp('updated_at').notNull().defaultNow()
+	},
+	(table) => [index('ft_recurring_bill_rules_status_idx').on(table.status)]
+);
+
 // ============================================================================
 // 7. SaaS Configuration, Recurring Checks & Master Data Tables
 // ============================================================================
@@ -1246,6 +1270,7 @@ export type MenuItemRow = typeof menuItems.$inferSelect;
 export type CompanyDebtRow = typeof companyDebts.$inferSelect;
 export type ForecastMonthRow = typeof forecastMonths.$inferSelect;
 export type ForecastScenarioRow = typeof forecastScenarios.$inferSelect;
+export type RecurringBillRuleRow = typeof recurringBillRules.$inferSelect;
 export type OrganisationSettingsRow = typeof organisationSettings.$inferSelect;
 export type CheckTemplateRow = typeof checkTemplates.$inferSelect;
 export type ShiftPatternRow = typeof shiftPatterns.$inferSelect;

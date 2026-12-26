@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { Download, RotateCcw, Save } from '@lucide/svelte';
+	import { Download, Pencil, RotateCcw, Save, Undo2, X } from '@lucide/svelte';
 	import AndonPageStrip from '#lib/components/AndonPageStrip.svelte';
 	import ContextStatBar from '#lib/components/ContextStatBar.svelte';
 	import SimpleSvgChart from '#lib/components/SimpleSvgChart.svelte';
@@ -13,6 +13,8 @@
 		formatMonthShort,
 		type ForecastLevers
 	} from '../finance-meta';
+	import { penceToPounds, poundsToPence } from '#lib/domain/cashflow-forecast';
+	import type { DetectedRecurringBill, RecurringCadence } from '#lib/domain/recurring-bills';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -22,6 +24,25 @@
 	let overrides = $state<Record<string, number>>({});
 	let scenarioName = $state('Working Forecast Plan');
 	let activePreset = $state('base');
+
+	// Inline recurring bill rule editor state
+	let editingBillKey = $state<string | null>(null);
+	let editAmountPounds = $state('');
+	let editCadence = $state<RecurringCadence>('monthly');
+	let editDueDay = $state('1');
+
+	const ignoredRules = $derived(data.recurringRules.filter((r) => r.status === 'ignored'));
+
+	function openBillEditor(bill: DetectedRecurringBill): void {
+		editingBillKey = bill.merchantKey;
+		editAmountPounds = penceToPounds(bill.amountPence).toFixed(2);
+		editCadence = bill.cadence;
+		editDueDay = String(bill.dueDay);
+	}
+
+	function closeBillEditor(): void {
+		editingBillKey = null;
+	}
 
 	$effect(() => {
 		if (!leversInitialized) {
@@ -47,14 +68,14 @@
 			id: 'base',
 			label: '1. Base Run-Rate',
 			desc: 'Current menu baseline',
-			apply: () => ({ ...DEFAULT_FORECAST_LEVERS, debtServiceMonthly: data.activeDebtMonthly })
+			apply: () => ({ ...data.defaultLevers, debtServiceMonthly: data.activeDebtMonthly })
 		},
 		{
 			id: 'roster',
 			label: '2. Roster + NEST',
 			desc: 'Current roster basis with NEST pension active',
 			apply: () => ({
-				...DEFAULT_FORECAST_LEVERS,
+				...data.defaultLevers,
 				payrollBasis: 'roster',
 				includeNest: true,
 				debtServiceMonthly: data.activeDebtMonthly
@@ -65,7 +86,7 @@
 			label: '3. Full Statutory + Debt',
 			desc: 'Includes NEST, Director ER NI & all debt payments',
 			apply: () => ({
-				...DEFAULT_FORECAST_LEVERS,
+				...data.defaultLevers,
 				includeNest: true,
 				includeDirectorErNi: true,
 				includeDebtService: true,
@@ -77,7 +98,7 @@
 			label: '4. Turnaround (+8% Sales)',
 			desc: '+8% revenue, 24% COGS, −6% payroll',
 			apply: () => ({
-				...DEFAULT_FORECAST_LEVERS,
+				...data.defaultLevers,
 				salesGrowthPct: 8,
 				cogsPct: 24,
 				payrollBasis: 'roster',
@@ -89,12 +110,12 @@
 		{
 			id: 'downside',
 			label: '5. Winter Stress (−8%)',
-			desc: '−8% sales, 28.5% COGS, £1,900 elec',
+			desc: '−8% sales, 28.5% COGS, +£250/mo utilities',
 			apply: () => ({
-				...DEFAULT_FORECAST_LEVERS,
+				...data.defaultLevers,
 				salesGrowthPct: -8,
 				cogsPct: 28.5,
-				electricityMonthly: 1900,
+				electricityMonthly: data.defaultLevers.electricityMonthly + 250,
 				includeDebtService: true,
 				debtServiceMonthly: data.activeDebtMonthly
 			})
@@ -111,19 +132,25 @@
 		activePreset = 'saved';
 		const cfg = s.configJson;
 		levers = {
-			salesGrowthPct: Number(cfg.salesGrowthPct ?? DEFAULT_FORECAST_LEVERS.salesGrowthPct),
-			cogsPct: Number(cfg.cogsPct ?? DEFAULT_FORECAST_LEVERS.cogsPct),
+			salesGrowthPct: Number(cfg.salesGrowthPct ?? data.defaultLevers.salesGrowthPct),
+			cogsPct: Number(cfg.cogsPct ?? data.defaultLevers.cogsPct),
 			payrollBasis: cfg.payrollBasis === 'roster' ? 'roster' : 'ttm',
 			payrollDeltaPct: Number(cfg.payrollDeltaPct ?? 0),
-			quarterlyRent: Number(cfg.quarterlyRent ?? 7000),
-			electricityMonthly: Number(cfg.electricityMonthly ?? 1650),
-			utilitiesOtherMonthly: Number(cfg.utilitiesOtherMonthly ?? 260),
+			quarterlyRent: Number(cfg.quarterlyRent ?? data.defaultLevers.quarterlyRent),
+			electricityMonthly: Number(cfg.electricityMonthly ?? data.defaultLevers.electricityMonthly),
+			utilitiesOtherMonthly: Number(
+				cfg.utilitiesOtherMonthly ?? data.defaultLevers.utilitiesOtherMonthly
+			),
 			includeNest: Boolean(cfg.includeNest ?? false),
-			nestMonthly: Number(cfg.nestMonthly ?? 220),
-			directorDrawMonthly: Number(cfg.directorDrawMonthly ?? 2300),
+			nestMonthly: Number(cfg.nestMonthly ?? data.defaultLevers.nestMonthly),
+			directorDrawMonthly: Number(
+				cfg.directorDrawMonthly ?? data.defaultLevers.directorDrawMonthly
+			),
 			includeDirectorErNi: Boolean(cfg.includeDirectorErNi ?? false),
-			directorErNiMonthly: Number(cfg.directorErNiMonthly ?? 462),
-			hmrcPayeMonthly: Number(cfg.hmrcPayeMonthly ?? 2640),
+			directorErNiMonthly: Number(
+				cfg.directorErNiMonthly ?? data.defaultLevers.directorErNiMonthly
+			),
+			hmrcPayeMonthly: Number(cfg.hmrcPayeMonthly ?? data.defaultLevers.hmrcPayeMonthly),
 			includeDebtService: Boolean(cfg.includeDebtService ?? false),
 			debtServiceMonthly: Number(cfg.debtServiceMonthly ?? data.activeDebtMonthly)
 		};
@@ -148,11 +175,14 @@
 	const rows = $derived(computeForecastProjection(data.baseMonths, levers, overrides));
 
 	const summary = $derived.by(() => {
-		const totalRev = rows.reduce((s, r) => s + r.revenue, 0);
-		const totalOut = rows.reduce((s, r) => s + r.totalOutflows, 0);
-		const totalOpProfit = rows.reduce((s, r) => s + r.operatingCashProfit, 0);
-		const totalNetMove = rows.reduce((s, r) => s + r.netCashMovement, 0);
+		const totalRevPence = rows.reduce((s, r) => s + poundsToPence(r.revenue), 0);
+		const totalOutPence = rows.reduce((s, r) => s + poundsToPence(r.totalOutflows), 0);
+		const totalOpProfitPence = rows.reduce((s, r) => s + poundsToPence(r.operatingCashProfit), 0);
+		const totalNetMovePence = rows.reduce((s, r) => s + poundsToPence(r.netCashMovement), 0);
 		const endingCash = rows.at(-1)?.closingBalance ?? 0;
+		const endingMonthLabel = rows.at(-1)?.month
+			? formatMonthShort(rows.at(-1)?.month ?? '')
+			: 'End';
 		let minCash = rows[0]?.closingBalance ?? 0;
 		let minMonth: string | null = rows[0]?.month ?? null;
 		for (const r of rows) {
@@ -163,11 +193,13 @@
 		}
 		const negativeMonths = rows.filter((r) => r.closingBalance < 0).length;
 		return {
-			totalRev,
-			totalOut,
-			totalOpProfit,
-			totalNetMove,
+			totalRev: penceToPounds(totalRevPence),
+			avgMonthlyRev: penceToPounds(Math.round(totalRevPence / Math.max(rows.length, 1))),
+			totalOut: penceToPounds(totalOutPence),
+			totalOpProfit: penceToPounds(totalOpProfitPence),
+			totalNetMove: penceToPounds(totalNetMovePence),
 			endingCash,
+			endingMonthLabel,
 			minCash,
 			minMonth,
 			negativeMonths
@@ -176,7 +208,7 @@
 
 	const liveForecastSignal = $derived([
 		evaluateCashRunwaySignal({
-			periodKey: new Date().toISOString().slice(0, 7),
+			periodKey: data.asOfDate.slice(0, 7),
 			closingBalance: data.baseMonths[0]?.openingBalance ?? 0,
 			lowestForecastTrough: rows.length > 0 ? summary.minCash : null,
 			lowestTroughMonth: summary.minMonth,
@@ -222,7 +254,7 @@
 			NetCashMovement: r.netCashMovement.toFixed(2),
 			ClosingBalance: r.closingBalance.toFixed(2)
 		}));
-		downloadFile(toCsv(csvRows), `STB_12M_Forecast_${new Date().toISOString().slice(0, 10)}.csv`);
+		downloadFile(toCsv(csvRows), `STB_12M_Forecast_${data.asOfDate}.csv`);
 	}
 </script>
 
@@ -310,7 +342,7 @@
 			{
 				label: '12M Projected Revenue',
 				value: formatGBP(summary.totalRev),
-				subtext: `Avg ${formatGBP(summary.totalRev / 12)}/mo · Growth ${formatPct(levers.salesGrowthPct, 1, true)}`
+				subtext: `Avg ${formatGBP(summary.avgMonthlyRev)}/mo · Growth ${formatPct(levers.salesGrowthPct, 1, true)}`
 			},
 			{
 				label: '12M Operating Cash Profit',
@@ -318,7 +350,7 @@
 				subtext: `Total operating outflows: ${formatGBP(summary.totalOut)}`
 			},
 			{
-				label: 'Ending Cash (Nov 2027)',
+				label: `Ending Cash (${summary.endingMonthLabel})`,
 				value: formatGBP(summary.endingCash),
 				subtext: `12M net movement: ${formatGBP(summary.totalNetMove, { signed: true })}`
 			},
@@ -465,14 +497,14 @@
 			class="mt-3 flex flex-wrap items-center gap-4 border-t border-border-sage/70 pt-3 text-xs font-semibold text-ink-primary"
 		>
 			<label class="inline-flex items-center gap-2">
-				<input type="checkbox" bind:checked={levers.includeNest} class="size-4 accent-[#2E6F56]" />
+				<input type="checkbox" bind:checked={levers.includeNest} class="size-4 accent-sage-accent" />
 				<span>Include NEST Pension (+£{levers.nestMonthly}/mo)</span>
 			</label>
 			<label class="inline-flex items-center gap-2">
 				<input
 					type="checkbox"
 					bind:checked={levers.includeDirectorErNi}
-					class="size-4 accent-[#2E6F56]"
+					class="size-4 accent-sage-accent"
 				/>
 				<span>Include Director Employer NI (+£{levers.directorErNiMonthly}/mo)</span>
 			</label>
@@ -480,7 +512,7 @@
 				<input
 					type="checkbox"
 					bind:checked={levers.includeDebtService}
-					class="size-4 accent-[#2E6F56]"
+					class="size-4 accent-sage-accent"
 				/>
 				<span>Include Monthly Debt Repayments (+{formatGBP(levers.debtServiceMonthly)}/mo)</span>
 			</label>
@@ -493,13 +525,13 @@
 			<div>
 				<h2 class="text-base font-bold text-ink-primary">12-Month Cash Projection</h2>
 				<p class="text-xs text-ink-muted">
-					Quarterly £{levers.quarterlyRent.toLocaleString('en-GB')} rent spikes occur in Dec, Mar, Jun
-					&amp; Sep
+					Data-driven recurring bills, rent (£{levers.quarterlyRent.toLocaleString('en-GB')}), and
+					variable operating baseline as of {data.asOfDate}
 				</p>
 			</div>
 			<StatusPill
 				tone={summary.endingCash >= 0 ? 'pass' : 'critical'}
-				label={`Nov 2027 Cash: ${formatGBP(summary.endingCash)}`}
+				label={`${summary.endingMonthLabel} Cash: ${formatGBP(summary.endingCash)}`}
 			/>
 		</div>
 		<SimpleSvgChart
@@ -625,4 +657,226 @@
 			</table>
 		</div>
 	</section>
+
+	{#if data.recurringBills.length > 0 || data.lapsedBills.length > 0 || ignoredRules.length > 0}
+		<section class="overflow-hidden rounded-2xl border border-border-sage bg-white shadow-xs">
+			<div
+				class="flex flex-wrap items-center justify-between gap-2 border-b border-border-sage px-5 py-4"
+			>
+				<div>
+					<h2 class="text-base font-bold text-ink-primary">Detected Recurring Bills &amp; Rules</h2>
+					<p class="text-xs text-ink-muted">
+						{data.recurringBills.length} active · {data.lapsedBills.length} lapsed
+						{#if ignoredRules.length > 0}
+							· {ignoredRules.length} ignored
+						{/if}
+						{#if data.dataDrivenSummary}
+							· {data.dataDrivenSummary.bouncedPairsExcluded} bounced/reversed pairs excluded
+						{/if}
+					</p>
+				</div>
+				<StatusPill
+					tone="info"
+					label={`${data.recurringRules.length} saved rule${data.recurringRules.length === 1 ? '' : 's'}`}
+				/>
+			</div>
+			{#if data.recurringBills.length > 0 || data.lapsedBills.length > 0}
+				<div class="overflow-x-auto">
+					<table class="w-full border-collapse text-left text-xs">
+						<thead class="bg-table-head text-white">
+							<tr>
+								<th class="px-3 py-2.5 font-semibold">Payee</th>
+								<th class="px-3 py-2.5 font-semibold">Status</th>
+								<th class="px-3 py-2.5 font-semibold">Cadence</th>
+								<th class="px-3 py-2.5 text-right font-semibold">Amount</th>
+								<th class="px-3 py-2.5 text-right font-semibold">Due Day</th>
+								<th class="px-3 py-2.5 font-semibold">Source</th>
+								<th class="px-3 py-2.5 text-right font-semibold">Actions</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-border-sage/70">
+							{#each [...data.recurringBills, ...data.lapsedBills] as bill (bill.merchantKey)}
+								<tr class="hover:bg-surface-subtle">
+									<td class="px-3 py-2 font-semibold text-ink-primary">
+										{bill.displayName}
+										<div class="text-[11px] font-normal text-ink-muted">{bill.category}</div>
+									</td>
+									<td class="px-3 py-2">
+										<StatusPill
+											tone={bill.status === 'active' ? 'pass' : 'caution'}
+											label={bill.status === 'active' ? 'Active' : 'Lapsed'}
+										/>
+									</td>
+									<td class="px-3 py-2 text-ink-primary capitalize">
+										{bill.cadence.replace('_', '-')}
+									</td>
+									<td class="px-3 py-2 text-right font-semibold text-ink-primary tabular-nums">
+										{formatGBP(penceToPounds(bill.amountPence))}
+									</td>
+									<td class="px-3 py-2 text-right text-ink-muted tabular-nums">
+										Day {bill.dueDay}
+									</td>
+									<td class="px-3 py-2">
+										{#if bill.hasManualOverride}
+											<StatusPill tone="info" label="Manual Rule" />
+										{:else}
+											<span class="text-ink-muted">Auto-detected</span>
+										{/if}
+									</td>
+									<td class="px-3 py-2 text-right whitespace-nowrap">
+										<div class="inline-flex items-center justify-end gap-1.5">
+											<button
+												type="button"
+												onclick={() =>
+													editingBillKey === bill.merchantKey
+														? closeBillEditor()
+														: openBillEditor(bill)}
+												class="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface-tint px-2.5 py-1 text-[11px] font-semibold text-pine-dark hover:bg-surface-banner"
+											>
+												<Pencil class="size-3" />
+												Edit
+											</button>
+											<form method="POST" action="?/ignoreRecurringBill" use:enhance class="inline">
+												<input type="hidden" name="merchantKey" value={bill.merchantKey} />
+												<input type="hidden" name="displayName" value={bill.displayName} />
+												<button
+													type="submit"
+													class="rounded-lg border border-border-sage bg-surface-subtle px-2.5 py-1 text-[11px] font-semibold text-ink-primary hover:bg-surface-tint"
+												>
+													Ignore
+												</button>
+											</form>
+										</div>
+									</td>
+								</tr>
+								{#if editingBillKey === bill.merchantKey}
+									<tr class="bg-surface-subtle">
+										<td colspan="7" class="px-4 py-3">
+											<form
+												method="POST"
+												action="?/saveRecurringRule"
+												use:enhance={() => {
+													return async ({ result, update }) => {
+														if (result.type === 'success') {
+															editingBillKey = null;
+														}
+														await update();
+													};
+												}}
+												class="flex flex-wrap items-end gap-3"
+											>
+												<input type="hidden" name="merchantKey" value={bill.merchantKey} />
+												<input type="hidden" name="displayName" value={bill.displayName} />
+												<input type="hidden" name="status" value="active" />
+												<input type="hidden" name="category" value={bill.category} />
+
+												<label class="space-y-1 text-xs">
+													<span class="block font-semibold text-ink-primary">
+														Custom Amount (£)
+													</span>
+													<input
+														type="number"
+														name="amountPounds"
+														step="0.01"
+														min="0"
+														required
+														bind:value={editAmountPounds}
+														class="w-28 rounded-lg border border-border-mid bg-cell-editable px-2.5 py-1.5 text-xs font-semibold text-ink-primary tabular-nums"
+													/>
+												</label>
+
+												<label class="space-y-1 text-xs">
+													<span class="block font-semibold text-ink-primary">Cadence</span>
+													<select
+														name="cadence"
+														bind:value={editCadence}
+														class="rounded-lg border border-border-mid bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-primary"
+													>
+														<option value="weekly">Weekly</option>
+														<option value="fortnightly">Fortnightly</option>
+														<option value="four_weekly">4-weekly</option>
+														<option value="monthly">Monthly</option>
+														<option value="quarterly">Quarterly</option>
+														<option value="annual">Annual</option>
+													</select>
+												</label>
+
+												<label class="space-y-1 text-xs">
+													<span class="block font-semibold text-ink-primary">Due Day (1–31)</span>
+													<input
+														type="number"
+														name="dueDay"
+														min="1"
+														max="31"
+														step="1"
+														required
+														bind:value={editDueDay}
+														class="w-24 rounded-lg border border-border-mid bg-cell-editable px-2.5 py-1.5 text-xs font-semibold text-ink-primary tabular-nums"
+													/>
+												</label>
+
+												<div class="flex items-center gap-2 pb-0.5">
+													<button
+														type="submit"
+														class="inline-flex items-center gap-1 rounded-lg bg-sage-accent px-3 py-1.5 text-xs font-semibold text-white hover:bg-sage-hover"
+													>
+														<Save class="size-3.5" />
+														Save Rule
+													</button>
+													<button
+														type="button"
+														onclick={closeBillEditor}
+														class="inline-flex items-center gap-1 rounded-lg border border-border-sage bg-white px-3 py-1.5 text-xs font-semibold text-ink-primary hover:bg-surface-tint"
+													>
+														<X class="size-3.5" />
+														Cancel
+													</button>
+												</div>
+											</form>
+										</td>
+									</tr>
+								{/if}
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			{/if}
+
+			{#if ignoredRules.length > 0}
+				<details class="border-t border-border-sage bg-surface-subtle/60 px-5 py-3">
+					<summary
+						class="cursor-pointer text-xs font-semibold text-ink-primary select-none hover:text-pine-dark"
+					>
+						Ignored bills ({ignoredRules.length})
+					</summary>
+					<ul
+						class="mt-3 divide-y divide-border-sage/70 rounded-xl border border-border-sage bg-white"
+					>
+						{#each ignoredRules as rule (rule.id ?? rule.merchantKey)}
+							<li class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-xs">
+								<div>
+									<span class="font-semibold text-ink-primary">{rule.displayName}</span>
+									<span class="ml-2 text-[11px] text-ink-muted">{rule.merchantKey}</span>
+								</div>
+								<form method="POST" action="?/restoreRecurringBill" use:enhance class="inline">
+									{#if rule.id}
+										<input type="hidden" name="ruleId" value={rule.id} />
+									{/if}
+									<input type="hidden" name="merchantKey" value={rule.merchantKey} />
+									<input type="hidden" name="displayName" value={rule.displayName} />
+									<button
+										type="submit"
+										class="inline-flex items-center gap-1 rounded-lg border border-border-strong bg-surface-tint px-2.5 py-1 text-[11px] font-semibold text-pine-dark hover:bg-surface-banner"
+									>
+										<Undo2 class="size-3" />
+										Restore
+									</button>
+								</form>
+							</li>
+						{/each}
+					</ul>
+				</details>
+			{/if}
+		</section>
+	{/if}
 </div>

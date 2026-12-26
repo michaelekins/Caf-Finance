@@ -149,329 +149,25 @@ export function formatMonthShort(ym: string): string {
 }
 
 // ============================================================================
-// 12-Month Cashflow Forecast & Hypothetical Engine (Pure Calculations)
+// 12-Month Cashflow Forecast & Hypothetical Engine (Re-exported Pure Core)
 // ============================================================================
 
-export interface ForecastLevers {
-	salesGrowthPct: number;
-	cogsPct: number;
-	payrollBasis: 'ttm' | 'roster';
-	payrollDeltaPct: number;
-	quarterlyRent: number;
-	electricityMonthly: number;
-	utilitiesOtherMonthly: number;
-	includeNest: boolean;
-	nestMonthly: number;
-	directorDrawMonthly: number;
-	includeDirectorErNi: boolean;
-	directorErNiMonthly: number;
-	hmrcPayeMonthly: number;
-	includeDebtService: boolean;
-	debtServiceMonthly: number;
-}
-
-export const DEFAULT_FORECAST_LEVERS: ForecastLevers = {
-	salesGrowthPct: 0,
-	cogsPct: 26.5,
-	payrollBasis: 'ttm',
-	payrollDeltaPct: 0,
-	quarterlyRent: 7000,
-	electricityMonthly: 1650,
-	utilitiesOtherMonthly: 260,
-	includeNest: false,
-	nestMonthly: 220,
-	directorDrawMonthly: 2300,
-	includeDirectorErNi: false,
-	directorErNiMonthly: 462,
-	hmrcPayeMonthly: 2640,
-	includeDebtService: false,
-	debtServiceMonthly: 0
-};
-
-export interface ForecastBaseMonth {
-	month: string;
-	seasonalityIdx: number;
-	openingBalance: number;
-	projectedRevenue: number;
-	cogsAndPackaging: number;
-	payroll: number;
-	rent: number;
-	utilitiesAndWaste: number;
-	hmrcAndVat: number;
-	feesAndOpEx: number;
-	directorTakeHome: number;
-}
-
-export interface ForecastProjectedRow {
-	month: string;
-	seasonalityIdx: number;
-	openingBalance: number;
-	revenue: number;
-	cogs: number;
-	payroll: number;
-	rent: number;
-	utilities: number;
-	hmrcAndVat: number;
-	feesAndOpEx: number;
-	debtService: number;
-	totalOutflows: number;
-	operatingCashProfit: number;
-	directorDraw: number;
-	netCashMovement: number;
-	closingBalance: number;
-}
-
-const QUARTERLY_RENT_MONTHS = new Set(['12', '03', '06', '09']);
-
-export function computeForecastProjection(
-	baseMonths: readonly ForecastBaseMonth[],
-	levers: ForecastLevers,
-	overrides: Readonly<Record<string, number>> = {}
-): ForecastProjectedRow[] {
-	const rows: ForecastProjectedRow[] = [];
-	let runningBalance = baseMonths[0]?.openingBalance ?? 8507.62;
-
-	for (const base of baseMonths) {
-		const mm = base.month.slice(5, 7);
-		const openingBalance = round2(runningBalance);
-
-		const defaultRev = round2(base.projectedRevenue * (1 + levers.salesGrowthPct / 100));
-		const revenue = overrides[`${base.month}|revenue`] ?? defaultRev;
-
-		const defaultCogs = round2(revenue * (levers.cogsPct / 100));
-		const cogs = overrides[`${base.month}|cogs`] ?? defaultCogs;
-
-		const rosterFactor = levers.payrollBasis === 'roster' ? 0.92 : 1.0;
-		const nestAdd = levers.includeNest ? levers.nestMonthly : 0;
-		const dirErNiAdd = levers.includeDirectorErNi ? levers.directorErNiMonthly : 0;
-		const defaultPayroll = round2(
-			base.payroll * rosterFactor * (1 + levers.payrollDeltaPct / 100) + nestAdd + dirErNiAdd
-		);
-		const payroll = overrides[`${base.month}|payroll`] ?? defaultPayroll;
-
-		const defaultRent = QUARTERLY_RENT_MONTHS.has(mm) ? levers.quarterlyRent : 0;
-		const rent = overrides[`${base.month}|rent`] ?? defaultRent;
-
-		const defaultUtilities = round2(levers.electricityMonthly + levers.utilitiesOtherMonthly);
-		const utilities = overrides[`${base.month}|utilities`] ?? defaultUtilities;
-
-		// HMRC PAYE base + incremental VAT scaled by revenue delta from base
-		const revDelta = revenue - base.projectedRevenue;
-		const baseVatPortion = Math.max(0, base.hmrcAndVat - 2640);
-		const defaultHmrc = round2(
-			Math.max(0, levers.hmrcPayeMonthly + baseVatPortion + revDelta * 0.1)
-		);
-		const hmrcAndVat = overrides[`${base.month}|hmrcAndVat`] ?? defaultHmrc;
-
-		const revRatio = base.projectedRevenue > 0 ? revenue / base.projectedRevenue : 1;
-		const defaultFees = round2(base.feesAndOpEx * (0.65 + 0.35 * revRatio));
-		const feesAndOpEx = overrides[`${base.month}|feesAndOpEx`] ?? defaultFees;
-
-		const defaultDebt = levers.includeDebtService ? levers.debtServiceMonthly : 0;
-		const debtService = overrides[`${base.month}|debtService`] ?? defaultDebt;
-
-		const totalOutflows = round2(
-			cogs + payroll + rent + utilities + hmrcAndVat + feesAndOpEx + debtService
-		);
-		const operatingCashProfit = round2(revenue - totalOutflows);
-
-		const directorDraw = overrides[`${base.month}|directorDraw`] ?? levers.directorDrawMonthly;
-		const netCashMovement = round2(operatingCashProfit - directorDraw);
-		const closingBalance = round2(openingBalance + netCashMovement);
-
-		rows.push({
-			month: base.month,
-			seasonalityIdx: base.seasonalityIdx,
-			openingBalance,
-			revenue,
-			cogs,
-			payroll,
-			rent,
-			utilities,
-			hmrcAndVat,
-			feesAndOpEx,
-			debtService,
-			totalOutflows,
-			operatingCashProfit,
-			directorDraw,
-			netCashMovement,
-			closingBalance
-		});
-
-		runningBalance = closingBalance;
-	}
-
-	return rows;
-}
-
-// ============================================================================
-// Hypothetical Scenario Presets (7 Canonical Scenarios)
-// ============================================================================
-
-export type HypotheticalPresetId =
-	'base' | 'control' | 'rota10' | 'breakeven' | 'full_fix' | 'full_stress' | 'old_pricing';
-
-export interface HypotheticalLevers {
-	revenueDeltaPct: number;
-	pricingDeltaPct: number;
-	foodGpPct: number;
-	labourDeltaPct: number;
-	quarterlyRent: number;
-	utilitiesMonthly: number;
-	debtMonthly: number;
-	directorDrawMonthly: number;
-}
-
-export interface HypotheticalPreset {
-	id: HypotheticalPresetId;
-	name: string;
-	tagline: string;
-	color: string;
-	levers: HypotheticalLevers;
-}
-
-export const HYPOTHETICAL_PRESETS: readonly HypotheticalPreset[] = [
-	{
-		id: 'base',
-		name: 'Base (New Menu)',
-		tagline: 'Current 12-month forecast run-rate',
-		color: '#23372F',
-		levers: {
-			revenueDeltaPct: 0,
-			pricingDeltaPct: 0,
-			foodGpPct: 73.5,
-			labourDeltaPct: 0,
-			quarterlyRent: 7000,
-			utilitiesMonthly: 1910,
-			debtMonthly: 0,
-			directorDrawMonthly: 2300
-		}
-	},
-	{
-		id: 'control',
-		name: 'Tight Cost Control',
-		tagline: 'Target 76% Food GP + 5% rota discipline',
-		color: '#2E6F56',
-		levers: {
-			revenueDeltaPct: 2,
-			pricingDeltaPct: 0,
-			foodGpPct: 76.0,
-			labourDeltaPct: -5,
-			quarterlyRent: 7000,
-			utilitiesMonthly: 1750,
-			debtMonthly: 0,
-			directorDrawMonthly: 2300
-		}
-	},
-	{
-		id: 'rota10',
-		name: 'Rota −10% Trim',
-		tagline: 'Trim unproductive shoulder-hour shifts by 10%',
-		color: '#4A9477',
-		levers: {
-			revenueDeltaPct: 0,
-			pricingDeltaPct: 0,
-			foodGpPct: 74.0,
-			labourDeltaPct: -10,
-			quarterlyRent: 7000,
-			utilitiesMonthly: 1910,
-			debtMonthly: 0,
-			directorDrawMonthly: 2300
-		}
-	},
-	{
-		id: 'breakeven',
-		name: 'Cash Breakeven',
-		tagline: 'Minimum uplift + rota control to keep cash flat',
-		color: '#225E8A',
-		levers: {
-			revenueDeltaPct: 6,
-			pricingDeltaPct: 3,
-			foodGpPct: 75.5,
-			labourDeltaPct: -7,
-			quarterlyRent: 7000,
-			utilitiesMonthly: 1850,
-			debtMonthly: 0,
-			directorDrawMonthly: 2000
-		}
-	},
-	{
-		id: 'full_fix',
-		name: 'Full Turnaround',
-		tagline: '+8% covers, +4% menu repricing, 77% GP, −10% rota',
-		color: '#147852',
-		levers: {
-			revenueDeltaPct: 8,
-			pricingDeltaPct: 4,
-			foodGpPct: 77.0,
-			labourDeltaPct: -10,
-			quarterlyRent: 7000,
-			utilitiesMonthly: 1700,
-			debtMonthly: 800,
-			directorDrawMonthly: 2300
-		}
-	},
-	{
-		id: 'full_stress',
-		name: 'Full Stress Test',
-		tagline: '−10% footfall, 69% GP, +5% wage inflation, debt active',
-		color: '#C0322B',
-		levers: {
-			revenueDeltaPct: -10,
-			pricingDeltaPct: 0,
-			foodGpPct: 69.0,
-			labourDeltaPct: 5,
-			quarterlyRent: 7000,
-			utilitiesMonthly: 2150,
-			debtMonthly: 1200,
-			directorDrawMonthly: 2300
-		}
-	},
-	{
-		id: 'old_pricing',
-		name: 'Old Menu Pricing',
-		tagline: 'What-if comparison if 2025 pricing had not been increased (−6%)',
-		color: '#B86E08',
-		levers: {
-			revenueDeltaPct: 0,
-			pricingDeltaPct: -6,
-			foodGpPct: 71.0,
-			labourDeltaPct: 0,
-			quarterlyRent: 7000,
-			utilitiesMonthly: 1910,
-			debtMonthly: 0,
-			directorDrawMonthly: 2300
-		}
-	}
-];
-
-export function projectHypothetical(
-	baseMonths: readonly ForecastBaseMonth[],
-	h: HypotheticalLevers
-): ForecastProjectedRow[] {
-	const effectiveSalesGrowth = round2(
-		((1 + h.revenueDeltaPct / 100) * (1 + h.pricingDeltaPct / 100) - 1) * 100
-	);
-	const cogsPct = round2(Math.max(10, Math.min(55, 100 - h.foodGpPct)));
-	const levers: ForecastLevers = {
-		salesGrowthPct: effectiveSalesGrowth,
-		cogsPct,
-		payrollBasis: 'ttm',
-		payrollDeltaPct: h.labourDeltaPct,
-		quarterlyRent: h.quarterlyRent,
-		electricityMonthly: round2(h.utilitiesMonthly * 0.85),
-		utilitiesOtherMonthly: round2(h.utilitiesMonthly * 0.15),
-		includeNest: false,
-		nestMonthly: 220,
-		directorDrawMonthly: h.directorDrawMonthly,
-		includeDirectorErNi: false,
-		directorErNiMonthly: 462,
-		hmrcPayeMonthly: 2640,
-		includeDebtService: h.debtMonthly > 0,
-		debtServiceMonthly: h.debtMonthly
-	};
-	return computeForecastProjection(baseMonths, levers);
-}
+export {
+	DEFAULT_FORECAST_LEVERS,
+	HYPOTHETICAL_PRESETS,
+	computeForecastProjection,
+	deriveLeversFromBaseMonths,
+	hydrateHypotheticalPresets,
+	projectHypothetical,
+	resolveEffectiveForecastLevers,
+	resolveOpeningBalancePence,
+	type ForecastBaseMonth,
+	type ForecastLevers,
+	type ForecastProjectedRow,
+	type HypotheticalLevers,
+	type HypotheticalPreset,
+	type HypotheticalPresetId
+} from '#lib/domain/cashflow-forecast';
 
 // ============================================================================
 // RBS CSV Statement Parser (Client & Server Safe)
@@ -573,13 +269,50 @@ export function autoClassifyBankRow(
 		}
 	}
 
+	const isAlwaysNonOp =
+		/\b(INTERNAL\s+TFR|INTERNAL\s+TRANSFER|OWN\s+ACCOUNT|SAVINGS\s+ACCOUNT|SAVINGS\s+TFR|TRANSFER\s+(?:TO|FROM)\s+SAVINGS|DIRECTOR\s+DRAW(?:ING)?S?|DIRECTOR\s+LOAN|SHAREHOLDER\s+LOAN)\b/.test(
+			upper
+		) || /\bTFR\b/.test(upper);
+
+	const isOutflowCardSettlement =
+		withdrawn > 0 &&
+		paidIn === 0 &&
+		/\b(CREDIT\s+CARD\s+PAYMENT|CARD\s+SETTLEMENT|CHARGE\s+CARD|AMEX|BARCLAYCARD|CAPITAL\s+ON\s+TAP)\b/.test(
+			upper
+		);
+
+	const isInflowCreditCardRefund =
+		paidIn > 0 &&
+		/\bCREDIT\s+CARD\s+(?:PAYMENT\s+)?REFUND\b|\bCREDIT\s+CARD\s+PAYMENT\b/.test(upper);
+
+	if (isAlwaysNonOp || isOutflowCardSettlement || isInflowCreditCardRefund) {
+		const isTransfer = /\b(TFR|TRANSFER|OWN\s+ACCOUNT|SAVINGS)\b/.test(upper);
+		const isCardSettlement = isOutflowCardSettlement || isInflowCreditCardRefund;
+		const isDirector = /\b(DIRECTOR|SHAREHOLDER)\b/.test(upper);
+		return {
+			flowType: paidIn > 0 ? 'Non-Operating Inflow' : 'Non-Operating Outflow',
+			category: isCardSettlement
+				? 'Credit Card Settlement'
+				: isDirector
+					? 'Director Drawings'
+					: isTransfer
+						? 'Internal Transfer'
+						: 'Non-Operating',
+			subcat: isCardSettlement
+				? 'Card Balance Payment'
+				: isDirector
+					? 'Director Account'
+					: 'Account Transfer',
+			supplier: desc.slice(0, 36) || 'Internal',
+			costBehavior: 'Non-Operating'
+		};
+	}
+
 	if (paidIn > 0) {
 		if (
-			upper.includes('CARD') ||
-			upper.includes('TYL') ||
-			upper.includes('DOJO') ||
-			upper.includes('STRIPE') ||
-			upper.includes('SQUARE')
+			/\b(CARD|CARDNET|SETTLEMENT|MERCHANT|PDQ|POS|TAKEPAYMENTS|ELAVON|BARCLAYCARD|TYL|DOJO|STRIPE|SQUARE|WORLDPAY|SUMUP|ZETTLE)\b/.test(
+				upper
+			)
 		) {
 			return {
 				flowType: 'Operating Income',

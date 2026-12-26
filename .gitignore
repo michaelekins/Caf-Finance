@@ -31,3 +31,4 @@ playwright/.cache
 
 # Repowise
 .repowise/
+.claude/CLAUDE.md

@@ -7,6 +7,7 @@ import {
 	toNumericString,
 	validateBalancedJournalLines
 } from '#lib/domain/calculations';
+import type { RecurringCadence, RecurringRuleStatus } from '#lib/domain/recurring-bills';
 import type { BranchId } from '#lib/domain/types';
 import { assertStoreAccess } from '#lib/server/auth/guards';
 import {
@@ -25,6 +26,7 @@ import {
 	type PayrollHolidayBalanceRow,
 	type PayrollRunRow,
 	type PayrollStaffLineRow,
+	type RecurringBillRuleRow,
 	type VerificationCheckRow,
 	type WdbGoodsReceivedRow,
 	type WdbPettyCashRow,
@@ -196,6 +198,20 @@ export interface ForecastData {
 	months: ForecastMonthRow[];
 	scenarios: ForecastScenarioRow[];
 	debts: CompanyDebtRow[];
+	transactions: BankTransactionRow[];
+	statements: BankStatementRow[];
+	recurringRules: RecurringBillRuleRow[];
+}
+
+function isUndefinedTableError(err: unknown): boolean {
+	let current: unknown = err;
+	for (let depth = 0; depth < 4 && current && typeof current === 'object'; depth++) {
+		if ('code' in current && (current as { code?: unknown }).code === '42P01') {
+			return true;
+		}
+		current = 'cause' in current ? (current as { cause?: unknown }).cause : undefined;
+	}
+	return false;
 }
 
 export async function getForecastData(
@@ -204,17 +220,166 @@ export async function getForecastData(
 ): Promise<ForecastData> {
 	assertStoreAccess(actor, { resource: 'finance', action: modelType });
 
-	const [months, scenarios, debts] = await Promise.all([
+	const [months, scenarios, debts, transactions, statements, recurringRules] = await Promise.all([
 		db.select().from(schema.forecastMonths).orderBy(asc(schema.forecastMonths.month)),
 		db
 			.select()
 			.from(schema.forecastScenarios)
 			.where(eq(schema.forecastScenarios.modelType, modelType))
 			.orderBy(asc(schema.forecastScenarios.name)),
-		db.select().from(schema.companyDebts).orderBy(asc(schema.companyDebts.creditor))
+		db.select().from(schema.companyDebts).orderBy(asc(schema.companyDebts.creditor)),
+		db
+			.select()
+			.from(schema.bankTransactions)
+			.orderBy(asc(schema.bankTransactions.txnDate), asc(schema.bankTransactions.externalTxnId)),
+		db.select().from(schema.bankStatements).orderBy(asc(schema.bankStatements.periodStart)),
+		db
+			.select()
+			.from(schema.recurringBillRules)
+			.orderBy(asc(schema.recurringBillRules.merchantKey))
+			.catch((err: unknown) => {
+				if (isUndefinedTableError(err)) {
+					return [] as RecurringBillRuleRow[];
+				}
+				throw err;
+			})
 	]);
 
-	return { months, scenarios, debts };
+	return { months, scenarios, debts, transactions, statements, recurringRules };
+}
+
+export interface RecurringBillRuleUpsertInput {
+	merchantKey: string;
+	displayName: string;
+	status: RecurringRuleStatus;
+	cadence?: RecurringCadence | null;
+	amountPence?: number | null;
+	dueDay?: number | null;
+	anchorDate?: string | null;
+	category?: string | null;
+	flowType?: string;
+	isFixed?: boolean;
+	notes?: string;
+}
+
+const VALID_RULE_STATUSES = new Set<RecurringRuleStatus>(['active', 'ignored', 'lapsed']);
+const VALID_RULE_CADENCES = new Set<RecurringCadence>([
+	'weekly',
+	'fortnightly',
+	'four_weekly',
+	'monthly',
+	'quarterly',
+	'annual'
+]);
+
+export async function listRecurringBillRules(actor: StoreActor): Promise<RecurringBillRuleRow[]> {
+	assertStoreAccess(actor, { resource: 'finance', action: 'forecast' });
+	return db
+		.select()
+		.from(schema.recurringBillRules)
+		.orderBy(asc(schema.recurringBillRules.merchantKey));
+}
+
+export async function upsertRecurringBillRule(
+	actor: StoreActor,
+	input: RecurringBillRuleUpsertInput
+): Promise<RecurringBillRuleRow> {
+	assertStoreAccess(actor, { resource: 'finance', action: 'forecast' });
+
+	const merchantKey = input.merchantKey.trim().toUpperCase();
+	if (!merchantKey) {
+		error(400, 'Merchant key is required');
+	}
+	if (!VALID_RULE_STATUSES.has(input.status)) {
+		error(400, 'Invalid recurring bill rule status');
+	}
+	if (
+		input.cadence !== undefined &&
+		input.cadence !== null &&
+		!VALID_RULE_CADENCES.has(input.cadence)
+	) {
+		error(400, 'Invalid recurring bill cadence');
+	}
+	if (input.amountPence !== undefined && input.amountPence !== null) {
+		if (!Number.isInteger(input.amountPence) || input.amountPence < 0) {
+			error(400, 'Recurring bill amount must be a non-negative integer in pence');
+		}
+	}
+	if (input.dueDay !== undefined && input.dueDay !== null) {
+		if (!Number.isInteger(input.dueDay) || input.dueDay < 1 || input.dueDay > 31) {
+			error(400, 'Recurring bill due day must be between 1 and 31');
+		}
+	}
+
+	const payload = {
+		merchantKey,
+		displayName: input.displayName.trim() || merchantKey,
+		status: input.status,
+		cadence: input.cadence ?? null,
+		amountPence: input.amountPence ?? null,
+		dueDay: input.dueDay ?? null,
+		anchorDate: input.anchorDate?.trim() || null,
+		category: input.category?.trim() || null,
+		flowType: input.flowType?.trim() || 'Operating Expense',
+		isFixed: input.isFixed ?? true,
+		notes: (input.notes ?? '').trim(),
+		updatedByUserId: actor.id,
+		updatedAt: new Date()
+	};
+
+	const [saved] = await db
+		.insert(schema.recurringBillRules)
+		.values(payload)
+		.onConflictDoUpdate({
+			target: [schema.recurringBillRules.merchantKey],
+			set: {
+				displayName: payload.displayName,
+				status: payload.status,
+				cadence: payload.cadence,
+				amountPence: payload.amountPence,
+				dueDay: payload.dueDay,
+				anchorDate: payload.anchorDate,
+				category: payload.category,
+				flowType: payload.flowType,
+				isFixed: payload.isFixed,
+				notes: payload.notes,
+				updatedByUserId: payload.updatedByUserId,
+				updatedAt: payload.updatedAt
+			}
+		})
+		.returning();
+
+	if (!saved) throw new Error('Failed to save recurring bill rule.');
+	await writeAuditLog({
+		actor,
+		eventType: 'recurring_bill_rule_saved',
+		severity: 'info',
+		branch: 'all',
+		targetName: saved.merchantKey,
+		detail: `Set recurring rule "${saved.displayName}" (${saved.merchantKey}) to ${saved.status}`
+	});
+
+	return saved;
+}
+
+export async function deleteRecurringBillRule(actor: StoreActor, ruleId: string): Promise<void> {
+	assertStoreAccess(actor, { resource: 'finance', action: 'forecast' });
+	const [existing] = await db
+		.select()
+		.from(schema.recurringBillRules)
+		.where(eq(schema.recurringBillRules.id, ruleId))
+		.limit(1);
+	if (!existing) error(404, 'Recurring bill rule not found');
+
+	await db.delete(schema.recurringBillRules).where(eq(schema.recurringBillRules.id, ruleId));
+	await writeAuditLog({
+		actor,
+		eventType: 'recurring_bill_rule_deleted',
+		severity: 'info',
+		branch: 'all',
+		targetName: existing.merchantKey,
+		detail: `Deleted recurring rule "${existing.displayName}" (${existing.merchantKey})`
+	});
 }
 
 export async function saveForecastScenario(

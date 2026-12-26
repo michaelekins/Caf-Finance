@@ -9,8 +9,8 @@
 	import { round2 } from '#lib/domain/calculations';
 	import { downloadFile, formatGBP, formatPct, toCsv } from '#lib/format';
 	import {
-		HYPOTHETICAL_PRESETS,
 		formatMonthShort,
+		hydrateHypotheticalPresets,
 		projectHypothetical,
 		type HypotheticalLevers,
 		type HypotheticalPresetId
@@ -19,20 +19,33 @@
 
 	let { data, form }: PageProps = $props();
 
+	const hydratedPresets = $derived(
+		hydrateHypotheticalPresets(data.baseMonths, data.activeDebtMonthly)
+	);
+
 	let selectedPresetId = $state<HypotheticalPresetId>('full_fix');
+	let leversInitialized = $state(false);
 	let levers = $state<HypotheticalLevers>({
 		revenueDeltaPct: 0,
 		pricingDeltaPct: 0,
-		foodGpPct: 72,
+		foodGpPct: 73.5,
 		labourDeltaPct: 0,
 		quarterlyRent: 0,
 		utilitiesMonthly: 0,
 		debtMonthly: 0,
-		directorDrawMonthly: 0,
-		...(HYPOTHETICAL_PRESETS.find((p) => p.id === 'full_fix')?.levers ??
-			HYPOTHETICAL_PRESETS[0]?.levers)
+		directorDrawMonthly: 0
 	});
 	let scenarioName = $state('Custom Turnaround Lab');
+
+	$effect(() => {
+		if (!leversInitialized) {
+			const initial = hydratedPresets.find((p) => p.id === selectedPresetId) ?? hydratedPresets[0];
+			if (initial) {
+				levers = { ...initial.levers };
+			}
+			leversInitialized = true;
+		}
+	});
 
 	// Opening-hours cost assumptions
 	let staffPerHour = $state(2.2);
@@ -40,7 +53,7 @@
 	let hourlyPowerCost = $state(4.2);
 
 	function selectPreset(id: HypotheticalPresetId): void {
-		const found = HYPOTHETICAL_PRESETS.find((p) => p.id === id);
+		const found = hydratedPresets.find((p) => p.id === id);
 		if (!found) return;
 		selectedPresetId = id;
 		levers = { ...found.levers };
@@ -50,7 +63,7 @@
 
 	// Multi-scenario comparison series
 	const scenarioSummaries = $derived(
-		HYPOTHETICAL_PRESETS.map((p) => {
+		hydratedPresets.map((p) => {
 			const rows = projectHypothetical(data.baseMonths, p.levers);
 			const endCash = rows.at(-1)?.closingBalance ?? 0;
 			const totalOpProfit = rows.reduce((s, r) => s + r.operatingCashProfit, 0);
@@ -74,12 +87,15 @@
 	);
 	const liveLabSignal = $derived([
 		evaluateCashRunwaySignal({
-			periodKey: new Date().toISOString().slice(0, 7),
+			periodKey: data.asOfDate.slice(0, 7),
 			closingBalance: data.baseMonths[0]?.openingBalance ?? 0,
 			lowestForecastTrough: customRows.length > 0 ? customMinCash : null,
 			thresholds: data.andon.thresholds
 		})
 	]);
+	const labEndMonthLabel = $derived(
+		customRows.at(-1)?.month ? formatMonthShort(customRows.at(-1)?.month ?? '') : 'End'
+	);
 
 	const trajectoryLabels = $derived(customRows.map((r) => formatMonthShort(r.month)));
 	const trajectorySeries = $derived.by(() => {
@@ -172,10 +188,7 @@
 			OperatingProfit: r.operatingCashProfit.toFixed(2),
 			ClosingBalance: r.closingBalance.toFixed(2)
 		}));
-		downloadFile(
-			toCsv(rows),
-			`STB_Hypothetical_${selectedPresetId}_${new Date().toISOString().slice(0, 10)}.csv`
-		);
+		downloadFile(toCsv(rows), `STB_Hypothetical_${selectedPresetId}_${data.asOfDate}.csv`);
 	}
 </script>
 
@@ -268,7 +281,7 @@
 				subtext: `Target Food Margin ${formatPct(levers.foodGpPct)} · Staff ${formatPct(levers.labourDeltaPct, 1, true)}`
 			},
 			{
-				label: 'Lab Closing Cash (Nov 27)',
+				label: `Lab Closing Cash (${labEndMonthLabel})`,
 				value: formatGBP(customEndingCash),
 				subtext: `vs Base (${formatGBP(baseEndingCash)}): ${formatGBP(customEndingCash - baseEndingCash, { signed: true })}`
 			},

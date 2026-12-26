@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+﻿import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { assertStoreAccess, AuthorizationError, type StoreActor } from '#lib/server/auth/guards';
 
 const {
@@ -11,7 +11,7 @@ const {
 } = vi.hoisted(() => {
 	const selectLimit = vi.fn();
 	const selectChain = {
-		from: vi.fn(() => ({
+		from: vi.fn((_table?: unknown) => ({
 			where: vi.fn(() => ({
 				limit: selectLimit,
 				orderBy: vi.fn(() => ({ limit: selectLimit }))
@@ -100,6 +100,10 @@ vi.mock('#lib/server/db', () => ({
 			periodKey: 'period_key',
 			status: 'status'
 		},
+		forecastScenarios: { name: 'name', modelType: 'model_type' },
+		forecastMonths: { month: 'month' },
+		companyDebts: { creditor: 'creditor' },
+		recurringBillRules: { id: 'id', merchantKey: 'merchant_key', status: 'status' },
 		user: { id: 'id', email: 'email', role: 'role', name: 'name', active: 'active' },
 		account: {}
 	}
@@ -460,7 +464,7 @@ describe('checksStore & settingsStore SaaS RBAC & validation', () => {
 				category: 'Food Safety',
 				frequency: 'weekly',
 				checkType: 'numeric',
-				unitLabel: '°C',
+				unitLabel: 'Ã‚Â°C',
 				targetMin: '-1.00',
 				targetMax: '1.00',
 				checklistItems: [],
@@ -483,5 +487,150 @@ describe('checksStore & settingsStore SaaS RBAC & validation', () => {
 			/corrective action/i
 		);
 		expect(mockDbInsert).not.toHaveBeenCalled();
+	});
+});
+
+describe('financeStore recurring bill rules RBAC & validation', () => {
+	it('blocks staff and managers from upserting recurring bill rules', async () => {
+		await expectHttpStatus(
+			financeStore.upsertRecurringBillRule(staffBfActor, {
+				merchantKey: 'HMRC PAYE',
+				displayName: 'HMRC PAYE',
+				status: 'active',
+				cadence: 'monthly',
+				amountPence: 264000,
+				dueDay: 19
+			}),
+			403
+		);
+		await expectHttpStatus(
+			financeStore.upsertRecurringBillRule(managerBfActor, {
+				merchantKey: 'HMRC PAYE',
+				displayName: 'HMRC PAYE',
+				status: 'ignored'
+			}),
+			403
+		);
+		expect(mockDbInsert).not.toHaveBeenCalled();
+	});
+
+	it('rejects invalid merchant key, negative/fractional pence, and out-of-range due day', async () => {
+		await expectHttpStatus(
+			financeStore.upsertRecurringBillRule(adminActor, {
+				merchantKey: '   ',
+				displayName: 'Empty',
+				status: 'active'
+			}),
+			400
+		);
+		await expectHttpStatus(
+			financeStore.upsertRecurringBillRule(adminActor, {
+				merchantKey: 'TEST BILL',
+				displayName: 'Test Bill',
+				status: 'active',
+				amountPence: 100.5
+			}),
+			400
+		);
+		await expectHttpStatus(
+			financeStore.upsertRecurringBillRule(adminActor, {
+				merchantKey: 'TEST BILL',
+				displayName: 'Test Bill',
+				status: 'active',
+				amountPence: 5000,
+				dueDay: 32
+			}),
+			400
+		);
+		expect(mockDbInsert).not.toHaveBeenCalled();
+	});
+});
+
+describe('financeStore.getForecastData narrow 42P01 fallback', () => {
+	const defaultFromImpl = () => ({
+		where: vi.fn(() => ({
+			limit: mockDbSelectLimit,
+			orderBy: vi.fn(() => ({ limit: mockDbSelectLimit }))
+		})),
+		orderBy: vi.fn(() => Promise.resolve([]))
+	});
+
+	it('degrades recurringRules to [] on direct 42P01 and Drizzle-wrapped cause.code 42P01', async () => {
+		const directErr = Object.assign(
+			new Error('relation "ft_recurring_bill_rules" does not exist'),
+			{
+				code: '42P01'
+			}
+		);
+		mockSelectChain.from.mockImplementation((table: unknown) => {
+			if (
+				table &&
+				typeof table === 'object' &&
+				'merchantKey' in (table as Record<string, unknown>)
+			) {
+				return {
+					where: vi.fn(() => ({
+						limit: mockDbSelectLimit,
+						orderBy: vi.fn(() => ({ limit: mockDbSelectLimit }))
+					})),
+					orderBy: vi.fn(() => Promise.reject(directErr))
+				};
+			}
+			return defaultFromImpl();
+		});
+
+		const resDirect = await financeStore.getForecastData(adminActor, 'forecast');
+		expect(resDirect.recurringRules).toEqual([]);
+
+		const wrappedErr = new Error('Failed query: select ...', {
+			cause: { code: '42P01' }
+		});
+		mockSelectChain.from.mockImplementation((table: unknown) => {
+			if (
+				table &&
+				typeof table === 'object' &&
+				'merchantKey' in (table as Record<string, unknown>)
+			) {
+				return {
+					where: vi.fn(() => ({
+						limit: mockDbSelectLimit,
+						orderBy: vi.fn(() => ({ limit: mockDbSelectLimit }))
+					})),
+					orderBy: vi.fn(() => Promise.reject(wrappedErr))
+				};
+			}
+			return defaultFromImpl();
+		});
+
+		const resWrapped = await financeStore.getForecastData(adminActor, 'forecast');
+		expect(resWrapped.recurringRules).toEqual([]);
+		mockSelectChain.from.mockImplementation(defaultFromImpl);
+	});
+
+	it('rethrows non-42P01 database errors (e.g. 08006 connection error, 42703 undefined column)', async () => {
+		for (const code of ['08006', '42703']) {
+			const dbErr = new Error(`Failed query (${code})`, { cause: { code } });
+			mockSelectChain.from.mockImplementation((table: unknown) => {
+				if (
+					table &&
+					typeof table === 'object' &&
+					'merchantKey' in (table as Record<string, unknown>)
+				) {
+					return {
+						where: vi.fn(() => ({
+							limit: mockDbSelectLimit,
+							orderBy: vi.fn(() => ({ limit: mockDbSelectLimit }))
+						})),
+						orderBy: vi.fn(() => Promise.reject(dbErr))
+					};
+				}
+				return defaultFromImpl();
+			});
+
+			await expect(financeStore.getForecastData(adminActor, 'forecast')).rejects.toThrow(
+				`Failed query (${code})`
+			);
+		}
+		mockSelectChain.from.mockImplementation(defaultFromImpl);
 	});
 });
