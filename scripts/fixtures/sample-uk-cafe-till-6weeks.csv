@@ -1,0 +1,590 @@
+Trading Date,Product Name,Qty Sold,Net Sales
+15/11/2026,Flat White Reg,68,£231.20
+15/11/2026,Regular Latte,52,£187.20
+15/11/2026,Cappuccino,44,£154.00
+15/11/2026,Lrg Oat Latte,43,£184.90
+15/11/2026,Oat Flat White,24,£93.60
+15/11/2026,Double Espresso,26,£75.40
+15/11/2026,Long Black,29,£89.90
+15/11/2026,All Butter Croissant,42,£119.70
+15/11/2026,Pain au Chocolat,25,£77.50
+15/11/2026,Sourdough Toast,23,£80.50
+15/11/2026,Bacon Roll,30,£165.00
+15/11/2026,English Breakfast Tea,20,£56.00
+15/11/2026,Mystery Special #4,12,£54.00
+15/11/2026,House Yuzu Tonic,9,£37.80
+16/11/2026,Flat White Reg,43,£146.20
+16/11/2026,Regular Latte,35,£126.00
+16/11/2026,Cappuccino,27,£94.50
+16/11/2026,Lrg Oat Latte,24,£103.20
+16/11/2026,Oat Flat White,15,£58.50
+16/11/2026,Double Espresso,16,£46.40
+16/11/2026,Long Black,24,£74.40
+16/11/2026,All Butter Croissant,19,£54.15
+16/11/2026,Pain au Chocolat,14,£43.40
+16/11/2026,Sourdough Toast,13,£45.50
+16/11/2026,Bacon Roll,17,£93.50
+16/11/2026,English Breakfast Tea,15,£42.00
+16/11/2026,Mystery Special #4,7,£31.50
+16/11/2026,House Yuzu Tonic,4,£16.80
+17/11/2026,Flat White Reg,42,£142.80
+17/11/2026,Regular Latte,35,£126.00
+17/11/2026,Cappuccino,31,£108.50
+17/11/2026,Lrg Oat Latte,21,£90.30
+17/11/2026,Oat Flat White,17,£66.30
+17/11/2026,Double Espresso,16,£46.40
+17/11/2026,Long Black,22,£68.20
+17/11/2026,All Butter Croissant,19,£54.15
+17/11/2026,Pain au Chocolat,14,£43.40
+17/11/2026,Sourdough Toast,13,£45.50
+17/11/2026,Bacon Roll,19,£104.50
+17/11/2026,English Breakfast Tea,17,£47.60
+17/11/2026,Mystery Special #4,6,£27.00
+17/11/2026,House Yuzu Tonic,4,£16.80
+18/11/2026,Flat White Reg,40,£136.00
+18/11/2026,Regular Latte,40,£144.00
+18/11/2026,Cappuccino,29,£101.50
+18/11/2026,Lrg Oat Latte,22,£94.60
+18/11/2026,Oat Flat White,15,£58.50
+18/11/2026,Double Espresso,19,£55.10
+18/11/2026,Long Black,24,£74.40
+18/11/2026,All Butter Croissant,18,£51.30
+18/11/2026,Pain au Chocolat,13,£40.30
+18/11/2026,Sourdough Toast,11,£38.50
+18/11/2026,Bacon Roll,19,£104.50
+18/11/2026,English Breakfast Tea,14,£39.20
+18/11/2026,Mystery Special #4,6,£27.00
+18/11/2026,House Yuzu Tonic,4,£16.80
+19/11/2026,Flat White Reg,45,£153.00
+19/11/2026,Regular Latte,36,£129.60
+19/11/2026,Cappuccino,31,£108.50
+19/11/2026,Lrg Oat Latte,23,£98.90
+19/11/2026,Oat Flat White,15,£58.50
+19/11/2026,Double Espresso,16,£46.40
+19/11/2026,Long Black,21,£65.10
+19/11/2026,All Butter Croissant,18,£51.30
+19/11/2026,Pain au Chocolat,14,£43.40
+19/11/2026,Sourdough Toast,11,£38.50
+19/11/2026,Bacon Roll,20,£110.00
+19/11/2026,English Breakfast Tea,14,£39.20
+19/11/2026,Mystery Special #4,6,£27.00
+19/11/2026,House Yuzu Tonic,4,£16.80
+20/11/2026,Flat White Reg,68,£231.20
+20/11/2026,Regular Latte,59,£212.40
+20/11/2026,Cappuccino,47,£164.50
+20/11/2026,Lrg Oat Latte,45,£193.50
+20/11/2026,Oat Flat White,27,£105.30
+20/11/2026,Double Espresso,23,£66.70
+20/11/2026,Long Black,34,£105.40
+20/11/2026,All Butter Croissant,39,£111.15
+20/11/2026,Pain au Chocolat,25,£77.50
+20/11/2026,Sourdough Toast,23,£80.50
+20/11/2026,Bacon Roll,34,£187.00
+20/11/2026,English Breakfast Tea,20,£56.00
+20/11/2026,Mystery Special #4,11,£49.50
+20/11/2026,House Yuzu Tonic,9,£37.80
+21/11/2026,Flat White Reg,64,£217.60
+21/11/2026,Regular Latte,59,£212.40
+21/11/2026,Cappuccino,41,£143.50
+21/11/2026,Lrg Oat Latte,39,£167.70
+21/11/2026,Oat Flat White,29,£113.10
+21/11/2026,Double Espresso,22,£63.80
+21/11/2026,Long Black,29,£89.90
+21/11/2026,All Butter Croissant,41,£116.85
+21/11/2026,Pain au Chocolat,26,£80.60
+21/11/2026,Sourdough Toast,22,£77.00
+21/11/2026,Bacon Roll,35,£192.50
+21/11/2026,English Breakfast Tea,19,£53.20
+21/11/2026,Mystery Special #4,11,£49.50
+21/11/2026,House Yuzu Tonic,8,£33.60
+22/11/2026,Flat White Reg,64,£217.60
+22/11/2026,Regular Latte,59,£212.40
+22/11/2026,Cappuccino,49,£171.50
+22/11/2026,Lrg Oat Latte,35,£150.50
+22/11/2026,Oat Flat White,27,£105.30
+22/11/2026,Double Espresso,25,£72.50
+22/11/2026,Long Black,35,£108.50
+22/11/2026,All Butter Croissant,38,£108.30
+22/11/2026,Pain au Chocolat,25,£77.50
+22/11/2026,Sourdough Toast,23,£80.50
+22/11/2026,Bacon Roll,38,£209.00
+22/11/2026,English Breakfast Tea,21,£58.80
+22/11/2026,Mystery Special #4,12,£54.00
+22/11/2026,House Yuzu Tonic,9,£37.80
+23/11/2026,Flat White Reg,42,£142.80
+23/11/2026,Regular Latte,37,£133.20
+23/11/2026,Cappuccino,25,£87.50
+23/11/2026,Lrg Oat Latte,24,£103.20
+23/11/2026,Oat Flat White,18,£70.20
+23/11/2026,Double Espresso,18,£52.20
+23/11/2026,Long Black,24,£74.40
+23/11/2026,All Butter Croissant,18,£51.30
+23/11/2026,Pain au Chocolat,13,£40.30
+23/11/2026,Sourdough Toast,11,£38.50
+23/11/2026,Bacon Roll,18,£99.00
+23/11/2026,English Breakfast Tea,14,£39.20
+23/11/2026,Mystery Special #4,5,£22.50
+23/11/2026,House Yuzu Tonic,4,£16.80
+24/11/2026,Flat White Reg,37,£125.80
+24/11/2026,Regular Latte,35,£126.00
+24/11/2026,Cappuccino,27,£94.50
+24/11/2026,Lrg Oat Latte,24,£103.20
+24/11/2026,Oat Flat White,17,£66.30
+24/11/2026,Double Espresso,19,£55.10
+24/11/2026,Long Black,20,£62.00
+24/11/2026,All Butter Croissant,21,£59.85
+24/11/2026,Pain au Chocolat,15,£46.50
+24/11/2026,Sourdough Toast,12,£42.00
+24/11/2026,Bacon Roll,18,£99.00
+24/11/2026,English Breakfast Tea,14,£39.20
+24/11/2026,Mystery Special #4,6,£27.00
+24/11/2026,House Yuzu Tonic,4,£16.80
+25/11/2026,Flat White Reg,43,£146.20
+25/11/2026,Regular Latte,40,£144.00
+25/11/2026,Cappuccino,30,£105.00
+25/11/2026,Lrg Oat Latte,25,£107.50
+25/11/2026,Oat Flat White,16,£62.40
+25/11/2026,Double Espresso,19,£55.10
+25/11/2026,Long Black,24,£74.40
+25/11/2026,All Butter Croissant,19,£54.15
+25/11/2026,Pain au Chocolat,13,£40.30
+25/11/2026,Sourdough Toast,13,£45.50
+25/11/2026,Bacon Roll,17,£93.50
+25/11/2026,English Breakfast Tea,16,£44.80
+25/11/2026,Mystery Special #4,5,£22.50
+25/11/2026,House Yuzu Tonic,4,£16.80
+26/11/2026,Flat White Reg,43,£146.20
+26/11/2026,Regular Latte,39,£140.40
+26/11/2026,Cappuccino,29,£101.50
+26/11/2026,Lrg Oat Latte,25,£107.50
+26/11/2026,Oat Flat White,18,£70.20
+26/11/2026,Double Espresso,19,£55.10
+26/11/2026,Long Black,20,£62.00
+26/11/2026,All Butter Croissant,20,£57.00
+26/11/2026,Pain au Chocolat,15,£46.50
+26/11/2026,Sourdough Toast,12,£42.00
+26/11/2026,Bacon Roll,19,£104.50
+26/11/2026,English Breakfast Tea,13,£36.40
+26/11/2026,Mystery Special #4,6,£27.00
+26/11/2026,House Yuzu Tonic,4,£16.80
+27/11/2026,Flat White Reg,62,£210.80
+27/11/2026,Regular Latte,54,£194.40
+27/11/2026,Cappuccino,41,£143.50
+27/11/2026,Lrg Oat Latte,35,£150.50
+27/11/2026,Oat Flat White,26,£101.40
+27/11/2026,Double Espresso,26,£75.40
+27/11/2026,Long Black,32,£99.20
+27/11/2026,All Butter Croissant,35,£99.75
+27/11/2026,Pain au Chocolat,28,£86.80
+27/11/2026,Sourdough Toast,24,£84.00
+27/11/2026,Bacon Roll,35,£192.50
+27/11/2026,English Breakfast Tea,21,£58.80
+27/11/2026,Mystery Special #4,11,£49.50
+27/11/2026,House Yuzu Tonic,8,£33.60
+28/11/2026,Flat White Reg,69,£234.60
+28/11/2026,Regular Latte,61,£219.60
+28/11/2026,Cappuccino,40,£140.00
+28/11/2026,Lrg Oat Latte,39,£167.70
+28/11/2026,Oat Flat White,25,£97.50
+28/11/2026,Double Espresso,24,£69.60
+28/11/2026,Long Black,35,£108.50
+28/11/2026,All Butter Croissant,35,£99.75
+28/11/2026,Pain au Chocolat,29,£89.90
+28/11/2026,Sourdough Toast,21,£73.50
+28/11/2026,Bacon Roll,36,£198.00
+28/11/2026,English Breakfast Tea,19,£53.20
+28/11/2026,Mystery Special #4,12,£54.00
+28/11/2026,House Yuzu Tonic,8,£33.60
+29/11/2026,Flat White Reg,64,£217.60
+29/11/2026,Regular Latte,63,£226.80
+29/11/2026,Cappuccino,44,£154.00
+29/11/2026,Lrg Oat Latte,40,£172.00
+29/11/2026,Oat Flat White,28,£109.20
+29/11/2026,Double Espresso,27,£78.30
+29/11/2026,Long Black,34,£105.40
+29/11/2026,All Butter Croissant,41,£116.85
+29/11/2026,Pain au Chocolat,26,£80.60
+29/11/2026,Sourdough Toast,25,£87.50
+29/11/2026,Bacon Roll,39,£214.50
+29/11/2026,English Breakfast Tea,22,£61.60
+29/11/2026,Mystery Special #4,14,£63.00
+29/11/2026,House Yuzu Tonic,10,£42.00
+30/11/2026,Flat White Reg,43,£146.20
+30/11/2026,Regular Latte,42,£151.20
+30/11/2026,Cappuccino,29,£101.50
+30/11/2026,Lrg Oat Latte,23,£98.90
+30/11/2026,Oat Flat White,17,£66.30
+30/11/2026,Double Espresso,18,£52.20
+30/11/2026,Long Black,24,£74.40
+30/11/2026,All Butter Croissant,21,£59.85
+30/11/2026,Pain au Chocolat,14,£43.40
+30/11/2026,Sourdough Toast,13,£45.50
+30/11/2026,Bacon Roll,19,£104.50
+30/11/2026,English Breakfast Tea,15,£42.00
+30/11/2026,Mystery Special #4,6,£27.00
+30/11/2026,House Yuzu Tonic,4,£16.80
+01/12/2026,Flat White Reg,41,£139.40
+01/12/2026,Regular Latte,37,£133.20
+01/12/2026,Cappuccino,29,£101.50
+01/12/2026,Lrg Oat Latte,25,£107.50
+01/12/2026,Oat Flat White,17,£66.30
+01/12/2026,Double Espresso,20,£58.00
+01/12/2026,Long Black,25,£77.50
+01/12/2026,All Butter Croissant,23,£65.55
+01/12/2026,Pain au Chocolat,13,£40.30
+01/12/2026,Sourdough Toast,13,£45.50
+01/12/2026,Bacon Roll,20,£110.00
+01/12/2026,English Breakfast Tea,14,£39.20
+01/12/2026,Mystery Special #4,6,£27.00
+01/12/2026,House Yuzu Tonic,4,£16.80
+02/12/2026,Flat White Reg,49,£166.60
+02/12/2026,Regular Latte,41,£147.60
+02/12/2026,Cappuccino,27,£94.50
+02/12/2026,Lrg Oat Latte,24,£103.20
+02/12/2026,Oat Flat White,15,£58.50
+02/12/2026,Double Espresso,20,£58.00
+02/12/2026,Long Black,24,£74.40
+02/12/2026,All Butter Croissant,22,£62.70
+02/12/2026,Pain au Chocolat,14,£43.40
+02/12/2026,Sourdough Toast,12,£42.00
+02/12/2026,Bacon Roll,20,£110.00
+02/12/2026,English Breakfast Tea,14,£39.20
+02/12/2026,Mystery Special #4,7,£31.50
+02/12/2026,House Yuzu Tonic,4,£16.80
+03/12/2026,Flat White Reg,46,£156.40
+03/12/2026,Regular Latte,37,£133.20
+03/12/2026,Cappuccino,26,£91.00
+03/12/2026,Lrg Oat Latte,27,£116.10
+03/12/2026,Oat Flat White,18,£70.20
+03/12/2026,Double Espresso,21,£60.90
+03/12/2026,Long Black,26,£80.60
+03/12/2026,All Butter Croissant,22,£62.70
+03/12/2026,Pain au Chocolat,15,£46.50
+03/12/2026,Sourdough Toast,12,£42.00
+03/12/2026,Bacon Roll,19,£104.50
+03/12/2026,English Breakfast Tea,17,£47.60
+03/12/2026,Mystery Special #4,6,£27.00
+03/12/2026,House Yuzu Tonic,4,£16.80
+04/12/2026,Flat White Reg,72,£244.80
+04/12/2026,Regular Latte,61,£219.60
+04/12/2026,Cappuccino,43,£150.50
+04/12/2026,Lrg Oat Latte,45,£193.50
+04/12/2026,Oat Flat White,30,£117.00
+04/12/2026,Double Espresso,25,£72.50
+04/12/2026,Long Black,31,£96.10
+04/12/2026,All Butter Croissant,44,£125.40
+04/12/2026,Pain au Chocolat,24,£74.40
+04/12/2026,Sourdough Toast,24,£84.00
+04/12/2026,Bacon Roll,33,£181.50
+04/12/2026,English Breakfast Tea,22,£61.60
+04/12/2026,Mystery Special #4,11,£49.50
+04/12/2026,House Yuzu Tonic,10,£42.00
+05/12/2026,Flat White Reg,72,£244.80
+05/12/2026,Regular Latte,60,£216.00
+05/12/2026,Cappuccino,48,£168.00
+05/12/2026,Lrg Oat Latte,41,£176.30
+05/12/2026,Oat Flat White,28,£109.20
+05/12/2026,Double Espresso,27,£78.30
+05/12/2026,Long Black,35,£108.50
+05/12/2026,All Butter Croissant,37,£105.45
+05/12/2026,Pain au Chocolat,24,£74.40
+05/12/2026,Sourdough Toast,24,£84.00
+05/12/2026,Bacon Roll,36,£198.00
+05/12/2026,English Breakfast Tea,24,£67.20
+05/12/2026,Mystery Special #4,13,£58.50
+05/12/2026,House Yuzu Tonic,9,£37.80
+06/12/2026,Flat White Reg,59,£200.60
+06/12/2026,Regular Latte,55,£198.00
+06/12/2026,Cappuccino,50,£175.00
+06/12/2026,Lrg Oat Latte,46,£197.80
+06/12/2026,Oat Flat White,29,£113.10
+06/12/2026,Double Espresso,23,£66.70
+06/12/2026,Long Black,31,£96.10
+06/12/2026,All Butter Croissant,40,£114.00
+06/12/2026,Pain au Chocolat,28,£86.80
+06/12/2026,Sourdough Toast,22,£77.00
+06/12/2026,Bacon Roll,31,£170.50
+06/12/2026,English Breakfast Tea,20,£56.00
+06/12/2026,Mystery Special #4,13,£58.50
+06/12/2026,House Yuzu Tonic,10,£42.00
+07/12/2026,Flat White Reg,45,£153.00
+07/12/2026,Regular Latte,34,£122.40
+07/12/2026,Cappuccino,27,£94.50
+07/12/2026,Lrg Oat Latte,25,£107.50
+07/12/2026,Oat Flat White,17,£66.30
+07/12/2026,Double Espresso,17,£49.30
+07/12/2026,Long Black,21,£65.10
+07/12/2026,All Butter Croissant,23,£65.55
+07/12/2026,Pain au Chocolat,15,£46.50
+07/12/2026,Sourdough Toast,12,£42.00
+07/12/2026,Bacon Roll,17,£93.50
+07/12/2026,English Breakfast Tea,14,£39.20
+07/12/2026,Mystery Special #4,6,£27.00
+07/12/2026,House Yuzu Tonic,4,£16.80
+08/12/2026,Flat White Reg,48,£163.20
+08/12/2026,Regular Latte,37,£133.20
+08/12/2026,Cappuccino,27,£94.50
+08/12/2026,Lrg Oat Latte,27,£116.10
+08/12/2026,Oat Flat White,18,£70.20
+08/12/2026,Double Espresso,19,£55.10
+08/12/2026,Long Black,24,£74.40
+08/12/2026,All Butter Croissant,22,£62.70
+08/12/2026,Pain au Chocolat,14,£43.40
+08/12/2026,Sourdough Toast,13,£45.50
+08/12/2026,Bacon Roll,17,£93.50
+08/12/2026,English Breakfast Tea,16,£44.80
+08/12/2026,Mystery Special #4,6,£27.00
+08/12/2026,House Yuzu Tonic,4,£16.80
+09/12/2026,Flat White Reg,41,£139.40
+09/12/2026,Regular Latte,41,£147.60
+09/12/2026,Cappuccino,26,£91.00
+09/12/2026,Lrg Oat Latte,25,£107.50
+09/12/2026,Oat Flat White,18,£70.20
+09/12/2026,Double Espresso,17,£49.30
+09/12/2026,Long Black,24,£74.40
+09/12/2026,All Butter Croissant,22,£62.70
+09/12/2026,Pain au Chocolat,15,£46.50
+09/12/2026,Sourdough Toast,13,£45.50
+09/12/2026,Bacon Roll,21,£115.50
+09/12/2026,English Breakfast Tea,14,£39.20
+09/12/2026,Mystery Special #4,6,£27.00
+09/12/2026,House Yuzu Tonic,4,£16.80
+10/12/2026,Flat White Reg,46,£156.40
+10/12/2026,Regular Latte,38,£136.80
+10/12/2026,Cappuccino,33,£115.50
+10/12/2026,Lrg Oat Latte,28,£120.40
+10/12/2026,Oat Flat White,16,£62.40
+10/12/2026,Double Espresso,21,£60.90
+10/12/2026,Long Black,25,£77.50
+10/12/2026,All Butter Croissant,18,£51.30
+10/12/2026,Pain au Chocolat,14,£43.40
+10/12/2026,Sourdough Toast,14,£49.00
+10/12/2026,Bacon Roll,17,£93.50
+10/12/2026,English Breakfast Tea,17,£47.60
+10/12/2026,Mystery Special #4,6,£27.00
+10/12/2026,House Yuzu Tonic,4,£16.80
+11/12/2026,Flat White Reg,61,£207.40
+11/12/2026,Regular Latte,55,£198.00
+11/12/2026,Cappuccino,42,£147.00
+11/12/2026,Lrg Oat Latte,41,£176.30
+11/12/2026,Oat Flat White,25,£97.50
+11/12/2026,Double Espresso,27,£78.30
+11/12/2026,Long Black,31,£96.10
+11/12/2026,All Butter Croissant,44,£125.40
+11/12/2026,Pain au Chocolat,28,£86.80
+11/12/2026,Sourdough Toast,23,£80.50
+11/12/2026,Bacon Roll,36,£198.00
+11/12/2026,English Breakfast Tea,23,£64.40
+11/12/2026,Mystery Special #4,11,£49.50
+11/12/2026,House Yuzu Tonic,10,£42.00
+12/12/2026,Flat White Reg,73,£248.20
+12/12/2026,Regular Latte,61,£219.60
+12/12/2026,Cappuccino,50,£175.00
+12/12/2026,Lrg Oat Latte,42,£180.60
+12/12/2026,Oat Flat White,30,£117.00
+12/12/2026,Double Espresso,27,£78.30
+12/12/2026,Long Black,32,£99.20
+12/12/2026,All Butter Croissant,43,£122.55
+12/12/2026,Pain au Chocolat,25,£77.50
+12/12/2026,Sourdough Toast,21,£73.50
+12/12/2026,Bacon Roll,34,£187.00
+12/12/2026,English Breakfast Tea,23,£64.40
+12/12/2026,Mystery Special #4,12,£54.00
+12/12/2026,House Yuzu Tonic,10,£42.00
+13/12/2026,Flat White Reg,69,£234.60
+13/12/2026,Regular Latte,72,£259.20
+13/12/2026,Cappuccino,51,£178.50
+13/12/2026,Lrg Oat Latte,47,£202.10
+13/12/2026,Oat Flat White,34,£132.60
+13/12/2026,Double Espresso,26,£75.40
+13/12/2026,Long Black,35,£108.50
+13/12/2026,All Butter Croissant,48,£136.80
+13/12/2026,Pain au Chocolat,33,£102.30
+13/12/2026,Sourdough Toast,24,£84.00
+13/12/2026,Bacon Roll,41,£225.50
+13/12/2026,English Breakfast Tea,25,£70.00
+13/12/2026,Mystery Special #4,12,£54.00
+13/12/2026,House Yuzu Tonic,9,£37.80
+14/12/2026,Flat White Reg,47,£159.80
+14/12/2026,Regular Latte,37,£133.20
+14/12/2026,Cappuccino,34,£119.00
+14/12/2026,Lrg Oat Latte,26,£111.80
+14/12/2026,Oat Flat White,19,£74.10
+14/12/2026,Double Espresso,20,£58.00
+14/12/2026,Long Black,23,£71.30
+14/12/2026,All Butter Croissant,24,£68.40
+14/12/2026,Pain au Chocolat,16,£49.60
+14/12/2026,Sourdough Toast,14,£49.00
+14/12/2026,Bacon Roll,21,£115.50
+14/12/2026,English Breakfast Tea,16,£44.80
+14/12/2026,Mystery Special #4,7,£31.50
+14/12/2026,House Yuzu Tonic,5,£21.00
+15/12/2026,Flat White Reg,49,£166.60
+15/12/2026,Regular Latte,43,£154.80
+15/12/2026,Cappuccino,35,£122.50
+15/12/2026,Lrg Oat Latte,27,£116.10
+15/12/2026,Oat Flat White,20,£78.00
+15/12/2026,Double Espresso,21,£60.90
+15/12/2026,Long Black,24,£74.40
+15/12/2026,All Butter Croissant,22,£62.70
+15/12/2026,Pain au Chocolat,16,£49.60
+15/12/2026,Sourdough Toast,15,£52.50
+15/12/2026,Bacon Roll,23,£126.50
+15/12/2026,English Breakfast Tea,17,£47.60
+15/12/2026,Mystery Special #4,7,£31.50
+15/12/2026,House Yuzu Tonic,4,£16.80
+16/12/2026,Flat White Reg,47,£159.80
+16/12/2026,Regular Latte,37,£133.20
+16/12/2026,Cappuccino,32,£112.00
+16/12/2026,Lrg Oat Latte,31,£133.30
+16/12/2026,Oat Flat White,19,£74.10
+16/12/2026,Double Espresso,21,£60.90
+16/12/2026,Long Black,26,£80.60
+16/12/2026,All Butter Croissant,23,£65.55
+16/12/2026,Pain au Chocolat,17,£52.70
+16/12/2026,Sourdough Toast,14,£49.00
+16/12/2026,Bacon Roll,23,£126.50
+16/12/2026,English Breakfast Tea,16,£44.80
+16/12/2026,Mystery Special #4,6,£27.00
+16/12/2026,House Yuzu Tonic,4,£16.80
+17/12/2026,Flat White Reg,48,£163.20
+17/12/2026,Regular Latte,41,£147.60
+17/12/2026,Cappuccino,30,£105.00
+17/12/2026,Lrg Oat Latte,25,£107.50
+17/12/2026,Oat Flat White,19,£74.10
+17/12/2026,Double Espresso,21,£60.90
+17/12/2026,Long Black,25,£77.50
+17/12/2026,All Butter Croissant,22,£62.70
+17/12/2026,Pain au Chocolat,16,£49.60
+17/12/2026,Sourdough Toast,15,£52.50
+17/12/2026,Bacon Roll,22,£121.00
+17/12/2026,English Breakfast Tea,17,£47.60
+17/12/2026,Mystery Special #4,7,£31.50
+17/12/2026,House Yuzu Tonic,5,£21.00
+18/12/2026,Flat White Reg,75,£255.00
+18/12/2026,Regular Latte,62,£223.20
+18/12/2026,Cappuccino,51,£178.50
+18/12/2026,Lrg Oat Latte,50,£215.00
+18/12/2026,Oat Flat White,31,£120.90
+18/12/2026,Double Espresso,25,£72.50
+18/12/2026,Long Black,37,£114.70
+18/12/2026,All Butter Croissant,47,£133.95
+18/12/2026,Pain au Chocolat,34,£105.40
+18/12/2026,Sourdough Toast,24,£84.00
+18/12/2026,Bacon Roll,41,£225.50
+18/12/2026,English Breakfast Tea,27,£75.60
+18/12/2026,Mystery Special #4,14,£63.00
+18/12/2026,House Yuzu Tonic,11,£46.20
+19/12/2026,Flat White Reg,67,£227.80
+19/12/2026,Regular Latte,71,£255.60
+19/12/2026,Cappuccino,55,£192.50
+19/12/2026,Lrg Oat Latte,48,£206.40
+19/12/2026,Oat Flat White,28,£109.20
+19/12/2026,Double Espresso,26,£75.40
+19/12/2026,Long Black,39,£120.90
+19/12/2026,All Butter Croissant,40,£114.00
+19/12/2026,Pain au Chocolat,31,£96.10
+19/12/2026,Sourdough Toast,26,£91.00
+19/12/2026,Bacon Roll,37,£203.50
+19/12/2026,English Breakfast Tea,27,£75.60
+19/12/2026,Mystery Special #4,13,£58.50
+19/12/2026,House Yuzu Tonic,11,£46.20
+20/12/2026,Flat White Reg,77,£261.80
+20/12/2026,Regular Latte,71,£255.60
+20/12/2026,Cappuccino,58,£203.00
+20/12/2026,Lrg Oat Latte,49,£210.70
+20/12/2026,Oat Flat White,32,£124.80
+20/12/2026,Double Espresso,31,£89.90
+20/12/2026,Long Black,35,£108.50
+20/12/2026,All Butter Croissant,45,£128.25
+20/12/2026,Pain au Chocolat,32,£99.20
+20/12/2026,Sourdough Toast,28,£98.00
+20/12/2026,Bacon Roll,39,£214.50
+20/12/2026,English Breakfast Tea,25,£70.00
+20/12/2026,Mystery Special #4,12,£54.00
+20/12/2026,House Yuzu Tonic,11,£46.20
+21/12/2026,Flat White Reg,54,£183.60
+21/12/2026,Regular Latte,45,£162.00
+21/12/2026,Cappuccino,30,£105.00
+21/12/2026,Lrg Oat Latte,26,£111.80
+21/12/2026,Oat Flat White,20,£78.00
+21/12/2026,Double Espresso,23,£66.70
+21/12/2026,Long Black,28,£86.80
+21/12/2026,All Butter Croissant,21,£59.85
+21/12/2026,Pain au Chocolat,16,£49.60
+21/12/2026,Sourdough Toast,14,£49.00
+21/12/2026,Bacon Roll,23,£126.50
+21/12/2026,English Breakfast Tea,17,£47.60
+21/12/2026,Mystery Special #4,6,£27.00
+21/12/2026,House Yuzu Tonic,5,£21.00
+22/12/2026,Flat White Reg,46,£156.40
+22/12/2026,Regular Latte,41,£147.60
+22/12/2026,Cappuccino,34,£119.00
+22/12/2026,Lrg Oat Latte,28,£120.40
+22/12/2026,Oat Flat White,21,£81.90
+22/12/2026,Double Espresso,19,£55.10
+22/12/2026,Long Black,23,£71.30
+22/12/2026,All Butter Croissant,24,£68.40
+22/12/2026,Pain au Chocolat,16,£49.60
+22/12/2026,Sourdough Toast,16,£56.00
+22/12/2026,Bacon Roll,21,£115.50
+22/12/2026,English Breakfast Tea,17,£47.60
+22/12/2026,Mystery Special #4,7,£31.50
+22/12/2026,House Yuzu Tonic,5,£21.00
+23/12/2026,Flat White Reg,46,£156.40
+23/12/2026,Regular Latte,41,£147.60
+23/12/2026,Cappuccino,31,£108.50
+23/12/2026,Lrg Oat Latte,26,£111.80
+23/12/2026,Oat Flat White,18,£70.20
+23/12/2026,Double Espresso,23,£66.70
+23/12/2026,Long Black,25,£77.50
+23/12/2026,All Butter Croissant,24,£68.40
+23/12/2026,Pain au Chocolat,18,£55.80
+23/12/2026,Sourdough Toast,14,£49.00
+23/12/2026,Bacon Roll,20,£110.00
+23/12/2026,English Breakfast Tea,16,£44.80
+23/12/2026,Mystery Special #4,8,£36.00
+23/12/2026,House Yuzu Tonic,4,£16.80
+24/12/2026,Flat White Reg,52,£176.80
+24/12/2026,Regular Latte,41,£147.60
+24/12/2026,Cappuccino,31,£108.50
+24/12/2026,Lrg Oat Latte,30,£129.00
+24/12/2026,Oat Flat White,17,£66.30
+24/12/2026,Double Espresso,20,£58.00
+24/12/2026,Long Black,25,£77.50
+24/12/2026,All Butter Croissant,21,£59.85
+24/12/2026,Pain au Chocolat,15,£46.50
+24/12/2026,Sourdough Toast,15,£52.50
+24/12/2026,Bacon Roll,21,£115.50
+24/12/2026,English Breakfast Tea,17,£47.60
+24/12/2026,Mystery Special #4,6,£27.00
+24/12/2026,House Yuzu Tonic,4,£16.80
+25/12/2026,Flat White Reg,81,£275.40
+25/12/2026,Regular Latte,66,£237.60
+25/12/2026,Cappuccino,54,£189.00
+25/12/2026,Lrg Oat Latte,46,£197.80
+25/12/2026,Oat Flat White,33,£128.70
+25/12/2026,Double Espresso,26,£75.40
+25/12/2026,Long Black,37,£114.70
+25/12/2026,All Butter Croissant,49,£139.65
+25/12/2026,Pain au Chocolat,32,£99.20
+25/12/2026,Sourdough Toast,23,£80.50
+25/12/2026,Bacon Roll,44,£242.00
+25/12/2026,English Breakfast Tea,26,£72.80
+25/12/2026,Mystery Special #4,14,£63.00
+25/12/2026,House Yuzu Tonic,9,£37.80
+26/12/2026,Flat White Reg,77,£261.80
+26/12/2026,Regular Latte,61,£219.60
+26/12/2026,Cappuccino,47,£164.50
+26/12/2026,Lrg Oat Latte,47,£202.10
+26/12/2026,Oat Flat White,30,£117.00
+26/12/2026,Double Espresso,30,£87.00
+26/12/2026,Long Black,39,£120.90
+26/12/2026,All Butter Croissant,42,£119.70
+26/12/2026,Pain au Chocolat,32,£99.20
+26/12/2026,Sourdough Toast,25,£87.50
+26/12/2026,Bacon Roll,43,£236.50
+26/12/2026,English Breakfast Tea,26,£72.80
+26/12/2026,Mystery Special #4,15,£67.50
+26/12/2026,House Yuzu Tonic,11,£46.20
+Grand Total,,15774,£56757.00

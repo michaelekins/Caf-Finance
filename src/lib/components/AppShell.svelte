@@ -8,6 +8,7 @@
 		Building2,
 		CalendarDays,
 		ClipboardCheck,
+		ClipboardList,
 		FileSpreadsheet,
 		Home,
 		Landmark,
@@ -47,6 +48,7 @@
 	export interface NavPermissions {
 		canFinance: boolean;
 		canWdb: boolean;
+		canInventory?: boolean;
 		canProcurement?: boolean;
 		canRota: boolean;
 		canFridge: boolean;
@@ -240,6 +242,17 @@
 					icon: Truck,
 					visible: Boolean(navPermissions.canProcurement),
 					mobilePriority: true
+				},
+				{
+					id: 'walk_order',
+					section: 'Daily Operations',
+					label: 'Walk & Order',
+					shortLabel: 'Par Sheet',
+					href: '/inventory',
+					matchPrefixes: ['/inventory'],
+					icon: ClipboardList,
+					visible: Boolean(navPermissions.canInventory),
+					mobilePriority: true
 				}
 			];
 		}
@@ -296,9 +309,15 @@
 				section: 'Overview',
 				label: 'Resources & Stock',
 				shortLabel: 'Resources',
-				href: '/orders',
-				matchPrefixes: ['/orders', '/resources', '/wdb'],
+				href: '/inventory',
+				matchPrefixes: ['/inventory', '/orders', '/resources', '/wdb'],
 				subNav: [
+					{
+						label: 'Walk & Order',
+						href: '/inventory',
+						matchPrefixes: ['/inventory'],
+						visible: Boolean(navPermissions.canInventory)
+					},
 					{
 						label: 'Deliveries & Orders',
 						href: '/orders',
@@ -309,7 +328,10 @@
 					{ label: 'Weekly Day Book', href: '/wdb', visible: navPermissions.canWdb }
 				],
 				icon: FileSpreadsheet,
-				visible: navPermissions.canWdb || Boolean(navPermissions.canProcurement),
+				visible:
+					navPermissions.canWdb ||
+					Boolean(navPermissions.canProcurement) ||
+					Boolean(navPermissions.canInventory),
 				...sectionBadge('wdb'),
 				mobilePriority: true
 			},

@@ -8,6 +8,7 @@ import {
 	financeStore,
 	fridgeStore,
 	hsStore,
+	inventoryStore,
 	resourcesStore,
 	wdbStore
 } from '#lib/server/stores';
@@ -35,7 +36,8 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 		latestWdb,
 		pnlOverview,
 		checksDashboard,
-		inventoryRows
+		inventoryRows,
+		inventoryMarginSummary
 	] = await Promise.all([
 		branchesStore.getBranchById(actor, branchId),
 		hasPermission(ctx.user, 'fridge', 'read')
@@ -55,7 +57,10 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 		canChecks ? checksStore.getChecksDashboard(actor, branchId, todayIso) : Promise.resolve(null),
 		canInventory
 			? resourcesStore.listInventory(actor, branchId).catch(() => [])
-			: Promise.resolve([])
+			: Promise.resolve([]),
+		canInventory
+			? inventoryStore.getDashboardMarginSummary(actor, branchId).catch(() => null)
+			: Promise.resolve(null)
 	]);
 
 	const stockSignal =
@@ -141,6 +146,7 @@ export const load: PageServerLoad = async ({ locals, url, parent }) => {
 		checksSummary: checksDashboard?.summary ?? null,
 		todayChecks,
 		focusQueue,
+		inventoryMarginSummary,
 		allowedFinanceTabCount: allowedFinanceTabs.length
 	};
 };

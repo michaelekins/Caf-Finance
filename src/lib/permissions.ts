@@ -510,6 +510,7 @@ export function canAccessRoute(
 	if (pathname.startsWith('/signoff')) return hasPermission(subject, 'signoff', 'read');
 	if (pathname.startsWith('/rota')) return hasPermission(subject, 'rota', 'view');
 	if (pathname.startsWith('/wdb')) return hasPermission(subject, 'wdb', 'read');
+	if (pathname.startsWith('/inventory')) return hasPermission(subject, 'inventory', 'readQty');
 	if (pathname.startsWith('/orders')) return hasPermission(subject, 'procurement', 'read');
 	if (pathname.startsWith('/team')) return hasPermission(subject, 'team', 'read');
 	if (pathname.startsWith('/branches')) return hasPermission(subject, 'branches', 'manage');

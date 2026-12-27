@@ -1377,6 +1377,12 @@ export const inventoryItems = pgTable(
 		reorderPoint: numeric('reorder_point', { precision: 10, scale: 2 }).notNull().default('0'),
 		unitCostGbp: numeric('unit_cost_gbp', { precision: 10, scale: 2 }),
 		lastCountedAt: timestamp('last_counted_at'),
+		storageZone: text('storage_zone').notNull().default('Dry Store'),
+		sortOrder: integer('sort_order').notNull().default(0),
+		baseUnit: text('base_unit').notNull().default('each'),
+		packSize: numeric('pack_size', { precision: 10, scale: 3 }).notNull().default('1'),
+		packLabel: text('pack_label').notNull().default('1 unit'),
+		currentUnitCostPence: integer('current_unit_cost_pence').notNull().default(0),
 		active: boolean('active').notNull().default(true),
 		createdAt: timestamp('created_at').notNull().defaultNow(),
 		updatedAt: timestamp('updated_at').notNull().defaultNow()
@@ -1384,7 +1390,13 @@ export const inventoryItems = pgTable(
 	(table) => [
 		unique('inventory_items_branch_name_uidx').on(table.branchId, table.name),
 		index('inventory_items_branch_active_idx').on(table.branchId, table.active),
-		index('inventory_items_supplier_idx').on(table.supplierId)
+		index('inventory_items_supplier_idx').on(table.supplierId),
+		index('inventory_items_branch_zone_sort_idx').on(
+			table.branchId,
+			table.storageZone,
+			table.sortOrder,
+			table.name
+		)
 	]
 );
 
@@ -1756,3 +1768,316 @@ export type PurchaseOrderLineRow = typeof purchaseOrderLines.$inferSelect;
 export type SupplierInvoiceRow = typeof supplierInvoices.$inferSelect;
 export type SupplierInvoiceLineRow = typeof supplierInvoiceLines.$inferSelect;
 export type StockMovementRow = typeof stockMovements.$inferSelect;
+
+// ============================================================================
+// 11. Smart Par Ordering & Margin Leakage Loop
+// ============================================================================
+
+export const inventoryParTargets = pgTable(
+	'inventory_par_targets',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		itemId: uuid('item_id')
+			.notNull()
+			.references(() => inventoryItems.id, { onDelete: 'cascade' }),
+		windowKey: text('window_key').notNull(),
+		windowLabel: text('window_label').notNull(),
+		targetParUnits: numeric('target_par_units', { precision: 10, scale: 3 }).notNull().default('0'),
+		updatedAt: timestamp('updated_at').notNull().defaultNow()
+	},
+	(table) => [
+		unique('inventory_par_targets_item_window_uidx').on(table.itemId, table.windowKey),
+		index('inventory_par_targets_item_idx').on(table.itemId)
+	]
+);
+
+export const stockOrderSessions = pgTable(
+	'stock_order_sessions',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		branchId: text('branch_id')
+			.notNull()
+			.references(() => branches.id, { onDelete: 'cascade' }),
+		supplierId: uuid('supplier_id')
+			.notNull()
+			.references(() => orgSuppliers.id, { onDelete: 'restrict' }),
+		windowKey: text('window_key').notNull(),
+		windowLabel: text('window_label').notNull().default(''),
+		status: text('status').notNull().default('draft'),
+		orderedAt: timestamp('ordered_at'),
+		receivedAt: timestamp('received_at'),
+		notes: text('notes').notNull().default(''),
+		totalEstimatedPence: integer('total_estimated_pence').notNull().default(0),
+		stockValuationPence: integer('stock_valuation_pence').notNull().default(0),
+		createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+		createdByName: text('created_by_name').notNull().default(''),
+		createdAt: timestamp('created_at').notNull().defaultNow(),
+		updatedAt: timestamp('updated_at').notNull().defaultNow()
+	},
+	(table) => [
+		index('stock_order_sessions_branch_status_idx').on(
+			table.branchId,
+			table.status,
+			table.createdAt.desc()
+		),
+		index('stock_order_sessions_branch_supplier_idx').on(
+			table.branchId,
+			table.supplierId,
+			table.createdAt.desc()
+		),
+		index('stock_order_sessions_supplier_idx').on(table.supplierId),
+		index('stock_order_sessions_created_by_idx').on(table.createdBy)
+	]
+);
+
+export const stockOrderLines = pgTable(
+	'stock_order_lines',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		sessionId: uuid('session_id')
+			.notNull()
+			.references(() => stockOrderSessions.id, { onDelete: 'cascade' }),
+		itemId: uuid('item_id')
+			.notNull()
+			.references(() => inventoryItems.id, { onDelete: 'cascade' }),
+		onHandUnits: numeric('on_hand_units', { precision: 10, scale: 3 }).notNull().default('0'),
+		targetParUnitsSnapshot: numeric('target_par_units_snapshot', { precision: 10, scale: 3 })
+			.notNull()
+			.default('0'),
+		packSizeSnapshot: numeric('pack_size_snapshot', { precision: 10, scale: 3 })
+			.notNull()
+			.default('1'),
+		suggestedPacks: integer('suggested_packs').notNull().default(0),
+		orderedPacks: integer('ordered_packs').notNull().default(0),
+		unitCostPenceSnapshot: integer('unit_cost_pence_snapshot').notNull().default(0),
+		receivedUnitCostPence: integer('received_unit_cost_pence')
+	},
+	(table) => [
+		unique('stock_order_lines_session_item_uidx').on(table.sessionId, table.itemId),
+		index('stock_order_lines_session_idx').on(table.sessionId),
+		index('stock_order_lines_item_idx').on(table.itemId)
+	]
+);
+
+export const inventoryPriceHistory = pgTable(
+	'inventory_price_history',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		branchId: text('branch_id')
+			.notNull()
+			.references(() => branches.id, { onDelete: 'cascade' }),
+		itemId: uuid('item_id')
+			.notNull()
+			.references(() => inventoryItems.id, { onDelete: 'cascade' }),
+		supplierId: uuid('supplier_id').references(() => orgSuppliers.id, { onDelete: 'set null' }),
+		unitCostPence: integer('unit_cost_pence').notNull(),
+		previousCostPence: integer('previous_cost_pence').notNull(),
+		pctChange: numeric('pct_change', { precision: 7, scale: 2 }).notNull(),
+		source: text('source').notNull().default('manual'),
+		recordedBy: text('recorded_by').references(() => user.id, { onDelete: 'set null' }),
+		recordedAt: timestamp('recorded_at').notNull().defaultNow()
+	},
+	(table) => [
+		index('inventory_price_history_branch_date_idx').on(table.branchId, table.recordedAt.desc()),
+		index('inventory_price_history_item_date_idx').on(table.itemId, table.recordedAt.desc()),
+		index('inventory_price_history_supplier_idx').on(table.supplierId)
+	]
+);
+
+export const tillCategorySales = pgTable(
+	'till_category_sales',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		branchId: text('branch_id')
+			.notNull()
+			.references(() => branches.id, { onDelete: 'cascade' }),
+		saleDate: date('sale_date').notNull(),
+		categoryKey: text('category_key').notNull(),
+		unitsSold: integer('units_sold').notNull().default(0),
+		netSalesPence: integer('net_sales_pence').notNull().default(0),
+		source: text('source').notNull().default('import'),
+		createdAt: timestamp('created_at').notNull().defaultNow()
+	},
+	(table) => [
+		unique('till_category_sales_branch_date_cat_uidx').on(
+			table.branchId,
+			table.saleDate,
+			table.categoryKey
+		),
+		index('till_category_sales_branch_date_idx').on(table.branchId, table.saleDate.desc()),
+		index('till_category_sales_branch_cat_idx').on(
+			table.branchId,
+			table.categoryKey,
+			table.saleDate.desc()
+		)
+	]
+);
+
+export type InventoryParTargetRow = typeof inventoryParTargets.$inferSelect;
+export type StockOrderSessionRow = typeof stockOrderSessions.$inferSelect;
+export type StockOrderLineRow = typeof stockOrderLines.$inferSelect;
+export type InventoryPriceHistoryRow = typeof inventoryPriceHistory.$inferSelect;
+export type TillCategorySaleRow = typeof tillCategorySales.$inferSelect;
+
+// ============================================================================
+// 12. Till PLU Ingestion Engine, Demand Links & Inventory Onboarding
+// ============================================================================
+
+export const tillPluMappings = pgTable(
+	'till_plu_mappings',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		branchId: text('branch_id')
+			.notNull()
+			.references(() => branches.id, { onDelete: 'cascade' }),
+		rawPluName: text('raw_plu_name').notNull(),
+		normalizedPluName: text('normalized_plu_name').notNull(),
+		matchMode: text('match_mode').notNull().default('exact'),
+		categoryKey: text('category_key').notNull(),
+		milkMultiplier: numeric('milk_multiplier', { precision: 5, scale: 2 })
+			.notNull()
+			.default('1.00'),
+		isAutoMatched: boolean('is_auto_matched').notNull().default(false),
+		createdAt: timestamp('created_at').notNull().defaultNow(),
+		updatedAt: timestamp('updated_at').notNull().defaultNow()
+	},
+	(table) => [
+		unique('till_plu_mappings_branch_plu_uidx').on(table.branchId, table.normalizedPluName),
+		index('till_plu_mappings_branch_cat_idx').on(table.branchId, table.categoryKey)
+	]
+);
+
+export const tillImportRuns = pgTable(
+	'till_import_runs',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		branchId: text('branch_id')
+			.notNull()
+			.references(() => branches.id, { onDelete: 'cascade' }),
+		sourceType: text('source_type').notNull().default('csv_upload'),
+		filename: text('filename').notNull().default(''),
+		fileSha256: text('file_sha256').notNull(),
+		dateRangeStart: date('date_range_start'),
+		dateRangeEnd: date('date_range_end'),
+		rowsProcessed: integer('rows_processed').notNull().default(0),
+		unmappedPluCount: integer('unmapped_plu_count').notNull().default(0),
+		status: text('status').notNull().default('completed'),
+		importedBy: text('imported_by').references(() => user.id, { onDelete: 'set null' }),
+		importedAt: timestamp('imported_at').notNull().defaultNow()
+	},
+	(table) => [
+		unique('till_import_runs_branch_sha_uidx').on(table.branchId, table.fileSha256),
+		index('till_import_runs_branch_date_idx').on(table.branchId, table.importedAt.desc()),
+		index('till_import_runs_imported_by_idx').on(table.importedBy)
+	]
+);
+
+export const tillRawPluDaily = pgTable(
+	'till_raw_plu_daily',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		branchId: text('branch_id')
+			.notNull()
+			.references(() => branches.id, { onDelete: 'cascade' }),
+		saleDate: date('sale_date').notNull(),
+		rawPluName: text('raw_plu_name').notNull(),
+		normalizedPluName: text('normalized_plu_name').notNull(),
+		unitsSold: integer('units_sold').notNull().default(0),
+		netSalesPence: integer('net_sales_pence').notNull().default(0),
+		importRunId: uuid('import_run_id').references(() => tillImportRuns.id, {
+			onDelete: 'set null'
+		}),
+		createdAt: timestamp('created_at').notNull().defaultNow()
+	},
+	(table) => [
+		unique('till_raw_plu_daily_branch_date_plu_uidx').on(
+			table.branchId,
+			table.saleDate,
+			table.normalizedPluName
+		),
+		index('till_raw_plu_daily_branch_date_idx').on(table.branchId, table.saleDate.desc()),
+		index('till_raw_plu_daily_branch_plu_idx').on(table.branchId, table.normalizedPluName),
+		index('till_raw_plu_daily_run_idx').on(table.importRunId)
+	]
+);
+
+export const tillUnmappedPlus = pgTable(
+	'till_unmapped_plus',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		branchId: text('branch_id')
+			.notNull()
+			.references(() => branches.id, { onDelete: 'cascade' }),
+		rawPluName: text('raw_plu_name').notNull(),
+		normalizedPluName: text('normalized_plu_name').notNull(),
+		totalUnitsSeen: integer('total_units_seen').notNull().default(0),
+		lastSeenDate: date('last_seen_date'),
+		suggestedCategoryKey: text('suggested_category_key'),
+		resolvedAt: timestamp('resolved_at')
+	},
+	(table) => [
+		unique('till_unmapped_plus_branch_plu_uidx').on(table.branchId, table.normalizedPluName),
+		index('till_unmapped_plus_branch_open_idx').on(
+			table.branchId,
+			table.resolvedAt,
+			table.totalUnitsSeen.desc()
+		)
+	]
+);
+
+export const inventoryItemDemandLinks = pgTable(
+	'inventory_item_demand_links',
+	{
+		id: uuid('id').defaultRandom().primaryKey(),
+		branchId: text('branch_id')
+			.notNull()
+			.references(() => branches.id, { onDelete: 'cascade' }),
+		itemId: uuid('item_id')
+			.notNull()
+			.references(() => inventoryItems.id, { onDelete: 'cascade' }),
+		categoryKey: text('category_key').notNull(),
+		benchmarkUnitsPer100SalesMin: numeric('benchmark_units_per_100_sales_min', {
+			precision: 8,
+			scale: 2
+		})
+			.notNull()
+			.default('0'),
+		benchmarkUnitsPer100SalesMax: numeric('benchmark_units_per_100_sales_max', {
+			precision: 8,
+			scale: 2
+		})
+			.notNull()
+			.default('0'),
+		servingsPerPack: numeric('servings_per_pack', { precision: 8, scale: 2 })
+			.notNull()
+			.default('10')
+	},
+	(table) => [
+		unique('inventory_item_demand_links_branch_item_cat_uidx').on(
+			table.branchId,
+			table.itemId,
+			table.categoryKey
+		),
+		index('inventory_item_demand_links_item_idx').on(table.itemId),
+		index('inventory_item_demand_links_branch_cat_idx').on(table.branchId, table.categoryKey)
+	]
+);
+
+export const branchInventorySettings = pgTable('branch_inventory_settings', {
+	branchId: text('branch_id')
+		.primaryKey()
+		.references(() => branches.id, { onDelete: 'cascade' }),
+	cafeVolumeTier: text('cafe_volume_tier').notNull().default('steady'),
+	inventoryOnboardingCompletedAt: timestamp('inventory_onboarding_completed_at'),
+	targetGrossMarginPct: numeric('target_gross_margin_pct', { precision: 5, scale: 2 })
+		.notNull()
+		.default('70.00'),
+	updatedAt: timestamp('updated_at').notNull().defaultNow()
+});
+
+export type TillPluMappingRow = typeof tillPluMappings.$inferSelect;
+export type TillImportRunRow = typeof tillImportRuns.$inferSelect;
+export type TillRawPluDailyRow = typeof tillRawPluDaily.$inferSelect;
+export type TillUnmappedPluRow = typeof tillUnmappedPlus.$inferSelect;
+export type InventoryItemDemandLinkRow = typeof inventoryItemDemandLinks.$inferSelect;
+export type BranchInventorySettingsRow = typeof branchInventorySettings.$inferSelect;

@@ -8,6 +8,7 @@ import {
 	normalizeSupplierName,
 	type DemandSuggestionOutput
 } from '#lib/domain/procurement';
+import { detectPriceCreep } from '#lib/domain/inventory';
 import type { DayKey, DayNumberMap } from '#lib/domain/types';
 import {
 	scanSupplierInvoiceDetailed,
@@ -19,6 +20,7 @@ import { db } from '../db';
 import {
 	bankTransactions,
 	inventoryItems,
+	inventoryPriceHistory,
 	orgSuppliers,
 	priceObservations,
 	purchaseOrderLines,
@@ -821,15 +823,46 @@ export async function verifyAndPostInvoice(
 				.limit(1);
 			if (curItem) {
 				const newQty = round2(parseNumeric(curItem.currentQty) + netReceivedQty);
+				const prevCostPence =
+					curItem.currentUnitCostPence > 0
+						? curItem.currentUnitCostPence
+						: curItem.unitCostGbp
+							? Math.round(parseNumeric(curItem.unitCostGbp) * 100)
+							: 0;
+				const nextCostPence =
+					line.unitPriceGbp > 0
+						? Math.round(line.unitPriceGbp * 100)
+						: curItem.currentUnitCostPence;
+
 				await db
 					.update(inventoryItems)
 					.set({
 						currentQty: newQty.toFixed(2),
 						unitCostGbp: line.unitPriceGbp > 0 ? line.unitPriceGbp.toFixed(2) : curItem.unitCostGbp,
+						currentUnitCostPence: nextCostPence,
 						supplierId: curItem.supplierId ?? supplierRecord?.id ?? null,
 						updatedAt: new Date()
 					})
 					.where(eq(inventoryItems.id, invItemId));
+
+				if (line.unitPriceGbp > 0 && prevCostPence > 0 && nextCostPence !== prevCostPence) {
+					const creep = detectPriceCreep({
+						previousCostPence: prevCostPence,
+						newCostPence: nextCostPence,
+						avgWeeklyPacks: 1
+					});
+					await db.insert(inventoryPriceHistory).values({
+						branchId: existing.branchId,
+						itemId: invItemId,
+						supplierId: curItem.supplierId ?? supplierRecord?.id ?? null,
+						unitCostPence: nextCostPence,
+						previousCostPence: prevCostPence,
+						pctChange: creep.pctChange.toFixed(2),
+						source: 'supplier_invoice',
+						recordedBy: actor.id,
+						recordedAt: input.invoiceDate ? new Date(`${input.invoiceDate}T12:00:00Z`) : new Date()
+					});
+				}
 
 				await db.insert(stockMovements).values({
 					branchId: existing.branchId,

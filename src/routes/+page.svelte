@@ -7,6 +7,7 @@
 		CheckCircle2,
 		ChevronDown,
 		ClipboardCheck,
+		ClipboardList,
 		FileSpreadsheet,
 		Flame,
 		Landmark,
@@ -22,6 +23,7 @@
 	import AndonSignalCard from '#lib/components/AndonSignalCard.svelte';
 	import ContextStatBar, { type ContextStatItem } from '#lib/components/ContextStatBar.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
+	import { formatPence } from '#lib/domain/inventory';
 	import { formatGBP, formatPct, formatUKDate } from '#lib/format';
 	import type { PageProps } from './$types';
 
@@ -488,6 +490,72 @@
 						</p>
 						<p class="text-xs text-[#17221D]">All checks are within target.</p>
 					</div>
+				</div>
+			</section>
+		{/if}
+
+		<!-- Compact Smart Par & Margin Loop Card -->
+		{#if data.inventoryMarginSummary}
+			{@const inv = data.inventoryMarginSummary}
+			<section
+				aria-label="Smart Par and Margin summary"
+				class="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border-sage bg-white p-5 shadow-xs"
+			>
+				<div class="flex min-w-0 items-center gap-3.5">
+					<div
+						class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-border-sage bg-surface-tint text-pine-dark"
+					>
+						<ClipboardList class="size-5" />
+					</div>
+					<div class="min-w-0">
+						<div class="flex flex-wrap items-center gap-2">
+							<h2 class="text-sm font-bold text-ink-primary">Smart Par &amp; Margin Loop</h2>
+							{#if inv.canReadCost && inv.rollingCogsPercent !== null}
+								<StatusPill
+									tone={inv.cogsStatus === 'healthy'
+										? 'pass'
+										: inv.cogsStatus === 'watch'
+											? 'caution'
+											: 'critical'}
+									dot
+									label={`CoGS ${formatPct(inv.rollingCogsPercent)}`}
+								/>
+							{/if}
+							{#if inv.canReadCost && inv.priceCreepAlertCount > 0}
+								<StatusPill
+									tone="caution"
+									dot
+									label={`${inv.priceCreepAlertCount} Price Alert${inv.priceCreepAlertCount === 1 ? '' : 's'}`}
+								/>
+							{/if}
+						</div>
+						<p class="mt-0.5 text-xs text-ink-muted tabular-nums">
+							{inv.trackedItemsCount} tracked items · {inv.openSentOrdersCount} sent awaiting check-in
+							{#if inv.canReadCost && inv.topPriceCreep}
+								· Top jump: {inv.topPriceCreep.itemName} (+{inv.topPriceCreep.pctChange.toFixed(
+									1
+								)}%,
+								{formatPence(inv.topPriceCreep.annualisedImpactPence)}/yr)
+							{:else if inv.canReadCost && inv.rollingCogsPercent === null}
+								· {inv.snapshotCount}/2 snapshots for rolling CoGS %
+							{/if}
+						</p>
+					</div>
+				</div>
+
+				<div class="flex flex-wrap items-center gap-2">
+					<a
+						href="/inventory?tab=insights"
+						class="inline-flex min-h-10 items-center rounded-xl border border-border-mid bg-surface-subtle px-3.5 py-2 text-xs font-semibold text-ink-primary hover:bg-surface-tint"
+					>
+						Margin Insights
+					</a>
+					<a
+						href="/inventory"
+						class="inline-flex min-h-10 items-center rounded-xl bg-sage-accent px-4 py-2 text-xs font-semibold text-white hover:bg-sage-hover"
+					>
+						Walk &amp; Order
+					</a>
 				</div>
 			</section>
 		{/if}

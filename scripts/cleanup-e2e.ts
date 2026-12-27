@@ -56,8 +56,17 @@ async function main(): Promise<void> {
 			.where(like(schema.user.email, 'e2e-%@spillthebeans.test'))
 			.returning({ id: schema.user.id });
 
+		await db.delete(schema.inventoryItems).where(like(schema.inventoryItems.name, '[E2E]%'));
+
+		await db
+			.delete(schema.inventoryItems)
+			.where(like(schema.inventoryItems.name, '[E2E]%'));
+
 		let deletedQuizCount = 0;
 		let deletedAuditCount = 0;
+		let deletedOrderSessions = 0;
+		let deletedPriceHistory = 0;
+		let deletedTillCategories = 0;
 		if (since) {
 			const deletedQuizzes = await db
 				.delete(schema.quizAttempts)
@@ -70,10 +79,42 @@ async function main(): Promise<void> {
 				.where(gte(schema.auditLogs.occurredAt, since))
 				.returning({ id: schema.auditLogs.id });
 			deletedAuditCount = deletedAudits.length;
+
+			const deletedSessions = await db
+				.delete(schema.stockOrderSessions)
+				.where(gte(schema.stockOrderSessions.createdAt, since))
+				.returning({ id: schema.stockOrderSessions.id });
+			deletedOrderSessions = deletedSessions.length;
+
+			const deletedPrices = await db
+				.delete(schema.inventoryPriceHistory)
+				.where(gte(schema.inventoryPriceHistory.recordedAt, since))
+				.returning({ id: schema.inventoryPriceHistory.id });
+			deletedPriceHistory = deletedPrices.length;
+
+			const deletedCats = await db
+				.delete(schema.tillCategorySales)
+				.where(gte(schema.tillCategorySales.createdAt, since))
+				.returning({ id: schema.tillCategorySales.id });
+			deletedTillCategories = deletedCats.length;
+
+			await db.delete(schema.tillRawPluDaily).where(gte(schema.tillRawPluDaily.createdAt, since));
+			await db.delete(schema.tillImportRuns).where(gte(schema.tillImportRuns.importedAt, since));
+			await db.delete(schema.tillPluMappings).where(gte(schema.tillPluMappings.createdAt, since));
+			await db
+				.delete(schema.tillUnmappedPlus)
+				.where(gte(schema.tillUnmappedPlus.resolvedAt, since));
+
+			await db.delete(schema.tillRawPluDaily).where(gte(schema.tillRawPluDaily.createdAt, since));
+			await db.delete(schema.tillImportRuns).where(gte(schema.tillImportRuns.importedAt, since));
+			await db.delete(schema.tillPluMappings).where(gte(schema.tillPluMappings.createdAt, since));
+			await db
+				.delete(schema.tillUnmappedPlus)
+				.where(gte(schema.tillUnmappedPlus.resolvedAt, since));
 		}
 
 		console.log(
-			`[cleanup-e2e] Cleaned users=${deletedUsers.length}, tempReadings=${deletedReadings.length}, correctiveActions=${deletedCa.length}, verifications=${deletedVerifs.length}, quizAttempts=${deletedQuizCount}, auditLogs=${deletedAuditCount}`
+			`[cleanup-e2e] Cleaned users=${deletedUsers.length}, tempReadings=${deletedReadings.length}, correctiveActions=${deletedCa.length}, verifications=${deletedVerifs.length}, quizAttempts=${deletedQuizCount}, auditLogs=${deletedAuditCount}, orderSessions=${deletedOrderSessions}, priceHistory=${deletedPriceHistory}, tillCats=${deletedTillCategories}`
 		);
 	} finally {
 		await client.end();

@@ -12,3 +12,4 @@ export * as financeStore from './finance.store';
 export * as resourcesStore from './resources.store';
 export * as tillsStore from './tills.store';
 export * as procurementStore from './procurement.store';
+export * as inventoryStore from './inventory.store';

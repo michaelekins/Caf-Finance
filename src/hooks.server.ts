@@ -5,11 +5,15 @@ import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { resolveActiveBranch } from '#lib/permissions';
 import { auth } from '#lib/server/auth';
 import { resolveSessionFromHeaders } from '#lib/server/auth/session';
+import { isPublicTillIngestPath } from '#lib/server/auth/till-ingest-auth';
 import { branchesStore } from '#lib/server/stores';
 
 const BRANCH_COOKIE_NAME = 'stb_branch';
 
-function isPublicPath(pathname: string): boolean {
+function isPublicPath(pathname: string, headers: Headers): boolean {
+	if (isPublicTillIngestPath(pathname, headers)) {
+		return true;
+	}
 	return (
 		pathname.startsWith('/api/auth/') ||
 		pathname === '/api/auth' ||
@@ -40,7 +44,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 					headers: { 'content-type': 'application/json' }
 				});
 			}
-			if (!isPublicPath(event.url.pathname)) {
+			if (!isPublicPath(event.url.pathname, event.request.headers)) {
 				redirect(303, '/auth/sign-in?reason=inactive');
 			}
 		} else if (resolved.status === 'authenticated' && resolved.user && resolved.session) {
@@ -54,7 +58,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			);
 		}
 
-		if (!event.locals.user && !isPublicPath(event.url.pathname)) {
+		if (!event.locals.user && !isPublicPath(event.url.pathname, event.request.headers)) {
 			if (event.url.pathname.startsWith('/api/')) {
 				return new Response(JSON.stringify({ error: 'Unauthorized' }), {
 					status: 401,

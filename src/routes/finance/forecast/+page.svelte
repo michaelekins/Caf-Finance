@@ -497,7 +497,11 @@
 			class="mt-3 flex flex-wrap items-center gap-4 border-t border-border-sage/70 pt-3 text-xs font-semibold text-ink-primary"
 		>
 			<label class="inline-flex items-center gap-2">
-				<input type="checkbox" bind:checked={levers.includeNest} class="size-4 accent-sage-accent" />
+				<input
+					type="checkbox"
+					bind:checked={levers.includeNest}
+					class="size-4 accent-sage-accent"
+				/>
 				<span>Include NEST Pension (+£{levers.nestMonthly}/mo)</span>
 			</label>
 			<label class="inline-flex items-center gap-2">
