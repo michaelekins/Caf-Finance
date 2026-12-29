@@ -12,6 +12,7 @@ bun.lock
 bun.lockb
 
 # Miscellaneous
+/data/
 /static/
 /docs/
 /drizzle/

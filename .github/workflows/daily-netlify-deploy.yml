@@ -4,10 +4,86 @@ on:
   schedule:
     - cron: '0 6 * * *'
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Deploy even if main has no new commits since the last successful run'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: daily-netlify-deploy
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - name: Check for new commits since last successful deploy
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT_SHA: ${{ github.sha }}
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_DEPLOY: ${{ inputs.force }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$FORCE_DEPLOY" = "true" ]; then
+            echo "Manual dispatch requested (force=true). Proceeding with verification and deploy for ${CURRENT_SHA}."
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          LAST_SHA="$(gh api \
+            "repos/${{ github.repository }}/actions/workflows/daily-netlify-deploy.yml/runs?branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // ""')"
+
+          if [ -n "$LAST_SHA" ] && [ "$CURRENT_SHA" = "$LAST_SHA" ]; then
+            echo "No new commits on main since last successful deploy (${CURRENT_SHA}). Skipping Netlify build."
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "New commits detected on main (${LAST_SHA:-none} -> ${CURRENT_SHA}). Proceeding with verification and deploy."
+          echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repository
+        if: steps.gate.outputs.should_deploy == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: steps.gate.outputs.should_deploy == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        if: steps.gate.outputs.should_deploy == 'true'
+        run: npm ci
+
+      - name: Run typecheck
+        if: steps.gate.outputs.should_deploy == 'true'
+        run: npm run check
+
+      - name: Run unit tests
+        if: steps.gate.outputs.should_deploy == 'true'
+        run: npm run test:unit
+
+      - name: Run production build
+        if: steps.gate.outputs.should_deploy == 'true'
+        run: npm run build
+
       - name: Trigger Netlify Build Hook
-        run: curl -X POST -d {} "${{ secrets.NETLIFY_BUILD_HOOK }}"
+        if: steps.gate.outputs.should_deploy == 'true'
+        env:
+          NETLIFY_BUILD_HOOK: ${{ secrets.NETLIFY_BUILD_HOOK }}
+        run: |
+          if [ -z "$NETLIFY_BUILD_HOOK" ]; then
+            echo "::error::NETLIFY_BUILD_HOOK secret is not configured."
+            exit 1
+          fi
+          curl --fail --silent --show-error -X POST -d '{}' "$NETLIFY_BUILD_HOOK"

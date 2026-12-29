@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
 	computePettyCashRowHash,
@@ -37,6 +39,12 @@ describe('extractRawDataFromDashboardHtml', () => {
 		expect(() => extractRawDataFromDashboardHtml('const RAW_DATA = {"a": 1')).toThrow(
 			/Unterminated/
 		);
+	});
+
+	it('parses the committed legacy business-dashboard.html fixture as valid JSON', () => {
+		const htmlPath = path.resolve(process.cwd(), 'data', 'legacy', 'business-dashboard.html');
+		const parsed = extractRawDataFromDashboardHtml(fs.readFileSync(htmlPath, 'utf8'));
+		expect(parsed.wdb?.weeks?.length ?? 0).toBeGreaterThan(0);
 	});
 });
 
