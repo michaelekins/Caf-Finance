@@ -22,6 +22,20 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: caf_finance_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Check for new commits since last successful deploy
         id: gate
@@ -69,8 +83,18 @@ jobs:
         if: steps.gate.outputs.should_deploy == 'true'
         run: npm run check
 
+      - name: Apply database migrations
+        if: steps.gate.outputs.should_deploy == 'true'
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/caf_finance_test
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/caf_finance_test
+        run: npm run db:deploy
+
       - name: Run unit tests
         if: steps.gate.outputs.should_deploy == 'true'
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/caf_finance_test
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/caf_finance_test
         run: npm run test:unit
 
       - name: Run production build
