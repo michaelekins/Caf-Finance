@@ -1,10 +1,10 @@
 import { json } from '@sveltejs/kit';
-import { requirePermission } from '#lib/server/auth/guards';
+import { requireApiPermission } from '#lib/server/auth/guards';
 import { DocumentScannerError, scanSupplierInvoice } from '#lib/server/document-scanner';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-	requirePermission(locals, 'wdb', 'edit');
+	requireApiPermission(locals, 'wdb', 'edit');
 
 	try {
 		const fd = await request.formData();

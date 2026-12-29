@@ -1,10 +1,11 @@
 import { json } from '@sveltejs/kit';
-import { requirePermission } from '#lib/server/auth/guards';
+import { requireActiveBranch, requireApiPermission } from '#lib/server/auth/guards';
 import { processStaffDocumentExtractionQueue } from '#lib/server/contract-extractor';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ locals, request }) => {
-	requirePermission(locals, 'team', 'read');
+	const ctx = requireApiPermission(locals, 'team', 'editStaff');
+	const branchId = requireActiveBranch(ctx);
 
 	let documentId: string | undefined;
 	try {
@@ -13,9 +14,14 @@ export const POST: RequestHandler = async ({ locals, request }) => {
 			documentId = body.documentId.trim();
 		}
 	} catch {
-		// empty body is fine — process all due jobs
+		// empty body is fine — process all due jobs for active branch
 	}
 
-	const result = await processStaffDocumentExtractionQueue({ documentId, limit: 3 });
+	const result = await processStaffDocumentExtractionQueue({
+		documentId,
+		branchId,
+		staffOnly: ctx.user.role !== 'admin',
+		limit: 3
+	});
 	return json({ ok: true, result });
 };

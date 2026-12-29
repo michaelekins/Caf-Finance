@@ -12,7 +12,10 @@ const quizAnswersSchema = z
 			selectedIndex: z.number().int().min(0).max(10)
 		})
 	)
-	.min(1, 'Please answer all quiz questions before submitting');
+	.length(6, 'Please answer all 6 quiz questions before submitting')
+	.refine((items) => new Set(items.map((i) => i.questionId)).size === 6, {
+		message: 'Quiz submission must contain 6 unique questions'
+	});
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const ctx = requirePermission(locals, 'manual', 'read', url.pathname);

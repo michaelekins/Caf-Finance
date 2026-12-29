@@ -181,8 +181,8 @@ export async function submitQuizAttempt(
 		error(404, 'Manual section not found');
 	}
 
-	if (answers.length === 0) {
-		error(400, 'At least one quiz answer must be submitted');
+	if (answers.length !== 6 || new Set(answers.map((a) => a.questionId)).size !== 6) {
+		error(400, 'Quiz submission must include exactly 6 unique questions');
 	}
 
 	const bankQuestions = await db

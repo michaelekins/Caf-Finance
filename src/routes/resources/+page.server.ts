@@ -1,6 +1,11 @@
-import { fail } from '@sveltejs/kit';
+import { error, fail } from '@sveltejs/kit';
 import { hasPermission } from '#lib/permissions';
-import { requireActiveBranch, requireAuth, toStoreActor } from '#lib/server/auth/guards';
+import {
+	requireActiveBranch,
+	requireAuth,
+	requirePermission,
+	toStoreActor
+} from '#lib/server/auth/guards';
 import { resourcesStore } from '#lib/server/stores';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -13,6 +18,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const canCost = hasPermission(ctx.user, 'inventory', 'readCost');
 	const canCommitments = hasPermission(ctx.user, 'commitments', 'read');
 	const canMarketIntel = hasPermission(ctx.user, 'marketIntel', 'read');
+
+	if (!canInventory && !canCommitments && !canMarketIntel) {
+		error(403, 'You do not have permission to access Resources');
+	}
 
 	const [inventory, commitments, observations] = await Promise.all([
 		canInventory
@@ -38,7 +47,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 export const actions: Actions = {
 	updateCount: async ({ locals, request, url }) => {
-		const ctx = requireAuth(locals, url.pathname);
+		const ctx = requirePermission(locals, 'inventory', 'count', url.pathname);
 		const actor = toStoreActor(ctx.user);
 		const branchId = requireActiveBranch(ctx);
 		const form = await request.formData();
@@ -50,7 +59,7 @@ export const actions: Actions = {
 	},
 
 	addInventoryItem: async ({ locals, request, url }) => {
-		const ctx = requireAuth(locals, url.pathname);
+		const ctx = requirePermission(locals, 'inventory', 'managePar', url.pathname);
 		const actor = toStoreActor(ctx.user);
 		const branchId = requireActiveBranch(ctx);
 		const form = await request.formData();
@@ -71,7 +80,7 @@ export const actions: Actions = {
 	},
 
 	addCommitment: async ({ locals, request, url }) => {
-		const ctx = requireAuth(locals, url.pathname);
+		const ctx = requirePermission(locals, 'commitments', 'manage', url.pathname);
 		const actor = toStoreActor(ctx.user);
 		const branchId = requireActiveBranch(ctx);
 		const form = await request.formData();
@@ -94,7 +103,7 @@ export const actions: Actions = {
 	},
 
 	addObservation: async ({ locals, request, url }) => {
-		const ctx = requireAuth(locals, url.pathname);
+		const ctx = requirePermission(locals, 'marketIntel', 'manage', url.pathname);
 		const actor = toStoreActor(ctx.user);
 		const form = await request.formData();
 		const entityName = String(form.get('entityName') ?? '').trim();

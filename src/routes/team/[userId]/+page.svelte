@@ -29,9 +29,10 @@
 	import * as Tabs from '#lib/components/ui/tabs';
 	import { CONTRACT_TYPES, CONTRACT_TYPE_LABELS } from '#lib/domain/rota-ai';
 	import { STAFF_DOCUMENT_TYPES, STAFF_DOCUMENT_TYPE_LABELS } from '#lib/domain/staff-profile';
-	import { DAY_KEYS } from '#lib/domain/types';
+	import { DAY_KEYS, type AppRole } from '#lib/domain/types';
 	import { formatNumber, formatUKDate } from '#lib/format';
 	import { ROTA_ROLE_PRESETS } from '../../rota/_components/rota-helpers';
+	import PermissionEditor from '../_components/PermissionEditor.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -42,8 +43,13 @@
 	const hm = $derived(dossier.hoursMetrics);
 
 	let activeTab = $state<'overview' | 'contract' | 'training' | 'rota' | 'account'>('overview');
+	let accountRole = $state<AppRole>('staff');
 	let pollingQueue = $state(false);
 	let deleteOpen = $state(false);
+
+	$effect(() => {
+		accountRole = member.role;
+	});
 
 	const hasActiveQueueJobs = $derived(
 		dossier.documents.some(
@@ -789,18 +795,13 @@
 									<select
 										id="acc-role"
 										name="role"
+										bind:value={accountRole}
 										class="h-9 w-full rounded-lg border border-border-mid bg-surface-subtle px-2.5 text-xs"
 									>
-										<option value="staff" selected={member.role === 'staff'}>
-											Staff / Keyholder
-										</option>
+										<option value="staff">Staff / Keyholder</option>
 										{#if data.isAdmin}
-											<option value="manager" selected={member.role === 'manager'}>
-												Café Manager
-											</option>
-											<option value="admin" selected={member.role === 'admin'}>
-												Owner / Admin
-											</option>
+											<option value="manager">Café Manager</option>
+											<option value="admin">Owner / Admin</option>
 										{/if}
 									</select>
 								</div>
@@ -838,6 +839,14 @@
 									<Input id="acc-phone" name="phone" value={member.phone} class="h-9 text-xs" />
 								</div>
 							</div>
+
+							{#if data.isAdmin}
+								<PermissionEditor
+									currentUser={data.user}
+									targetRole={accountRole}
+									customPermissions={member.customPermissions}
+								/>
+							{/if}
 
 							<Button type="submit" class="bg-pine-dark text-white hover:bg-pine-mid">
 								Save Account Details

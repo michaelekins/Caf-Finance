@@ -176,6 +176,7 @@ export const actions: Actions = {
 	saveRota: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'rota', 'manage');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 
 		const weekEndingRaw = String(formData.get('weekEnding') ?? '');
@@ -231,7 +232,7 @@ export const actions: Actions = {
 			});
 		}
 
-		await wdbStore.saveRotaEntries(actor, ctx.activeBranch, weekEnding, entries);
+		await wdbStore.saveRotaEntries(actor, branchId, weekEnding, entries);
 
 		return {
 			success: true,
@@ -243,6 +244,7 @@ export const actions: Actions = {
 	removeStaffRow: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'rota', 'manage');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 
 		const entryId = String(formData.get('entryId') ?? '').trim();
@@ -250,7 +252,7 @@ export const actions: Actions = {
 			return fail(400, { action: 'removeStaffRow', error: 'Missing rota entry ID.' });
 		}
 
-		await wdbStore.removeRotaStaffRow(actor, ctx.activeBranch, entryId);
+		await wdbStore.removeRotaStaffRow(actor, branchId, entryId);
 		return {
 			success: true,
 			action: 'removeStaffRow',
@@ -261,6 +263,7 @@ export const actions: Actions = {
 	copyPrevWeek: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'rota', 'manage');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 
 		const weekEndingRaw = String(formData.get('weekEnding') ?? '');
@@ -270,7 +273,7 @@ export const actions: Actions = {
 		const weekEnding = snapToSundayISO(weekEndingRaw);
 
 		try {
-			const copied = await wdbStore.copyPreviousRotaWeek(actor, ctx.activeBranch, weekEnding);
+			const copied = await wdbStore.copyPreviousRotaWeek(actor, branchId, weekEnding);
 			return {
 				success: true,
 				action: 'copyPrevWeek',
@@ -290,6 +293,7 @@ export const actions: Actions = {
 	resetRota: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'rota', 'manage');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 
 		const weekEndingRaw = String(formData.get('weekEnding') ?? '');
@@ -298,7 +302,7 @@ export const actions: Actions = {
 		}
 		const weekEnding = snapToSundayISO(weekEndingRaw);
 
-		await wdbStore.resetRotaWeek(actor, ctx.activeBranch, weekEnding);
+		await wdbStore.resetRotaWeek(actor, branchId, weekEnding);
 		return {
 			success: true,
 			action: 'resetRota',

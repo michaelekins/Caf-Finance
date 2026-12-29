@@ -10,7 +10,7 @@ import {
 	type ExtractedContractTerms,
 	type StaffDocumentType
 } from '#lib/domain/staff-profile';
-import { assertStoreAccess } from '#lib/server/auth/guards';
+import { assertCanEditStaffProfile, assertStoreAccess } from '#lib/server/auth/guards';
 import { db, schema } from '#lib/server/db';
 import { writeAuditLog } from './audit';
 import { getUserById } from './team.store';
@@ -287,6 +287,7 @@ export async function uploadStaffDocument(
 
 	const target = await getUserById(actor, input.userId);
 	if (!target) error(404, 'Team member not found');
+	assertCanEditStaffProfile(actor, target);
 
 	const sha256 = createHash('sha256').update(input.fileBuffer).digest('hex');
 	const fileDataBase64 = input.fileBuffer.toString('base64');
@@ -405,6 +406,7 @@ export async function applyExtractedContractTerms(actor: StoreActor, documentId:
 
 	const target = await getUserById(actor, doc.userId);
 	if (!target) error(404, 'Team member not found');
+	assertCanEditStaffProfile(actor, target);
 
 	const terms = doc.extractedTerms;
 	const mergedProfile = normalizeStaffContractProfile({
@@ -449,6 +451,17 @@ export async function applyExtractedContractTerms(actor: StoreActor, documentId:
 
 export async function retryStaffDocumentExtraction(actor: StoreActor, documentId: string) {
 	assertStoreAccess(actor, { resource: 'team', action: 'editStaff' });
+
+	const [doc] = await db
+		.select({ id: schema.staffDocuments.id, userId: schema.staffDocuments.userId })
+		.from(schema.staffDocuments)
+		.where(eq(schema.staffDocuments.id, documentId))
+		.limit(1);
+	if (!doc) error(404, 'Document not found');
+
+	const target = await getUserById(actor, doc.userId);
+	if (!target) error(404, 'Team member not found');
+	assertCanEditStaffProfile(actor, target);
 
 	const [updated] = await db
 		.update(schema.staffDocuments)

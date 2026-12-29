@@ -1364,6 +1364,14 @@ export async function createPurchaseOrder(
 		branchId: input.branchId
 	});
 
+	if (input.markAsSent) {
+		assertStoreAccess(actor, {
+			resource: 'procurement',
+			action: 'approveOrder',
+			branchId: input.branchId
+		});
+	}
+
 	const activeLines = input.lines.filter((l) => l.orderedQty > 0);
 	if (activeLines.length === 0) {
 		throw new Error('Add at least one item with quantity > 0.');

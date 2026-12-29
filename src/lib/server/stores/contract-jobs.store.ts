@@ -1,39 +1,46 @@
-import { and, asc, eq, lte } from 'drizzle-orm';
+import { and, asc, eq, lte, or } from 'drizzle-orm';
 import type { ExtractedContractTerms } from '#lib/domain/staff-profile';
 import { db, schema } from '#lib/server/db';
 
 export async function listDueStaffDocumentJobs(options?: {
 	documentId?: string;
+	branchId?: string;
+	staffOnly?: boolean;
 	limit?: number;
 	now?: Date;
 }) {
 	const limit = options?.limit ?? 3;
 	const now = options?.now ?? new Date();
 
+	const conditions = [eq(schema.staffDocuments.extractionStatus, 'pending')];
 	if (options?.documentId) {
-		return db
-			.select()
-			.from(schema.staffDocuments)
-			.where(
-				and(
-					eq(schema.staffDocuments.id, options.documentId),
-					eq(schema.staffDocuments.extractionStatus, 'pending')
-				)
-			)
-			.limit(1);
+		conditions.push(eq(schema.staffDocuments.id, options.documentId));
+	} else {
+		conditions.push(lte(schema.staffDocuments.nextRetryAt, now));
 	}
 
-	return db
-		.select()
+	if (options?.branchId) {
+		if (options.staffOnly) {
+			conditions.push(eq(schema.user.branchAccess, options.branchId));
+			conditions.push(eq(schema.user.role, 'staff'));
+		} else {
+			conditions.push(
+				or(eq(schema.user.branchAccess, options.branchId), eq(schema.user.branchAccess, 'all'))!
+			);
+		}
+	} else if (options?.staffOnly) {
+		conditions.push(eq(schema.user.role, 'staff'));
+	}
+
+	const rows = await db
+		.select({ doc: schema.staffDocuments })
 		.from(schema.staffDocuments)
-		.where(
-			and(
-				eq(schema.staffDocuments.extractionStatus, 'pending'),
-				lte(schema.staffDocuments.nextRetryAt, now)
-			)
-		)
+		.innerJoin(schema.user, eq(schema.staffDocuments.userId, schema.user.id))
+		.where(and(...conditions))
 		.orderBy(asc(schema.staffDocuments.nextRetryAt))
-		.limit(limit);
+		.limit(options?.documentId ? 1 : limit);
+
+	return rows.map((r) => r.doc);
 }
 
 export async function claimStaffDocumentJob(jobId: string) {

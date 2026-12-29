@@ -538,3 +538,18 @@ export function canManageTargetUser(
 
 	return actor.role === 'admin';
 }
+
+export function canEditStaffProfile(
+	actor: PermissionSubject,
+	target: { id?: string; role: AppRole; branchAccess: BranchScope }
+): boolean {
+	if (actor.active === false) return false;
+	if (!hasPermission(actor, 'team', 'editStaff')) return false;
+	if (actor.role === 'admin') return true;
+	if (actor.role === 'manager') {
+		if (target.role !== 'staff') return false;
+		if (actor.branchAccess !== 'all' && target.branchAccess !== actor.branchAccess) return false;
+		return true;
+	}
+	return false;
+}

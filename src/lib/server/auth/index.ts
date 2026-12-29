@@ -49,7 +49,8 @@ export const auth = betterAuth({
 	}),
 	emailAndPassword: {
 		enabled: true,
-		autoSignIn: true
+		autoSignIn: true,
+		disableSignUp: true
 	},
 	user: {
 		additionalFields: {

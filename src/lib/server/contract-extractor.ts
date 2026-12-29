@@ -169,6 +169,8 @@ export interface QueueProcessResult {
  */
 export async function processStaffDocumentExtractionQueue(options?: {
 	documentId?: string;
+	branchId?: string;
+	staffOnly?: boolean;
 	limit?: number;
 }): Promise<QueueProcessResult> {
 	const limit = options?.limit ?? 3;
@@ -176,6 +178,8 @@ export async function processStaffDocumentExtractionQueue(options?: {
 
 	const dueJobs = await listDueStaffDocumentJobs({
 		documentId: options?.documentId,
+		branchId: options?.branchId,
+		staffOnly: options?.staffOnly,
 		limit,
 		now
 	});

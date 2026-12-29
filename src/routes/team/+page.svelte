@@ -928,7 +928,9 @@
 				</div>
 			</div>
 
-			<PermissionEditor {currentUser} targetRole={createRole} />
+			{#if isAdmin}
+				<PermissionEditor {currentUser} targetRole={createRole} />
+			{/if}
 
 			<Dialog.Footer>
 				<Button type="button" variant="outline" onclick={() => (createOpen = false)}>Cancel</Button>

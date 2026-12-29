@@ -1,11 +1,11 @@
 import { error } from '@sveltejs/kit';
-import { requirePermission, toStoreActor } from '#lib/server/auth/guards';
+import { requireApiPermission, toStoreActor } from '#lib/server/auth/guards';
 import { loadInvoiceFileBytes } from '#lib/server/invoice-storage';
 import { procurementStore } from '#lib/server/stores';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ params, locals }) => {
-	const ctx = requirePermission(locals, 'procurement', 'read');
+	const ctx = requireApiPermission(locals, 'procurement', 'read');
 	const actor = toStoreActor(ctx.user);
 
 	const inv = await procurementStore.getSupplierInvoiceById(actor, params.invoiceId);

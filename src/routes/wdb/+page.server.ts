@@ -282,6 +282,7 @@ export const actions: Actions = {
 	saveWbd: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'wdb', 'edit');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 
 		const weekEndingRaw = String(formData.get('weekEnding') ?? '');
@@ -316,14 +317,8 @@ export const actions: Actions = {
 			normalizedCats[k] = normalizeDayMap(v);
 		}
 
-		await wdbStore.saveWdbDailyFigures(
-			actor,
-			ctx.activeBranch,
-			weekEnding,
-			normalizedDaily,
-			completedBy
-		);
-		await wdbStore.saveWdbCategorySales(actor, ctx.activeBranch, weekEnding, normalizedCats);
+		await wdbStore.saveWdbDailyFigures(actor, branchId, weekEnding, normalizedDaily, completedBy);
+		await wdbStore.saveWdbCategorySales(actor, branchId, weekEnding, normalizedCats);
 
 		return {
 			success: true,
@@ -335,6 +330,7 @@ export const actions: Actions = {
 	saveHourly: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'wdb', 'edit');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 
 		const weekEndingRaw = String(formData.get('weekEnding') ?? '');
@@ -365,26 +361,14 @@ export const actions: Actions = {
 			? String(formData.get('completedBy') ?? '').trim()
 			: undefined;
 
-		const currentDetail = await wdbStore.getWdbWeekDetail(actor, ctx.activeBranch, weekEnding);
+		const currentDetail = await wdbStore.getWdbWeekDetail(actor, branchId, weekEnding);
 		const mergedDaily: WdbDailyFigures = {
 			...normalizeDailyFigures(currentDetail.week.dailyFigures),
 			forecastSales: normalizeDayMap(parsedForecast.data)
 		};
 
-		await wdbStore.saveWdbDailyFigures(
-			actor,
-			ctx.activeBranch,
-			weekEnding,
-			mergedDaily,
-			completedBy
-		);
-		await wdbStore.saveWdbHourlySales(
-			actor,
-			ctx.activeBranch,
-			weekEnding,
-			hourlySales,
-			completedBy
-		);
+		await wdbStore.saveWdbDailyFigures(actor, branchId, weekEnding, mergedDaily, completedBy);
+		await wdbStore.saveWdbHourlySales(actor, branchId, weekEnding, hourlySales, completedBy);
 
 		return {
 			success: true,
@@ -396,6 +380,7 @@ export const actions: Actions = {
 	addPettyCash: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'wdb', 'edit');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 
 		const parsed = pettyCashSchema.safeParse({
@@ -418,7 +403,7 @@ export const actions: Actions = {
 
 		const v = parsed.data;
 		await wdbStore.addPettyCashItem(actor, {
-			branchId: ctx.activeBranch,
+			branchId,
 			weekEnding: snapToSundayISO(v.weekEnding),
 			dayKey: v.dayKey,
 			entryDate: v.entryDate.trim() || null,
@@ -439,6 +424,7 @@ export const actions: Actions = {
 	updatePettyCash: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'wdb', 'edit');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 
 		const itemId = String(formData.get('id') ?? '').trim();
@@ -467,7 +453,7 @@ export const actions: Actions = {
 		const v = parsed.data;
 		await wdbStore.updatePettyCashItem(actor, {
 			id: itemId,
-			branchId: ctx.activeBranch,
+			branchId,
 			weekEnding: snapToSundayISO(v.weekEnding),
 			dayKey: v.dayKey,
 			entryDate: v.entryDate.trim() || null,
@@ -488,6 +474,7 @@ export const actions: Actions = {
 	deletePettyCash: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'wdb', 'edit');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 		const itemId = String(formData.get('id') ?? '').trim();
 
@@ -495,7 +482,7 @@ export const actions: Actions = {
 			return fail(400, { action: 'deletePettyCash', error: 'Missing receipt ID.' });
 		}
 
-		await wdbStore.deletePettyCashItem(actor, ctx.activeBranch, itemId);
+		await wdbStore.deletePettyCashItem(actor, branchId, itemId);
 		return {
 			success: true,
 			action: 'deletePettyCash',
@@ -506,6 +493,7 @@ export const actions: Actions = {
 	addWastage: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'wdb', 'edit');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 
 		const parsed = wastageSchema.safeParse({
@@ -528,7 +516,7 @@ export const actions: Actions = {
 
 		const v = parsed.data;
 		await wdbStore.addWastageItem(actor, {
-			branchId: ctx.activeBranch,
+			branchId,
 			weekEnding: snapToSundayISO(v.weekEnding),
 			dayKey: v.dayKey,
 			product: v.product,
@@ -549,6 +537,7 @@ export const actions: Actions = {
 	deleteWastage: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'wdb', 'edit');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 		const itemId = String(formData.get('id') ?? '').trim();
 
@@ -556,7 +545,7 @@ export const actions: Actions = {
 			return fail(400, { action: 'deleteWastage', error: 'Missing wastage ID.' });
 		}
 
-		await wdbStore.deleteWastageItem(actor, ctx.activeBranch, itemId);
+		await wdbStore.deleteWastageItem(actor, branchId, itemId);
 		return {
 			success: true,
 			action: 'deleteWastage',
@@ -567,6 +556,7 @@ export const actions: Actions = {
 	addRefund: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'wdb', 'edit');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 
 		const parsed = refundSchema.safeParse({
@@ -588,7 +578,7 @@ export const actions: Actions = {
 
 		const v = parsed.data;
 		await wdbStore.addRefundItem(actor, {
-			branchId: ctx.activeBranch,
+			branchId,
 			weekEnding: snapToSundayISO(v.weekEnding),
 			dayKey: v.dayKey,
 			receiptRef: v.receiptRef,
@@ -608,6 +598,7 @@ export const actions: Actions = {
 	deleteRefund: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'wdb', 'edit');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 		const itemId = String(formData.get('id') ?? '').trim();
 
@@ -615,7 +606,7 @@ export const actions: Actions = {
 			return fail(400, { action: 'deleteRefund', error: 'Missing refund ID.' });
 		}
 
-		await wdbStore.deleteRefundItem(actor, ctx.activeBranch, itemId);
+		await wdbStore.deleteRefundItem(actor, branchId, itemId);
 		return {
 			success: true,
 			action: 'deleteRefund',
@@ -626,6 +617,7 @@ export const actions: Actions = {
 	saveGoods: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'wdb', 'edit');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 
 		const weekEndingRaw = String(formData.get('weekEnding') ?? '');
@@ -659,7 +651,7 @@ export const actions: Actions = {
 
 		const computed = await wdbStore.saveGoodsReceived(
 			actor,
-			ctx.activeBranch,
+			branchId,
 			weekEnding,
 			rows,
 			completedBy
@@ -675,6 +667,7 @@ export const actions: Actions = {
 	resetWeek: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'wdb', 'reset');
 		const actor = toStoreActor(ctx.user);
+		const branchId = requireActiveBranch(ctx);
 		const formData = await request.formData();
 
 		const weekEndingRaw = String(formData.get('weekEnding') ?? '');
@@ -683,7 +676,7 @@ export const actions: Actions = {
 		}
 		const weekEnding = snapToSundayISO(weekEndingRaw);
 
-		await wdbStore.resetWdbWeek(actor, ctx.activeBranch, weekEnding);
+		await wdbStore.resetWdbWeek(actor, branchId, weekEnding);
 		return {
 			success: true,
 			action: 'resetWeek',

@@ -180,13 +180,8 @@
 				</form>
 
 				<div class="mt-6 border-t border-border-sage pt-5 text-center text-sm text-ink-muted">
-					New team member?
-					<a
-						href="/auth/sign-up"
-						class="font-semibold text-sage-accent underline-offset-4 hover:text-sage-hover hover:underline"
-					>
-						Create a staff account
-					</a>
+					New team member? Ask your café manager or director to create your account in Team &amp;
+					Roles.
 				</div>
 			</div>
 		</div>

@@ -4,7 +4,11 @@ import { hashPassword } from 'better-auth/crypto';
 import { and, asc, desc, eq, ilike, or, sql } from 'drizzle-orm';
 import { normalizeStaffContractProfile, type StaffContractProfile } from '#lib/domain/rota-ai';
 import type { AuditSeverity, BranchScope } from '#lib/domain/types';
-import { assertCanManageTargetUser, assertStoreAccess } from '#lib/server/auth/guards';
+import {
+	assertCanEditStaffProfile,
+	assertCanManageTargetUser,
+	assertStoreAccess
+} from '#lib/server/auth/guards';
 import { db, schema, type AuditLogRow, type UserRow } from '#lib/server/db';
 import { writeAuditLog } from './audit';
 import { branchExists } from './branches.store';
@@ -267,6 +271,46 @@ export async function updateUser(
 		branch: updated.branchAccess,
 		targetName: updated.name,
 		detail: `Updated user ${updated.name} (role: ${updated.role}, branch: ${updated.branchAccess})`
+	});
+
+	return toSafeUserDto(updated);
+}
+
+export async function updateStaffContractProfile(
+	actor: StoreActor,
+	targetUserId: string,
+	schedulingProfile: StaffContractProfile
+): Promise<SafeUserDto> {
+	assertStoreAccess(actor, { resource: 'team', action: 'editStaff' });
+
+	const [target] = await db
+		.select()
+		.from(schema.user)
+		.where(eq(schema.user.id, targetUserId))
+		.limit(1);
+	if (!target) {
+		error(404, 'User not found');
+	}
+
+	assertCanEditStaffProfile(actor, target);
+
+	const [updated] = await db
+		.update(schema.user)
+		.set({
+			schedulingProfile: normalizeStaffContractProfile(schedulingProfile),
+			updatedAt: new Date()
+		})
+		.where(eq(schema.user.id, targetUserId))
+		.returning();
+
+	if (!updated) throw new Error('User not found.');
+	await writeAuditLog({
+		actor,
+		eventType: 'profile_updated',
+		severity: 'admin',
+		branch: updated.branchAccess,
+		targetName: updated.name,
+		detail: `Updated contractual & rota scheduling profile for ${updated.name}`
 	});
 
 	return toSafeUserDto(updated);

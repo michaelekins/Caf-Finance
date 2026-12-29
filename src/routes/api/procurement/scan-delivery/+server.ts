@@ -1,17 +1,17 @@
-import { json } from '@sveltejs/kit';
-import { requirePermission, toStoreActor } from '#lib/server/auth/guards';
+import { isHttpError, json } from '@sveltejs/kit';
+import { requireActiveBranch, requireApiPermission, toStoreActor } from '#lib/server/auth/guards';
 import { DocumentScannerError } from '#lib/server/document-scanner';
 import { InvoiceStorageError } from '#lib/server/invoice-storage';
 import { procurementStore } from '#lib/server/stores';
 import type { RequestHandler } from './$types';
 
 export const POST: RequestHandler = async ({ request, locals }) => {
-	const ctx = requirePermission(locals, 'procurement', 'receiveDelivery');
+	const ctx = requireApiPermission(locals, 'procurement', 'receiveDelivery');
 	const actor = toStoreActor(ctx.user);
 
 	try {
 		const fd = await request.formData();
-		const branchId = String(fd.get('branchId') || locals.activeBranch || 'battlefield').trim();
+		const branchId = String(fd.get('branchId') || '').trim() || requireActiveBranch(ctx);
 		const purchaseOrderId = String(fd.get('purchaseOrderId') || '').trim() || null;
 		const cooksafeStatusRaw = String(fd.get('cooksafeStatus') || 'na').trim();
 		const cooksafeStatus = (
@@ -63,6 +63,9 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 		return json({ ok: true, ...result });
 	} catch (err) {
+		if (isHttpError(err)) {
+			return json({ error: err.body?.message ?? 'Forbidden' }, { status: err.status });
+		}
 		if (err instanceof DocumentScannerError || err instanceof InvoiceStorageError) {
 			return json({ error: err.message }, { status: err.status });
 		}

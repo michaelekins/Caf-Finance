@@ -2,7 +2,14 @@ import { fail, isHttpError, redirect } from '@sveltejs/kit';
 import { normalizeStaffContractProfile, type ContractType } from '#lib/domain/rota-ai';
 import { STAFF_DOCUMENT_TYPES, type StaffDocumentType } from '#lib/domain/staff-profile';
 import { DAY_KEYS, type AppRole, type BranchScope, type DayKey } from '#lib/domain/types';
-import { canManageTargetUser, hasPermission } from '#lib/permissions';
+import {
+	canEditStaffProfile,
+	canManageTargetUser,
+	CONFIGURABLE_PERMISSION_GROUPS,
+	hasDefaultRolePermission,
+	hasPermission,
+	type PermissionSubject
+} from '#lib/permissions';
 import { requirePermission, requireRole, toStoreActor } from '#lib/server/auth/guards';
 import { branchesStore, teamStore } from '#lib/server/stores';
 import {
@@ -15,6 +22,37 @@ import type { Actions, PageServerLoad } from './$types';
 
 const ALLOWED_MIME_TYPES = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/webp']);
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10MB
+
+function extractCustomPermissions(
+	formData: FormData,
+	actorSubject: PermissionSubject,
+	targetRole: AppRole,
+	existingCustomPermissions?: Record<string, boolean> | null
+): Record<string, boolean> {
+	const perms: Record<string, boolean> = { ...(existingCustomPermissions ?? {}) };
+	if (formData.get('hasPermissionEditor') !== '1') {
+		return perms;
+	}
+	for (const group of CONFIGURABLE_PERMISSION_GROUPS) {
+		for (const item of group.items) {
+			if (!hasPermission(actorSubject, item.resource, item.action)) {
+				continue;
+			}
+			const compositeKey = `${item.resource}:${item.action}`;
+			const fieldName = `perm_${item.resource}_${item.action}`;
+			const isChecked = formData.get(fieldName) === 'on';
+			const isDefault = hasDefaultRolePermission(targetRole, item.resource, item.action);
+			if (isChecked && !isDefault) {
+				perms[compositeKey] = true;
+			} else if (!isChecked && isDefault) {
+				perms[compositeKey] = false;
+			} else {
+				delete perms[compositeKey];
+			}
+		}
+	}
+	return perms;
+}
 
 function mapActionError(action: string, err: unknown) {
 	if (isHttpError(err)) {
@@ -38,7 +76,7 @@ export const load: PageServerLoad = async ({ locals, params, url }) => {
 		branchesStore.listBranches(actor)
 	]);
 
-	const canEdit = hasPermission(ctx.user, 'team', 'editStaff');
+	const canEdit = canEditStaffProfile(ctx.user, dossier.user);
 	const isSelf = ctx.user.id === dossier.user.id;
 	const canManageAccount = !isSelf && canManageTargetUser(ctx.user, dossier.user);
 	const isAdmin = ctx.user.role === 'admin';
@@ -173,7 +211,7 @@ export const actions: Actions = {
 		});
 
 		try {
-			await teamStore.updateUser(actor, params.userId, { schedulingProfile });
+			await teamStore.updateStaffContractProfile(actor, params.userId, schedulingProfile);
 			return {
 				action: 'updateContractProfile',
 				success: 'Updated contractual & rota scheduling profile.'
@@ -194,13 +232,25 @@ export const actions: Actions = {
 		}
 
 		try {
+			const nextRole = String(formData.get('role') ?? 'staff') as AppRole;
+			let customPermissions: Record<string, boolean> | undefined;
+			if (ctx.user.role === 'admin' && formData.get('hasPermissionEditor') === '1') {
+				const existing = await teamStore.getUserById(actor, params.userId);
+				customPermissions = extractCustomPermissions(
+					formData,
+					ctx.user,
+					nextRole,
+					existing?.customPermissions
+				);
+			}
 			const updated = await teamStore.updateUser(actor, params.userId, {
 				name,
 				displayName: String(formData.get('displayName') ?? '').trim(),
-				role: String(formData.get('role') ?? 'staff') as AppRole,
+				role: nextRole,
 				branchAccess: String(formData.get('branchAccess') ?? ctx.activeBranch) as BranchScope,
 				jobTitle: String(formData.get('jobTitle') ?? '').trim(),
-				phone: String(formData.get('phone') ?? '').trim()
+				phone: String(formData.get('phone') ?? '').trim(),
+				customPermissions
 			});
 			return {
 				action: 'updateAccount',

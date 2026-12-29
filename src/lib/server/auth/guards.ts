@@ -2,6 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import type { AppRole, BranchId, BranchScope } from '#lib/domain/types';
 import {
 	canAccessBranch,
+	canEditStaffProfile,
 	canManageTargetUser,
 	hasPermission,
 	type PermissionAction,
@@ -103,6 +104,18 @@ export function requireApiAuth(locals: App.Locals): AuthContext {
 	};
 }
 
+export function requireApiPermission<R extends PermissionResource>(
+	locals: App.Locals,
+	resource: R,
+	action: PermissionAction<R>
+): AuthContext {
+	const ctx = requireApiAuth(locals);
+	if (!hasPermission(ctx.user, resource, action)) {
+		error(403, `Missing required permission: ${String(resource)}:${String(action)}`);
+	}
+	return ctx;
+}
+
 export function requireRole(
 	locals: App.Locals,
 	allowedRoles: readonly AppRole[],
@@ -196,5 +209,14 @@ export function assertCanManageTargetUser(
 ): void {
 	if (!canManageTargetUser(actor, target)) {
 		error(403, 'Forbidden: cannot manage this user account');
+	}
+}
+
+export function assertCanEditStaffProfile(
+	actor: StoreActor,
+	target: { id: string; role: AppRole; branchAccess: BranchScope }
+): void {
+	if (!canEditStaffProfile(actor, target)) {
+		error(403, 'Forbidden: cannot edit this staff profile');
 	}
 }

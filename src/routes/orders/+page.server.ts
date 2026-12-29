@@ -1,14 +1,14 @@
-import { fail } from '@sveltejs/kit';
+import { fail, isHttpError } from '@sveltejs/kit';
 import type { DayKey } from '#lib/domain/types';
 import { hasPermission } from '#lib/permissions';
-import { requirePermission, toStoreActor } from '#lib/server/auth/guards';
+import { requireActiveBranch, requirePermission, toStoreActor } from '#lib/server/auth/guards';
 import { branchesStore, procurementStore } from '#lib/server/stores';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const ctx = requirePermission(locals, 'procurement', 'read', url.pathname + url.search);
 	const actor = toStoreActor(ctx.user);
-	const branchId = locals.activeBranch || 'battlefield';
+	const branchId = requireActiveBranch(ctx);
 
 	const [dashboard, branches] = await Promise.all([
 		procurementStore.getProcurementDashboard(actor, branchId),
@@ -45,6 +45,9 @@ export const actions: Actions = {
 			const updated = await procurementStore.verifyAndPostInvoice(actor, payload);
 			return { ok: true, action: 'verifyInvoice', invoiceId: updated?.id };
 		} catch (err) {
+			if (isHttpError(err)) {
+				return fail(err.status, { error: err.body?.message ?? 'Forbidden' });
+			}
 			return fail(400, {
 				error: err instanceof Error ? err.message : 'Failed to verify invoice.'
 			});
@@ -60,9 +63,15 @@ export const actions: Actions = {
 			const payloadRaw = String(fd.get('payload') || '');
 			if (!payloadRaw) return fail(400, { error: 'Missing purchase order payload.' });
 			const payload = JSON.parse(payloadRaw);
+			if (!payload.branchId) {
+				payload.branchId = requireActiveBranch(ctx);
+			}
 			const po = await procurementStore.createPurchaseOrder(actor, payload);
 			return { ok: true, action: 'createOrder', poId: po?.id, poNumber: po?.poNumber };
 		} catch (err) {
+			if (isHttpError(err)) {
+				return fail(err.status, { error: err.body?.message ?? 'Forbidden' });
+			}
 			return fail(400, {
 				error: err instanceof Error ? err.message : 'Failed to create purchase order.'
 			});
@@ -93,7 +102,7 @@ export const actions: Actions = {
 
 		try {
 			const fd = await request.formData();
-			const branchId = String(fd.get('branchId') || locals.activeBranch || 'battlefield');
+			const branchId = String(fd.get('branchId') || '').trim() || requireActiveBranch(ctx);
 			const inventoryItemId = String(fd.get('inventoryItemId') || '').trim();
 			const countedQty = Number(fd.get('countedQty'));
 			if (!inventoryItemId || !Number.isFinite(countedQty) || countedQty < 0) {
@@ -102,6 +111,9 @@ export const actions: Actions = {
 			await procurementStore.recordQuickSpotCount(actor, branchId, inventoryItemId, countedQty);
 			return { ok: true, action: 'spotCount' };
 		} catch (err) {
+			if (isHttpError(err)) {
+				return fail(err.status, { error: err.body?.message ?? 'Forbidden' });
+			}
 			return fail(400, {
 				error: err instanceof Error ? err.message : 'Failed to save spot count.'
 			});
