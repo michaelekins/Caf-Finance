@@ -1,0 +1,124 @@
+#!/usr/bin/env sh
+# Tier 1: Fast, read-only pre-commit gate (< 5s target).
+# Canonical Playbook standard — zero npm hook-manager dependencies, POSIX sh, LF line endings.
+
+set -eu
+
+# Collect staged added/copied/modified files
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM)
+
+if [ -z "$STAGED_FILES" ]; then
+	echo "[pre-commit] No staged files to check."
+	exit 0
+fi
+
+# ---------------------------------------------------------------------------
+# 1. Secret & Hygiene Guard (staged index only — never mutates files)
+# ---------------------------------------------------------------------------
+BAD_SECRET_FILES=""
+OLD_IFS=$IFS
+IFS='
+'
+for file in $STAGED_FILES; do
+	case "$file" in
+		.env.example|*/.env.example|.env.sample|*/.env.sample|.env.template|*/.env.template)
+			;;
+		.env|*/.env|.env.*|*/.env.*)
+			BAD_SECRET_FILES="${BAD_SECRET_FILES}  - ${file} (environment secret file)
+"
+			;;
+		*.pem|*.key|*.p12|*.pfx|id_rsa|*/id_rsa|id_ed25519|*/id_ed25519)
+			BAD_SECRET_FILES="${BAD_SECRET_FILES}  - ${file} (private key file)
+"
+			;;
+	esac
+done
+IFS=$OLD_IFS
+
+if [ -n "$BAD_SECRET_FILES" ]; then
+	printf '%s\n' "[pre-commit] BLOCKED: Sensitive file(s) staged for commit:" >&2
+	printf '%s' "$BAD_SECRET_FILES" >&2
+	printf '%s\n' "  Fix: git reset HEAD -- <file> (and ensure it is in .gitignore)" >&2
+	exit 1
+fi
+
+# Scan staged diff additions for private key blocks, high-confidence tokens, or merge conflict markers
+STAGED_DIFF=$(git diff --cached --diff-filter=ACM -U0 -- . ':!package-lock.json' ':!pnpm-lock.yaml' ':!yarn.lock' ':!bun.lock' ':!bun.lockb' 2>/dev/null || true)
+
+if printf '%s\n' "$STAGED_DIFF" | grep -qE '^\+.*-----BEGIN (RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----'; then
+	echo "[pre-commit] BLOCKED: Private key material detected in staged diff." >&2
+	echo "  Fix: Remove the private key from your staged changes before committing." >&2
+	exit 1
+fi
+
+if printf '%s\n' "$STAGED_DIFF" | grep -qE '^\+.*(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|sk_live_[A-Za-z0-9]{24,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35})'; then
+	echo "[pre-commit] BLOCKED: Potential API key or secret token detected in staged diff." >&2
+	echo "  Fix: Move secrets to .env (untracked) and unstage the credential." >&2
+	exit 1
+fi
+
+if printf '%s\n' "$STAGED_DIFF" | grep -qE '^\+(<{7}[[:space:]]|>{7}[[:space:]])'; then
+	echo "[pre-commit] BLOCKED: Merge conflict markers detected in staged diff." >&2
+	echo "  Fix: Resolve all conflict markers (<<<<<<< / >>>>>>>) and re-stage." >&2
+	exit 1
+fi
+
+# Warn if any staged file also has unstaged working-tree edits (git add -p awareness)
+PARTIAL_FILES=$(git diff --cached --name-only -z --diff-filter=ACM | xargs -0 git diff --name-only -- 2>/dev/null || true)
+if [ -n "$PARTIAL_FILES" ]; then
+	echo "[pre-commit] Note: Some staged files also have unstaged changes; lint/format checks inspect the working copy." >&2
+fi
+
+# ---------------------------------------------------------------------------
+# 2. Staged-Files-Only Format & Lint (read-only — no silent auto-fix)
+# ---------------------------------------------------------------------------
+if [ -x "./node_modules/.bin/prettier" ]; then
+	# Pass staged files via newline-safe xargs (-0) so spaces in paths never break
+	if ! git diff --cached --name-only -z --diff-filter=ACM | xargs -0 ./node_modules/.bin/prettier --check --ignore-unknown --log-level warn; then
+		echo "" >&2
+		echo "[pre-commit] FAILED: Formatting check failed on staged files." >&2
+		echo "  Fix: npm run format" >&2
+		exit 1
+	fi
+fi
+
+# Filter staged files for ESLint-relevant code extensions
+CODE_STAGED=$(printf '%s\n' "$STAGED_FILES" | grep -E '\.(js|mjs|cjs|ts|mts|cts|jsx|tsx|svelte)$' || true)
+if [ -n "$CODE_STAGED" ] && [ -x "./node_modules/.bin/eslint" ]; then
+	if ! printf '%s\n' "$CODE_STAGED" | tr '\n' '\0' | xargs -0 ./node_modules/.bin/eslint --no-warn-ignored --max-warnings=0; then
+		echo "" >&2
+		echo "[pre-commit] FAILED: ESLint reported errors or warnings on staged files." >&2
+		echo "  Fix: npx eslint --fix <file>  (or inspect with: npm run lint)" >&2
+		exit 1
+	fi
+fi
+
+# ---------------------------------------------------------------------------
+# 3. Fast Deterministic Guardrails (< 1s static suites, if present)
+# ---------------------------------------------------------------------------
+GUARDRAIL_FILES=""
+for candidate in \
+	tests/unit/*-guardrails.test.ts \
+	tests/unit/*-guardrails.test.js \
+	tests/*-guardrails.test.ts \
+	tests/*-guardrails.test.js \
+	src/tests/*-guardrails.test.ts \
+	src/tests/*-guardrails.test.js
+do
+	if [ -f "$candidate" ]; then
+		GUARDRAIL_FILES="${GUARDRAIL_FILES} ${candidate}"
+	fi
+done
+
+if [ -n "$GUARDRAIL_FILES" ] && [ -x "./node_modules/.bin/vitest" ]; then
+	# shellcheck disable=SC2086
+	if ! ./node_modules/.bin/vitest run --reporter=dot --silent=passed-only $GUARDRAIL_FILES; then
+		echo "" >&2
+		echo "[pre-commit] FAILED: Static guardrail tests failed." >&2
+		echo "  Fix: npx vitest run${GUARDRAIL_FILES}" >&2
+		exit 1
+	fi
+fi
+
+echo "[pre-commit] All fast checks passed."
+exit 0
