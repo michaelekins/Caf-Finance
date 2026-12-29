@@ -1370,20 +1370,20 @@
 						<span>Export / Print ▾</span>
 					</summary>
 					<div
-						class="absolute right-0 z-20 mt-2 w-48 space-y-1 rounded-xl border border-[#D5E2DC] bg-white p-1.5 shadow-lg"
+						class="absolute right-0 z-20 mt-2 w-48 space-y-1 rounded-xl border border-border-sage bg-white p-1.5 shadow-lg"
 					>
 						<a
 							href={`/checks/print${historyTaskFilter ? `?templateId=${encodeURIComponent(historyTaskFilter)}` : ''}`}
-							class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#17221D] hover:bg-[#EAF2EE]"
+							class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-ink-primary hover:bg-surface-tint"
 						>
-							<Printer class="size-3.5 text-[#2E6F56]" />
+							<Printer class="size-3.5 text-sage-accent" />
 							<span>Print Audit Report</span>
 						</a>
 						<a
 							href={`/api/export/checks?branch=${encodeURIComponent(data.branchId)}${historyTaskFilter ? `&templateId=${encodeURIComponent(historyTaskFilter)}` : ''}`}
-							class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#17221D] hover:bg-[#EAF2EE]"
+							class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-ink-primary hover:bg-surface-tint"
 						>
-							<Download class="size-3.5 text-[#2E6F56]" />
+							<Download class="size-3.5 text-sage-accent" />
 							<span>Export CSV</span>
 						</a>
 					</div>
