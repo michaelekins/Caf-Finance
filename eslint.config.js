@@ -110,6 +110,106 @@ export default defineConfig(
 		}
 	},
 	{
+		// Functional Core Purity & Isolation (Playbook deterministic-guardrails Layer A)
+		files: ['src/lib/core/**/*.{ts,js}'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{ name: 'svelte', message: 'src/lib/core/** must remain framework-agnostic.' },
+						{
+							name: 'drizzle-orm',
+							message: 'src/lib/core/** must not import DB/ORM modules.'
+						},
+						{ name: 'postgres', message: 'src/lib/core/** must not import DB drivers.' },
+						{ name: 'node:fs', message: 'src/lib/core/** must not perform filesystem I/O.' },
+						{
+							name: 'node:child_process',
+							message: 'src/lib/core/** must not spawn child processes.'
+						},
+						{ name: 'node:http', message: 'src/lib/core/** must not perform network I/O.' },
+						{ name: 'node:https', message: 'src/lib/core/** must not perform network I/O.' },
+						{ name: 'node:os', message: 'src/lib/core/** must not access OS APIs.' },
+						{ name: 'node:path', message: 'src/lib/core/** must not access filesystem paths.' }
+					],
+					patterns: [
+						{
+							group: ['$lib/server/*', '#lib/server/*', '$app/*', '$env/*', 'svelte/*'],
+							message: 'src/lib/core/** must remain pure and isolated from server/framework layers.'
+						}
+					]
+				}
+			],
+			'no-restricted-syntax': [
+				'error',
+				{
+					selector: 'FunctionDeclaration[async=true]',
+					message: 'src/lib/core/** must be synchronous (no async functions).'
+				},
+				{
+					selector: 'FunctionExpression[async=true]',
+					message: 'src/lib/core/** must be synchronous (no async functions).'
+				},
+				{
+					selector: 'ArrowFunctionExpression[async=true]',
+					message: 'src/lib/core/** must be synchronous (no async functions).'
+				},
+				{
+					selector: "NewExpression[callee.name='Promise']",
+					message: 'src/lib/core/** must be synchronous (no Promise constructors).'
+				},
+				{
+					selector: "CallExpression[callee.name='fetch']",
+					message: 'src/lib/core/** must not call fetch().'
+				},
+				{
+					selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+					message:
+						'src/lib/core/** must not read wall-clock time via new Date(); pass a clock/date.'
+				},
+				{
+					selector: "CallExpression[callee.object.name='Date'][callee.property.name='now']",
+					message: 'src/lib/core/** must not call Date.now(); pass a clock/timestamp.'
+				},
+				{
+					selector: "CallExpression[callee.object.name='Math'][callee.property.name='random']",
+					message: 'src/lib/core/** must not call Math.random(); pass a deterministic seed.'
+				},
+				{
+					selector: "MemberExpression[object.name='process'][property.name='env']",
+					message: 'src/lib/core/** must not read process.env; pass configuration explicitly.'
+				}
+			]
+		}
+	},
+	{
+		// Root Layout Isolation: keep root +layout.server.ts free of slow AI/scanner/storage services
+		files: ['src/routes/+layout.server.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: [
+								'**/bank-statement-importer*',
+								'**/contract-extractor*',
+								'**/dext-importer*',
+								'**/document-scanner*',
+								'**/invoice-storage*',
+								'**/rota-ai*',
+								'**/zread-scanner*'
+							],
+							message:
+								'Root +layout.server.ts must not import slow external AI/scanner/storage services.'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
 		// Allow console output in tests and CLI scripts, but keep strict typing (no-explicit-any stays error)
 		files: ['**/*.test.ts', '**/*.spec.ts', 'tests/**/*.ts', 'scripts/**/*.{ts,js,mjs}'],
 		rules: {

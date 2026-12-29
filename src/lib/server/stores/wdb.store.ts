@@ -752,7 +752,10 @@ export async function saveRotaEntries(
 			await tx
 				.delete(schema.rotaEntries)
 				.where(
-					and(eq(schema.rotaEntries.wdbWeekId, week.id), inArray(schema.rotaEntries.id, idsToDelete))
+					and(
+						eq(schema.rotaEntries.wdbWeekId, week.id),
+						inArray(schema.rotaEntries.id, idsToDelete)
+					)
 				);
 		}
 

@@ -17,3 +17,4 @@ bun.lockb
 /drizzle/
 /playwright-report/
 /test-results/
+/.repowise/

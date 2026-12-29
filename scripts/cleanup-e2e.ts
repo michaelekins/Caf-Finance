@@ -58,9 +58,7 @@ async function main(): Promise<void> {
 
 		await db.delete(schema.inventoryItems).where(like(schema.inventoryItems.name, '[E2E]%'));
 
-		await db
-			.delete(schema.inventoryItems)
-			.where(like(schema.inventoryItems.name, '[E2E]%'));
+		await db.delete(schema.inventoryItems).where(like(schema.inventoryItems.name, '[E2E]%'));
 
 		let deletedQuizCount = 0;
 		let deletedAuditCount = 0;

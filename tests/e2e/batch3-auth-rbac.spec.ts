@@ -38,7 +38,9 @@ test.describe('Batch 3 — Auth Hardening, RBAC Fixes & Multi-Branch Isolation',
 
 		// Open self-registration is disabled on both /auth/sign-up and Better Auth /api/auth/sign-up/email
 		await page.goto('/auth/sign-up', { waitUntil: 'networkidle' });
-		await expect(page.getByRole('heading', { name: /Self-registration is disabled/i })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { name: /Self-registration is disabled/i })
+		).toBeVisible();
 
 		const rogueEmail = `e2e-rogue-${Date.now()}@spillthebeans.test`;
 		const signUpPost = await request.post('/auth/sign-up', {

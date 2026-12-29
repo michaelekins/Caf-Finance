@@ -1,22 +1,5 @@
 import { expect, type Page } from '@playwright/test';
 
-export const SEEDED_ACCOUNTS = {
-	admin: {
-		email: 'g.robert.blunn@gmail.com',
-		password: 'SpillTheBeans2026!',
-		displayName: 'Graeme'
-	},
-	manager: {
-		email: 'callum@spillthebeans.local',
-		password: 'ManagerPass2026!',
-		displayName: 'Callum'
-	},
-	staff: {
-		email: 'staff@spillthebeans.local',
-		password: 'StaffPass2026!'
-	}
-} as const;
-
 export const E2E_FRIDGE_WEEK = '2099-01-05';
 
 export async function gotoHydrated(page: Page, url: string): Promise<void> {

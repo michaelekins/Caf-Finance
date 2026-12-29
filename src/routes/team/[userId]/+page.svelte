@@ -43,13 +43,9 @@
 	const hm = $derived(dossier.hoursMetrics);
 
 	let activeTab = $state<'overview' | 'contract' | 'training' | 'rota' | 'account'>('overview');
-	let accountRole = $state<AppRole>('staff');
+	let accountRole = $derived<AppRole>(member.role);
 	let pollingQueue = $state(false);
 	let deleteOpen = $state(false);
-
-	$effect(() => {
-		accountRole = member.role;
-	});
 
 	const hasActiveQueueJobs = $derived(
 		dossier.documents.some(

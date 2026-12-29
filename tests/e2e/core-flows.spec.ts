@@ -1,66 +1,56 @@
-import { expect, test } from '@playwright/test';
-import { E2E_FRIDGE_WEEK, gotoHydrated, SEEDED_ACCOUNTS, signInAs, signOut } from './helpers';
+import { expect, test } from './fixtures';
+import { E2E_FRIDGE_WEEK, gotoHydrated } from './helpers';
 
 test.describe('Core Operational Flows & Regression Fixes', () => {
-	test.beforeEach(async ({ page }) => {
-		await signInAs(page, SEEDED_ACCOUNTS.admin.email, SEEDED_ACCOUNTS.admin.password);
-	});
-
-	test.afterEach(async ({ page }) => {
-		if (!page.url().includes('/auth/sign-in')) {
-			await gotoHydrated(page, '/');
-			await signOut(page);
-		}
-	});
-
 	test('Overview & Branch Switcher: Shawlands does not leak Battlefield WDB figures (Bug #12)', async ({
-		page
+		adminPage
 	}) => {
-		await gotoHydrated(page, '/');
-		const switcher = page.locator('aside').getByRole('group', { name: /Switch active branch/i });
+		await gotoHydrated(adminPage, '/');
+		const switcher = adminPage
+			.locator('aside')
+			.getByRole('group', { name: /Switch active branch/i });
 
 		// Ensure Battlefield is active first
-		await expect(page.getByText('Latest WDB (Battlefield)')).toBeVisible();
-		const bfWdbCard = page
-			.locator('a[href="/wdb"]')
-			.filter({ hasText: 'Latest WDB (Battlefield)' });
-		await expect(bfWdbCard).toContainText(/£[\d,]+/);
+		await expect(adminPage.locator('main')).toContainText('Battlefield Branch');
+		await gotoHydrated(adminPage, '/wdb');
+		await expect(adminPage.locator('main')).toContainText('Battlefield Branch · Weekly Day Book');
+		const bfOptionsCount = await adminPage.locator('#wdb-saved-weeks option').count();
+		expect(bfOptionsCount).toBeGreaterThan(0);
 
 		// Switch to Shawlands
 		await Promise.all([
-			page.waitForResponse((res) => res.url().includes('/api/branch') && res.status() === 200),
+			adminPage.waitForResponse((res) => res.url().includes('/api/branch') && res.status() === 200),
 			switcher.getByRole('button', { name: 'Shawlands' }).click()
 		]);
 
-		await expect(page.getByText('Latest WDB (Shawlands)')).toBeVisible();
-		const shWdbCard = page.locator('a[href="/wdb"]').filter({ hasText: 'Latest WDB (Shawlands)' });
-		await expect(shWdbCard).toContainText('No WDB Yet');
+		await expect(adminPage.locator('main')).toContainText('Shawlands Branch · Weekly Day Book');
+		await expect(adminPage.locator('main')).toContainText('£0.00');
 
 		// Switch back to Battlefield cleanly
 		await Promise.all([
-			page.waitForResponse((res) => res.url().includes('/api/branch') && res.status() === 200),
+			adminPage.waitForResponse((res) => res.url().includes('/api/branch') && res.status() === 200),
 			switcher.getByRole('button', { name: 'Battlefield' }).click()
 		]);
-		await expect(page.getByText('Latest WDB (Battlefield)')).toBeVisible();
+		await expect(adminPage.locator('main')).toContainText('Battlefield Branch · Weekly Day Book');
 	});
 
 	test('CookSafe Fridge Checks: unlogged slots, exact Weekly Sheet slot modal (Bug #6), HACCP P5 gate, and clean A4 EHO Print View', async ({
-		page
+		adminPage
 	}) => {
-		await gotoHydrated(page, `/fridge?week=${E2E_FRIDGE_WEEK}`);
+		await gotoHydrated(adminPage, `/fridge?week=${E2E_FRIDGE_WEEK}`);
 		await expect(
-			page.getByRole('heading', { name: /Fridge & Freezer Temperature Checks/i })
+			adminPage.getByRole('heading', { name: /Fridge & Freezer Temperature Checks/i })
 		).toBeVisible();
 
 		// Bug #7 fix: unlogged slots display "Not logged" (never fabricated temperatures)
-		await expect(page.getByText('Not logged').first()).toBeVisible();
+		await expect(adminPage.getByText('Not logged').first()).toBeVisible();
 
 		// Bug #6 fix: click specific Weekly Sheet cell (Wed AM, FRIDGE 1) and verify exact modal slot
-		const sheetTab = page.getByRole('tab', { name: /Weekly Sheet \(EHO\)/i });
+		const sheetTab = adminPage.getByRole('tab', { name: /^Weekly Sheet$/i });
 		await sheetTab.click();
 		await expect(sheetTab).toHaveAttribute('aria-selected', 'true');
 
-		const wedAmRow = page
+		const wedAmRow = adminPage
 			.locator('tbody tr')
 			.filter({ hasText: /^Wed\s+AM/ })
 			.first();
@@ -68,7 +58,7 @@ test.describe('Core Operational Flows & Regression Fixes', () => {
 		// First cold unit column is FRIDGE 1
 		await wedAmRow.locator('td').nth(1).getByRole('button').click();
 
-		const dialog = page.getByRole('dialog');
+		const dialog = adminPage.getByRole('dialog');
 		await expect(dialog).toBeVisible();
 		await expect(dialog).toContainText('FRIDGE 1');
 		await expect(dialog).toContainText('Wed AM');
@@ -76,7 +66,7 @@ test.describe('Core Operational Flows & Regression Fixes', () => {
 		// HACCP Principle 5 gate: 10.0°C triggers critical breach and blocks save without corrective action
 		await dialog.locator('#modal-temp-input').fill('10.0');
 		await expect(dialog).toContainText('Critical Limit Breached');
-		await expect(dialog).toContainText('Mandatory HACCP Principle 5');
+		await expect(dialog).toContainText('Corrective Action Required');
 
 		const saveBtn = dialog.getByRole('button', { name: /Save Temperature Reading/i });
 		await expect(saveBtn).toBeDisabled();
@@ -88,37 +78,37 @@ test.describe('Core Operational Flows & Regression Fixes', () => {
 		await saveBtn.click();
 
 		await expect(dialog).toBeHidden({ timeout: 15_000 });
-		await expect(page.getByRole('status')).toContainText(/saved|recorded/i);
+		await expect(adminPage.getByRole('status')).toContainText(/logged|saved|recorded/i);
 
 		// Verify reading & corrective action appear in Corrective Actions ledger
-		const actionsTab = page.getByRole('tab', { name: /Corrective Actions \(1\)/i });
+		const actionsTab = adminPage.getByRole('tab', { name: /Corrective Actions \(1\)/i });
 		await actionsTab.click();
 		await expect(actionsTab).toHaveAttribute('aria-selected', 'true');
-		await expect(page.getByText(actionText)).toBeVisible();
-		await expect(page.getByText('10.0°C').first()).toBeVisible();
+		await expect(adminPage.getByText(actionText)).toBeVisible();
+		await expect(adminPage.getByText('10.0°C').first()).toBeVisible();
 
 		// Verify A4 EHO Print View renders cleanly with zero app chrome sidebar
-		await gotoHydrated(page, `/fridge/print?week=${E2E_FRIDGE_WEEK}`);
-		await expect(page.locator('aside')).toHaveCount(0);
+		await gotoHydrated(adminPage, `/fridge/print?week=${E2E_FRIDGE_WEEK}`);
+		await expect(adminPage.locator('aside')).toHaveCount(0);
 		await expect(
-			page.getByRole('heading', { name: /Cold Storage Monitoring Sheet/i })
+			adminPage.getByRole('heading', { name: /Cold Storage Monitoring Sheet/i })
 		).toBeVisible();
-		await expect(page.getByText('10.0°C').first()).toBeVisible();
-		await expect(page.getByText(actionText)).toBeVisible();
+		await expect(adminPage.getByText('10.0°C').first()).toBeVisible();
+		await expect(adminPage.getByText(actionText)).toBeVisible();
 	});
 
 	test('H&S Manual, 14 UK Allergens, 6-question Randomized Quiz submission & Sign-Off register', async ({
-		page
+		adminPage
 	}) => {
-		await gotoHydrated(page, '/manual');
-		await expect(page.getByText(/10 Compliance Sections/i)).toBeVisible();
+		await gotoHydrated(adminPage, '/manual');
+		await expect(adminPage.getByText(/11 Sections · 6-question quiz/i)).toBeVisible();
 
-		// Verify 10 section cards exist
-		const sectionCards = page.locator('article');
-		await expect(sectionCards).toHaveCount(10);
+		// Verify 11 section cards exist
+		const sectionCards = adminPage.locator('article');
+		await expect(sectionCards).toHaveCount(11);
 
 		// Verify Allergens & Quick Ref tab renders all 14 UK Allergens
-		const allergensTab = page.getByRole('tab', { name: /Allergens & Quick Ref/i });
+		const allergensTab = adminPage.getByRole('tab', { name: /Allergens & Quick Ref/i });
 		await allergensTab.click();
 		await expect(allergensTab).toHaveAttribute('aria-selected', 'true');
 		for (const allergen of [
@@ -128,82 +118,92 @@ test.describe('Core Operational Flows & Regression Fixes', () => {
 			'Sesame Seeds',
 			'Sulphur Dioxide (>10mg/kg)'
 		]) {
-			await expect(page.getByRole('heading', { name: allergen, exact: true })).toBeVisible();
+			await expect(adminPage.getByRole('heading', { name: allergen, exact: true })).toBeVisible();
 		}
 
 		// Switch back and open Section 1
-		const handbookTab = page.getByRole('tab', { name: /10-Section Handbook/i });
+		const handbookTab = adminPage.getByRole('tab', { name: /10-Section Handbook/i });
 		await handbookTab.click();
 		await expect(handbookTab).toHaveAttribute('aria-selected', 'true');
 		await sectionCards.first().getByRole('link').first().click();
-		await expect(page).toHaveURL(/\/manual\/.+/);
-		await page.waitForLoadState('networkidle');
+		await expect(adminPage).toHaveURL(/\/manual\/.+/);
+		await adminPage.waitForLoadState('networkidle');
 
 		// Answer all 6 randomized questions
-		const questionFieldsets = page.locator('#knowledge-check fieldset');
+		const questionFieldsets = adminPage.locator('#knowledge-check fieldset');
 		await expect(questionFieldsets).toHaveCount(6);
 		for (let i = 0; i < 6; i++) {
 			await questionFieldsets.nth(i).getByRole('button').first().click();
 		}
 
-		const submitQuizBtn = page.getByRole('button', { name: /Submit Quiz for Grading/i });
+		const submitQuizBtn = adminPage.getByRole('button', { name: /Submit Answers/i });
 		await expect(submitQuizBtn).toBeEnabled();
 		await submitQuizBtn.click();
 
 		// Score feedback & review render
-		await expect(page.getByText(/Question-by-Question Review/i)).toBeVisible({ timeout: 15_000 });
+		await expect(adminPage.getByText(/Question-by-Question Review/i)).toBeVisible({
+			timeout: 15_000
+		});
 
 		// Reload and confirm attempt persisted in Recent Attempts
-		await page.reload({ waitUntil: 'networkidle' });
-		await expect(page.getByText(/Your Recent Attempts/i)).toBeVisible();
+		await adminPage.reload({ waitUntil: 'networkidle' });
+		await expect(adminPage.getByText(/Your Recent Attempts/i)).toBeVisible();
 
 		// Staff Induction Sign-Off register loads cleanly
-		await gotoHydrated(page, '/signoff');
+		await gotoHydrated(adminPage, '/signoff');
 		await expect(
-			page.getByRole('heading', { name: /Staff Induction Sign-Off & Compliance Register/i })
+			adminPage.getByRole('heading', { name: /Training Sign-Off Register/i })
 		).toBeVisible();
 	});
 
 	test('WDB historical week all 7 tabs & Staff Rota Schedule Board + Edit Grid', async ({
-		page
+		adminPage
 	}) => {
-		await gotoHydrated(page, '/wdb');
-		const savedWeeksSelect = page.locator('#wdb-saved-weeks');
+		await gotoHydrated(adminPage, '/wdb');
+		const savedWeeksSelect = adminPage.locator('#wdb-saved-weeks');
 		await expect(savedWeeksSelect).toBeVisible();
 
 		// Pick the first historical migrated week option (if current week isn't already historical)
 		const firstOptionVal = await savedWeeksSelect.locator('option').first().getAttribute('value');
 		expect(firstOptionVal).toBeTruthy();
 		if (firstOptionVal) {
-			await gotoHydrated(page, `/wdb?week=${encodeURIComponent(firstOptionVal)}`);
+			await gotoHydrated(adminPage, `/wdb?week=${encodeURIComponent(firstOptionVal)}`);
 		}
 
-		// Click through all 7 WDB tabs cleanly
-		const tabLabels = [
-			'Weekly Summary',
-			'WBD (Sales & Cash)',
-			'Hourly Figures',
-			'Expenses (Petty Cash)',
+		// Click through Week Review, Close Day, and all 6 Full Weekly Sheet sub-tabs cleanly
+		await adminPage.getByRole('button', { name: /^Week Review$/i }).click();
+		await expect(adminPage.locator('main')).toBeVisible();
+		await adminPage.getByRole('button', { name: /^Close Day$/i }).click();
+		await expect(adminPage.locator('main')).toBeVisible();
+		await adminPage.getByRole('button', { name: 'Full Weekly Sheet', exact: true }).click();
+
+		const sheetTabsNav = adminPage.getByRole('navigation', {
+			name: /Full Weekly Sheet sections/i
+		});
+		const sheetTabLabels = [
+			'Sales & Cash Sheet',
+			'Petty Cash',
+			'Deliveries & Stock',
 			'Wastage',
-			'Refund Breakdown',
-			'Goods Received & GP%'
+			'Refunds',
+			'Hourly Sales'
 		];
-		for (const label of tabLabels) {
-			await page
-				.getByRole('button', { name: new RegExp(label.replace(/[()]/g, '\\$&'), 'i') })
+		for (const label of sheetTabLabels) {
+			await sheetTabsNav
+				.getByRole('button', { name: new RegExp(label, 'i') })
 				.first()
 				.click();
-			await expect(page.locator('main')).toBeVisible();
+			await expect(adminPage.locator('main')).toBeVisible();
 		}
 
 		// Staff Rota: verify Schedule Board & Edit Shifts & Hours grid
-		await gotoHydrated(page, '/rota');
-		await expect(page.getByRole('button', { name: /Schedule Board/i })).toBeVisible();
-		await page.getByRole('button', { name: /Edit Shifts & Hours/i }).click();
+		await gotoHydrated(adminPage, '/rota');
+		await expect(adminPage.getByRole('button', { name: /Schedule Board/i })).toBeVisible();
+		await adminPage.getByRole('button', { name: /Edit Shifts & Hours/i }).click();
 		await expect(
-			page
+			adminPage
 				.getByRole('button', { name: /Save Rota/i })
-				.or(page.getByText(/Add Staff/i))
+				.or(adminPage.getByText(/Add Staff/i))
 				.first()
 		).toBeVisible();
 	});

@@ -198,7 +198,10 @@ test.describe('Batch 4: Finance Persistence, Remaining P0s & Smoke Checks', () =
 		});
 
 		const menuRow = adminPage.locator('tr', { hasText: E2E_MENU_ITEM });
-		await menuRow.locator('form[action="?/deleteItem"] button[type="submit"]').click();
+		await Promise.all([
+			adminPage.waitForResponse((res) => res.url().includes('?/deleteItem') && res.status() < 400),
+			menuRow.locator('form[action="?/deleteItem"] button[type="submit"]').click()
+		]);
 		await reloadAndAssert(adminPage, async (p) => {
 			await expect(p.getByText(E2E_MENU_ITEM, { exact: true })).toHaveCount(0);
 		});
@@ -224,7 +227,10 @@ test.describe('Batch 4: Finance Persistence, Remaining P0s & Smoke Checks', () =
 		});
 
 		const debtRow = adminPage.locator('tr', { hasText: E2E_DEBT_CREDITOR });
-		await debtRow.locator('form[action="?/deleteDebt"] button[type="submit"]').click();
+		await Promise.all([
+			adminPage.waitForResponse((res) => res.url().includes('?/deleteDebt') && res.status() < 400),
+			debtRow.locator('form[action="?/deleteDebt"] button[type="submit"]').click()
+		]);
 		await reloadAndAssert(adminPage, async (p) => {
 			await expect(p.getByText(E2E_DEBT_CREDITOR, { exact: true })).toHaveCount(0);
 		});

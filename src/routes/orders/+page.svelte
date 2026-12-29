@@ -1244,12 +1244,18 @@
 				</div>
 
 				{#if spotCountError}
-					<p role="alert" class="mt-2 rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs font-semibold text-[#C0322B]">
+					<p
+						role="alert"
+						class="mt-2 rounded-lg border border-[#C0322B]/35 bg-[#FCEBEC] px-3 py-2 text-xs font-semibold text-[#17221D]"
+					>
 						{spotCountError}
 					</p>
 				{/if}
 				{#if orderError}
-					<p role="alert" class="mt-2 rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs font-semibold text-[#C0322B]">
+					<p
+						role="alert"
+						class="mt-2 rounded-lg border border-[#C0322B]/35 bg-[#FCEBEC] px-3 py-2 text-xs font-semibold text-[#17221D]"
+					>
 						{orderError}
 					</p>
 				{/if}
@@ -1593,12 +1599,17 @@
 							</div>
 
 							{#if supplierError}
-								<p role="alert" class="rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs font-semibold text-[#C0322B]">
+								<p
+									role="alert"
+									class="rounded-lg border border-[#C0322B]/35 bg-[#FCEBEC] px-3 py-2 text-xs font-semibold text-[#17221D]"
+								>
 									{supplierError}
 								</p>
 							{/if}
 							{#if supplierFeedback}
-								<p class="rounded-lg bg-[#E6F5EE] px-3 py-2 text-xs font-semibold text-[#147852]">
+								<p
+									class="rounded-lg border border-[#147852]/35 bg-[#E6F5EE] px-3 py-2 text-xs font-semibold text-[#17221D]"
+								>
 									{supplierFeedback}
 								</p>
 							{/if}

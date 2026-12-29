@@ -172,7 +172,10 @@ test.describe('Batch 2: Core Ops Data-Loss Fixes (WDB, Procurement & Rota)', () 
 		await managerPage.getByRole('button', { name: 'Petty Cash', exact: true }).click();
 		await expect(managerPage.getByText(initialPcDesc, { exact: true })).toBeVisible();
 
-		await managerPage.getByRole('button', { name: /Edit receipt/i }).first().click();
+		await managerPage
+			.getByRole('button', { name: /Edit receipt/i })
+			.first()
+			.click();
 		const updatedPcDesc = '[E2E] Emergency Oat Milk (Updated)';
 		const editForm = managerPage.locator('form[action^="?/updatePettyCash"]').first();
 		await editForm.locator('input[name="description"]').fill(updatedPcDesc);
@@ -393,9 +396,7 @@ test.describe('Batch 2: Core Ops Data-Loss Fixes (WDB, Procurement & Rota)', () 
 
 		// Tab 4: Suppliers & Aliases -> open our supplier -> test alias failure surfaces error without clearing input
 		await managerPage.getByRole('button', { name: /Suppliers & Aliases/i }).click();
-		const supCard = managerPage
-			.locator('div.rounded-2xl', { hasText: E2E_SUPPLIER_NAME })
-			.first();
+		const supCard = managerPage.locator('div.rounded-2xl', { hasText: E2E_SUPPLIER_NAME }).first();
 		await supCard.getByRole('button', { name: 'Configure', exact: true }).click();
 
 		const aliasInput = supCard.locator('input[placeholder*="Add invoice/Dext alias"]');

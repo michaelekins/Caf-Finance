@@ -57,7 +57,7 @@
 			<div class="rounded-2xl border border-border-sage bg-white p-6 shadow-sm sm:p-8">
 				<div class="mb-5 flex items-center gap-3">
 					<div
-						class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-tint text-sage-accent"
+						class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-tint text-ink-primary"
 					>
 						<ShieldCheck class="size-5" />
 					</div>

@@ -209,10 +209,10 @@ async function main() {
 		let totalLocalRows = 0;
 		let mismatches = 0;
 		for (const { table, jsonRows } of tablePayloads) {
-			const [{ count }] = await localSql.unsafe<{ count: string }[]>(
+			const [countRow] = await localSql.unsafe<{ count: string }[]>(
 				`SELECT COUNT(*)::text AS count FROM "public".${quoteIdent(table)}`
 			);
-			const localCount = Number(count);
+			const localCount = Number(countRow?.count ?? 0);
 			totalLocalRows += localCount;
 			if (localCount !== jsonRows.length) {
 				console.error(`  MISMATCH ${table}: prod=${jsonRows.length}, local=${localCount}`);

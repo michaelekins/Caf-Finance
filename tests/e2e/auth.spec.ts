@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { SEEDED_ACCOUNTS, signInAs, signOut } from './helpers';
+import { E2E_ROLE_ACCOUNTS, expect, test } from './fixtures';
+import { signInAs, signOut } from './helpers';
 
 test.describe('Authentication & Session Lifecycle', () => {
 	test('redirects unauthenticated visitors from / to /auth/sign-in', async ({ page }) => {
@@ -10,7 +10,7 @@ test.describe('Authentication & Session Lifecycle', () => {
 
 	test('shows clear error message on invalid password without signing in', async ({ page }) => {
 		await page.goto('/auth/sign-in');
-		await page.locator('#email').fill(SEEDED_ACCOUNTS.admin.email);
+		await page.locator('#email').fill(E2E_ROLE_ACCOUNTS.admin.email);
 		await page.locator('#password').fill('WrongPassword999!');
 		await page.getByRole('button', { name: 'Sign In', exact: true }).click();
 
@@ -22,14 +22,22 @@ test.describe('Authentication & Session Lifecycle', () => {
 	test('allows Admin sign-in, persists across reload, and revokes session on Sign Out', async ({
 		page
 	}) => {
-		await signInAs(page, SEEDED_ACCOUNTS.admin.email, SEEDED_ACCOUNTS.admin.password);
+		await signInAs(page, E2E_ROLE_ACCOUNTS.admin.email, E2E_ROLE_ACCOUNTS.admin.password);
 		await expect(page).toHaveURL(/\/$/);
-		await expect(page.getByRole('heading', { name: /Welcome back, Graeme/i })).toBeVisible();
+		await expect(
+			page.getByRole('heading', {
+				name: new RegExp(`Welcome back, ${E2E_ROLE_ACCOUNTS.admin.displayName}`, 'i')
+			})
+		).toBeVisible();
 
 		// Session persists across hard reload
 		await page.reload();
 		await expect(page).toHaveURL(/\/$/);
-		await expect(page.getByRole('heading', { name: /Welcome back, Graeme/i })).toBeVisible();
+		await expect(
+			page.getByRole('heading', {
+				name: new RegExp(`Welcome back, ${E2E_ROLE_ACCOUNTS.admin.displayName}`, 'i')
+			})
+		).toBeVisible();
 
 		// Sign out revokes session and redirects to sign-in
 		await signOut(page);
@@ -40,34 +48,21 @@ test.describe('Authentication & Session Lifecycle', () => {
 		await expect(page).toHaveURL(/\/auth\/sign-in/);
 	});
 
-	test('self-registration (/auth/sign-up) creates a Staff-scoped user blocked from Finance & Team', async ({
-		page
-	}) => {
-		const uniqueEmail = `e2e-staff-${Date.now()}@spillthebeans.test`;
+	test('open self-registration (/auth/sign-up) is disabled', async ({ page, request }) => {
+		await page.goto('/auth/sign-up', { waitUntil: 'networkidle' });
+		await expect(
+			page.getByRole('heading', { name: /Self-registration is disabled/i })
+		).toBeVisible();
 
-		await page.goto('/auth/sign-up');
-		await page.locator('#name').fill('E2E Test Barista');
-		await page.locator('#email').fill(uniqueEmail);
-		await page.locator('#password').fill('E2eStaffPass2026!');
-		await page.locator('#confirmPassword').fill('E2eStaffPass2026!');
-
-		await Promise.all([
-			page.waitForURL((url) => !url.pathname.startsWith('/auth/sign-up'), { timeout: 20_000 }),
-			page.getByRole('button', { name: /Create Staff Account/i }).click()
-		]);
-
-		await expect(page).toHaveURL(/\/$/);
-		await expect(page.locator('aside')).toContainText('Team Staff');
-
-		// Self-registered user defaults to staff role: blocked from /finance/pnl and /team
-		const pnlRes = await page.goto('/finance/pnl');
-		expect(pnlRes?.status()).toBe(403);
-
-		const teamRes = await page.goto('/team');
-		expect(teamRes?.status()).toBe(403);
-
-		// Cleanly sign out (globalTeardown deletes e2e-*@spillthebeans.test from Supabase)
-		await page.goto('/');
-		await signOut(page);
+		const signUpPost = await request.post('/auth/sign-up', {
+			maxRedirects: 0,
+			form: {
+				name: 'E2E Blocked User',
+				email: `e2e-blocked-${Date.now()}@spillthebeans.test`,
+				password: 'E2eStaffPass2026!',
+				confirmPassword: 'E2eStaffPass2026!'
+			}
+		});
+		expect(signUpPost.status()).toBe(403);
 	});
 });
