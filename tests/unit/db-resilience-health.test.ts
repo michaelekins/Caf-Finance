@@ -40,8 +40,8 @@ describe('GET /api/health & hook bypass', () => {
 	it('allows unauthenticated /api/health requests directly through handle()', async () => {
 		const resolve = vi.fn(async () => new Response('ok', { status: 200 }));
 		const event = {
-			url: new URL('https://caf-finance-stb.netlify.app/api/health'),
-			request: new Request('https://caf-finance-stb.netlify.app/api/health'),
+			url: new URL('http://localhost:5173/api/health'),
+			request: new Request('http://localhost:5173/api/health'),
 			locals: { user: null, session: null, activeBranch: '' },
 			cookies: { get: () => undefined }
 		} as unknown as HandleInput['event'];
