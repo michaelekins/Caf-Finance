@@ -99,6 +99,10 @@ jobs:
 
       - name: Run production build
         if: steps.gate.outputs.should_deploy == 'true'
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/caf_finance_test
+          DIRECT_URL: postgresql://postgres:postgres@localhost:5432/caf_finance_test
+          BETTER_AUTH_SECRET: ci-build-only-placeholder-secret-not-for-prod-32chars
         run: npm run build
 
       - name: Trigger Netlify Build Hook
