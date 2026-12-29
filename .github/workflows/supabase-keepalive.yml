@@ -1,0 +1,29 @@
+name: Supabase Keep-Alive Heartbeat
+
+on:
+  schedule:
+    # Run every 3 days at 07:00 UTC to keep the Supabase Free-tier database active
+    # (Supabase pauses inactive Free-tier projects after 7 days).
+    - cron: '0 7 */3 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: true
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping production health endpoint
+        env:
+          APP_BASE_URL: ${{ vars.APP_BASE_URL || 'https://caf-finance-stb.netlify.app' }}
+        run: |
+          URL="${APP_BASE_URL%/}/api/health"
+          echo "Pinging ${URL}..."
+          RESPONSE="$(curl --fail --silent --show-error --max-time 25 --retry 2 --retry-delay 5 "${URL}")"
+          echo "Health response: ${RESPONSE}"

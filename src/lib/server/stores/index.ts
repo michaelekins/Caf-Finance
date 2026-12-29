@@ -9,6 +9,7 @@ export * as fridgeStore from './fridge.store';
 export * as hsStore from './hs.store';
 export * as wdbStore from './wdb.store';
 export * as financeStore from './finance.store';
+export * as healthStore from './health.store';
 export * as resourcesStore from './resources.store';
 export * as tillsStore from './tills.store';
 export * as procurementStore from './procurement.store';

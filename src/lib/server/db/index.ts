@@ -1,8 +1,8 @@
 import { env } from '$env/dynamic/private';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
+import { buildPostgresClientOptions } from './config';
 import * as schema from './schema';
-import { resolvePostgresSsl } from './ssl';
 
 const databaseUrl = env.DATABASE_URL ?? process.env.DATABASE_URL;
 
@@ -12,14 +12,10 @@ if (!databaseUrl) {
 	);
 }
 
-const client = postgres(databaseUrl ?? 'postgresql://postgres:postgres@127.0.0.1:5432/postgres', {
-	prepare: false,
-	fetch_types: false,
-	ssl: resolvePostgresSsl(databaseUrl),
-	max: 10,
-	idle_timeout: 20,
-	connect_timeout: 10
-});
+const client = postgres(
+	databaseUrl ?? 'postgresql://postgres:postgres@127.0.0.1:5432/postgres',
+	buildPostgresClientOptions(databaseUrl)
+);
 
 export const db = drizzle(client, { schema });
 export { schema };

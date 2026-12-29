@@ -31,6 +31,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	event.locals.activeBranch = '';
 
 	if (!building) {
+		if (event.url.pathname === '/api/health') {
+			return resolve(event);
+		}
+
 		if (event.url.pathname.startsWith('/api/auth')) {
 			return svelteKitHandler({ event, resolve, auth, building });
 		}
