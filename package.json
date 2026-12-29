@@ -26,6 +26,7 @@
 		"db:seed": "tsx scripts/migrate-legacy-data.ts",
 		"db:seed-ops": "tsx scripts/seed-tasks-and-team.ts",
 		"db:deploy": "tsx scripts/deploy-migrate.ts",
+		"db:pull-prod": "tsx scripts/pull-prod-data.ts",
 		"setup": "tsx scripts/setup.ts"
 	},
 	"devDependencies": {
