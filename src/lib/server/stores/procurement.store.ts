@@ -665,9 +665,7 @@ export async function verifyAndPostInvoice(
 			}
 
 			// Replace lines cleanly & auto-bootstrap catalogue + SKU aliases + stock + price observations
-			await tx
-				.delete(supplierInvoiceLines)
-				.where(eq(supplierInvoiceLines.invoiceId, existing.id));
+			await tx.delete(supplierInvoiceLines).where(eq(supplierInvoiceLines.invoiceId, existing.id));
 
 			const branchItems = await tx
 				.select()
@@ -825,7 +823,10 @@ export async function verifyAndPostInvoice(
 					});
 				}
 
-				const netReceivedQty = Math.max(0, line.quantity - line.shortDeliveredQty - line.damagedQty);
+				const netReceivedQty = Math.max(
+					0,
+					line.quantity - line.shortDeliveredQty - line.damagedQty
+				);
 				if (!existing.verifiedAt && invItemId && netReceivedQty > 0 && !input.isCreditNote) {
 					const [curItem] = await tx
 						.select()
@@ -1442,43 +1443,6 @@ export async function createPurchaseOrder(
 	});
 
 	return po;
-}
-
-export async function updatePurchaseOrderStatus(
-	actor: StoreActor,
-	poId: string,
-	status: 'draft' | 'approved' | 'sent' | 'partially_received' | 'received' | 'cancelled'
-) {
-	assertStoreAccess(actor, { resource: 'procurement', action: 'approveOrder' });
-	const [existing] = await db
-		.select()
-		.from(purchaseOrders)
-		.where(eq(purchaseOrders.id, poId))
-		.limit(1);
-	if (!existing) throw new Error('Purchase order not found.');
-	assertStoreAccess(actor, {
-		resource: 'procurement',
-		action: 'approveOrder',
-		branchId: existing.branchId
-	});
-
-	const [updated] = await db
-		.update(purchaseOrders)
-		.set({
-			status,
-			sentAt: status === 'sent' ? new Date() : existing.sentAt,
-			approvedByUserId:
-				status === 'approved' || status === 'sent' ? actor.id : existing.approvedByUserId,
-			approvedByName:
-				status === 'approved' || status === 'sent'
-					? actor.displayName || actor.name
-					: existing.approvedByName,
-			updatedAt: new Date()
-		})
-		.where(eq(purchaseOrders.id, poId))
-		.returning();
-
-	return updated;
 }
 
 export async function getPurchaseOrderWithDetails(actor: StoreActor, poId: string) {

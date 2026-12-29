@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	canAccessBranch,
-	canAccessRoute,
 	canManageTargetUser,
 	FINANCE_TAB_ORDER,
 	getAllowedBranches,
@@ -213,63 +212,13 @@ describe('branch scoping helpers', () => {
 	});
 });
 
-describe('granular finance tabs and route gating', () => {
+describe('granular finance tabs', () => {
 	it('computes allowed finance tabs by role and customPermissions', () => {
 		expect(getAllowedFinanceTabs(adminAll)).toEqual([...FINANCE_TAB_ORDER]);
 		expect(getAllowedFinanceTabs(managerBattlefield)).toEqual(['wdb']);
 		expect(getAllowedFinanceTabs(managerWithCustomFinance)).toEqual(['pnl', 'wdb', 'menu']);
 		expect(getAllowedFinanceTabs(staffBattlefield)).toEqual([]);
 		expect(getAllowedFinanceTabs(inactiveAdmin)).toEqual([]);
-	});
-
-	it('enforces canAccessRoute across all app routes', () => {
-		// Unauthenticated
-		expect(canAccessRoute(null, '/auth/sign-in')).toBe(true);
-		expect(canAccessRoute(null, '/')).toBe(false);
-		expect(canAccessRoute(null, '/fridge')).toBe(false);
-
-		// Staff
-		expect(canAccessRoute(staffBattlefield, '/')).toBe(true);
-		expect(canAccessRoute(staffBattlefield, '/checks')).toBe(true);
-		expect(canAccessRoute(staffBattlefield, '/training')).toBe(true);
-		expect(canAccessRoute(staffBattlefield, '/fridge')).toBe(true);
-		expect(canAccessRoute(staffBattlefield, '/manual/sec-1')).toBe(true);
-		expect(canAccessRoute(staffBattlefield, '/signoff')).toBe(true);
-		expect(canAccessRoute(staffBattlefield, '/rota')).toBe(true);
-		expect(canAccessRoute(staffBattlefield, '/wdb')).toBe(false);
-		expect(canAccessRoute(staffBattlefield, '/team')).toBe(false);
-		expect(canAccessRoute(staffBattlefield, '/branches')).toBe(false);
-		expect(canAccessRoute(staffBattlefield, '/settings')).toBe(false);
-		expect(canAccessRoute(staffBattlefield, '/finance')).toBe(false);
-		expect(canAccessRoute(staffBattlefield, '/finance/pnl')).toBe(false);
-
-		// Manager (default)
-		expect(canAccessRoute(managerBattlefield, '/checks')).toBe(true);
-		expect(canAccessRoute(managerBattlefield, '/training')).toBe(true);
-		expect(canAccessRoute(managerBattlefield, '/wdb')).toBe(true);
-		expect(canAccessRoute(managerBattlefield, '/team')).toBe(true);
-		expect(canAccessRoute(managerBattlefield, '/branches')).toBe(false);
-		expect(canAccessRoute(managerBattlefield, '/settings')).toBe(false);
-		expect(canAccessRoute(managerBattlefield, '/finance')).toBe(true);
-		expect(canAccessRoute(managerBattlefield, '/finance/wdb')).toBe(true);
-		expect(canAccessRoute(managerBattlefield, '/finance/pnl')).toBe(false);
-		expect(canAccessRoute(managerBattlefield, '/finance/bookkeeping')).toBe(false);
-		expect(canAccessRoute(managerBattlefield, '/finance/nonexistent')).toBe(false);
-
-		// Manager with custom permissions
-		expect(canAccessRoute(managerWithCustomFinance, '/finance/pnl')).toBe(true);
-		expect(canAccessRoute(managerWithCustomFinance, '/finance/menu')).toBe(true);
-		expect(canAccessRoute(managerWithCustomFinance, '/finance/audit')).toBe(false);
-
-		// Admin
-		for (const tab of FINANCE_TAB_ORDER) {
-			expect(canAccessRoute(adminAll, `/finance/${tab}`)).toBe(true);
-		}
-		expect(canAccessRoute(adminAll, '/team')).toBe(true);
-		expect(canAccessRoute(adminAll, '/branches')).toBe(true);
-		expect(canAccessRoute(adminAll, '/settings')).toBe(true);
-		expect(canAccessRoute(adminAll, '/checks')).toBe(true);
-		expect(canAccessRoute(adminAll, '/training')).toBe(true);
 	});
 });
 

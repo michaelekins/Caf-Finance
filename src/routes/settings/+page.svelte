@@ -33,6 +33,8 @@
 	let activeTab = $state<'branding' | 'compliance' | 'finance' | 'thresholds' | 'tills' | 'audit'>(
 		'branding'
 	);
+	let ruleDirection = $state<'outflow' | 'inflow'>('outflow');
+	let ruleFlowType = $state<string>('Operating Expense');
 	let copiedToken = $state(false);
 	let syncedTab = $state(false);
 	$effect(() => {
@@ -41,6 +43,11 @@
 			syncedTab = true;
 		}
 	});
+
+	function handleRuleDirectionChange(next: 'outflow' | 'inflow') {
+		ruleDirection = next;
+		ruleFlowType = next === 'inflow' ? 'Operating Revenue' : 'Operating Expense';
+	}
 
 	async function copyCreatedToken(token: string) {
 		try {
@@ -410,7 +417,7 @@
 					method="POST"
 					action="?/createBankRule"
 					use:enhance
-					class="grid gap-3 rounded-xl border border-border-sage bg-surface-subtle p-3.5 sm:grid-cols-6"
+					class="grid gap-3 rounded-xl border border-border-sage bg-surface-subtle p-3.5 sm:grid-cols-7"
 				>
 					<div class="space-y-1 sm:col-span-2">
 						<Label for="rule-pattern" class="text-xs">Match Keywords (separate with |)</Label>
@@ -427,10 +434,34 @@
 						<select
 							id="rule-dir"
 							name="direction"
+							value={ruleDirection}
+							onchange={(e) =>
+								handleRuleDirectionChange(
+									e.currentTarget.value === 'inflow' ? 'inflow' : 'outflow'
+								)}
 							class="h-9 w-full rounded-lg border border-border-mid bg-white px-2.5 text-xs font-medium"
 						>
 							<option value="outflow">Money Out</option>
 							<option value="inflow">Money In</option>
+						</select>
+					</div>
+					<div class="space-y-1">
+						<Label for="rule-flow" class="text-xs">Flow Type</Label>
+						<select
+							id="rule-flow"
+							name="flowType"
+							bind:value={ruleFlowType}
+							class="h-9 w-full rounded-lg border border-border-mid bg-white px-2.5 text-xs font-medium"
+						>
+							{#if ruleDirection === 'inflow'}
+								<option value="Operating Revenue">Operating Revenue</option>
+								<option value="Non-Operating Inflow">Non-Operating Inflow</option>
+								<option value="Financing Inflow">Financing Inflow</option>
+							{:else}
+								<option value="Operating Expense">Operating Expense</option>
+								<option value="Non-Operating Outflow">Non-Operating Outflow</option>
+								<option value="Financing Outflow">Financing Outflow</option>
+							{/if}
 						</select>
 					</div>
 					<div class="space-y-1">
@@ -461,6 +492,7 @@
 							<tr class="border-b border-border-sage text-ink-muted uppercase">
 								<th class="py-2 pr-3 font-semibold">Pattern</th>
 								<th class="py-2 pr-3 font-semibold">Direction</th>
+								<th class="py-2 pr-3 font-semibold">Flow Type</th>
 								<th class="py-2 pr-3 font-semibold">Category</th>
 								<th class="py-2 pr-3 font-semibold">Supplier</th>
 								<th class="py-2 text-right font-semibold">Remove</th>
@@ -478,6 +510,7 @@
 											label={rule.direction === 'inflow' ? 'Money In' : 'Money Out'}
 										/>
 									</td>
+									<td class="py-2.5 pr-3 text-ink-muted">{rule.flowType}</td>
 									<td class="py-2.5 pr-3 text-ink-primary">{rule.category}</td>
 									<td class="py-2.5 pr-3 text-ink-muted">{rule.supplier || '—'}</td>
 									<td class="py-2.5 text-right">

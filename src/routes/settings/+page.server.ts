@@ -296,17 +296,25 @@ export const actions: Actions = {
 		const fd = await request.formData();
 
 		const direction = String(fd.get('direction') ?? 'outflow') === 'inflow' ? 'inflow' : 'outflow';
+		const rawFlowType = String(fd.get('flowType') ?? '').trim();
+		const defaultFlowType = direction === 'inflow' ? 'Operating Revenue' : 'Operating Expense';
+		const flowType =
+			rawFlowType && !(direction === 'inflow' && rawFlowType === 'Operating Expense')
+				? rawFlowType
+				: defaultFlowType;
+		const defaultCostBehavior = direction === 'inflow' ? 'Revenue' : 'Variable';
+		const rawCostBehavior = String(fd.get('costBehavior') ?? '').trim();
 		const priority = Number(fd.get('priority') ?? 100);
 
 		try {
 			const created = await settingsStore.createBankClassificationRule(actor, {
 				matchPattern: String(fd.get('matchPattern') ?? ''),
 				direction,
-				flowType: String(fd.get('flowType') ?? 'Operating Expense'),
+				flowType,
 				category: String(fd.get('category') ?? ''),
 				subcat: String(fd.get('subcat') ?? ''),
 				supplier: String(fd.get('supplier') ?? ''),
-				costBehavior: String(fd.get('costBehavior') ?? 'Variable'),
+				costBehavior: rawCostBehavior || defaultCostBehavior,
 				priority: Number.isFinite(priority) ? priority : 100
 			});
 			return {

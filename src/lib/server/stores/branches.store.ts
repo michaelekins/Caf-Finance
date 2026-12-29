@@ -24,6 +24,12 @@ export interface BranchRecordCounts {
 	wdbPettyCash: number;
 	wdbGoodsReceived: number;
 	rotaEntries: number;
+	checkCompletions: number;
+	inventoryItems: number;
+	purchaseOrders: number;
+	supplierInvoices: number;
+	tillDevices: number;
+	otherRecords: number;
 }
 
 export interface BranchWithStats extends BranchRow {
@@ -143,7 +149,16 @@ export async function listBranchesWithStats(actor: StoreActor): Promise<BranchWi
 		wdbWeekCounts,
 		pettyCashCounts,
 		goodsCounts,
-		rotaCounts
+		rotaCounts,
+		checkCompletionCounts,
+		checkTemplateCounts,
+		shiftPatternCounts,
+		inventoryItemCounts,
+		purchaseOrderCounts,
+		supplierInvoiceCounts,
+		tillDeviceCounts,
+		andonResolutionCounts,
+		commitmentCounts
 	] = await Promise.all([
 		db.select().from(schema.branches).orderBy(asc(schema.branches.name)),
 		db
@@ -188,7 +203,43 @@ export async function listBranchesWithStats(actor: StoreActor): Promise<BranchWi
 		db
 			.select({ branchId: schema.rotaEntries.branchId, count: sql<number>`count(*)::int` })
 			.from(schema.rotaEntries)
-			.groupBy(schema.rotaEntries.branchId)
+			.groupBy(schema.rotaEntries.branchId),
+		db
+			.select({ branchId: schema.checkCompletions.branchId, count: sql<number>`count(*)::int` })
+			.from(schema.checkCompletions)
+			.groupBy(schema.checkCompletions.branchId),
+		db
+			.select({ branchId: schema.checkTemplates.branchId, count: sql<number>`count(*)::int` })
+			.from(schema.checkTemplates)
+			.groupBy(schema.checkTemplates.branchId),
+		db
+			.select({ branchId: schema.shiftPatterns.branchId, count: sql<number>`count(*)::int` })
+			.from(schema.shiftPatterns)
+			.groupBy(schema.shiftPatterns.branchId),
+		db
+			.select({ branchId: schema.inventoryItems.branchId, count: sql<number>`count(*)::int` })
+			.from(schema.inventoryItems)
+			.groupBy(schema.inventoryItems.branchId),
+		db
+			.select({ branchId: schema.purchaseOrders.branchId, count: sql<number>`count(*)::int` })
+			.from(schema.purchaseOrders)
+			.groupBy(schema.purchaseOrders.branchId),
+		db
+			.select({ branchId: schema.supplierInvoices.branchId, count: sql<number>`count(*)::int` })
+			.from(schema.supplierInvoices)
+			.groupBy(schema.supplierInvoices.branchId),
+		db
+			.select({ branchId: schema.tillDevices.branchId, count: sql<number>`count(*)::int` })
+			.from(schema.tillDevices)
+			.groupBy(schema.tillDevices.branchId),
+		db
+			.select({ branchId: schema.andonResolutions.branchId, count: sql<number>`count(*)::int` })
+			.from(schema.andonResolutions)
+			.groupBy(schema.andonResolutions.branchId),
+		db
+			.select({ branchId: schema.businessCommitments.branchId, count: sql<number>`count(*)::int` })
+			.from(schema.businessCommitments)
+			.groupBy(schema.businessCommitments.branchId)
 	]);
 
 	const usersMap = toCountMap(userCounts);
@@ -201,6 +252,21 @@ export async function listBranchesWithStats(actor: StoreActor): Promise<BranchWi
 	const pcMap = toCountMap(pettyCashCounts);
 	const goodsMap = toCountMap(goodsCounts);
 	const rotaMap = toCountMap(rotaCounts);
+	const checkCompMap = toCountMap(checkCompletionCounts);
+	const checkTplMap = toCountMap(
+		checkTemplateCounts.filter((r): r is { branchId: string; count: number } => Boolean(r.branchId))
+	);
+	const shiftMap = toCountMap(
+		shiftPatternCounts.filter((r): r is { branchId: string; count: number } => Boolean(r.branchId))
+	);
+	const invMap = toCountMap(inventoryItemCounts);
+	const poMap = toCountMap(purchaseOrderCounts);
+	const invcMap = toCountMap(supplierInvoiceCounts);
+	const tillMap = toCountMap(tillDeviceCounts);
+	const andonMap = toCountMap(andonResolutionCounts);
+	const commitMap = toCountMap(
+		commitmentCounts.filter((r): r is { branchId: string; count: number } => Boolean(r.branchId))
+	);
 
 	return branches.map((b) => {
 		const recordCounts: BranchRecordCounts = {
@@ -212,7 +278,17 @@ export async function listBranchesWithStats(actor: StoreActor): Promise<BranchWi
 			wdbWeeks: wdbMap.get(b.id) ?? 0,
 			wdbPettyCash: pcMap.get(b.id) ?? 0,
 			wdbGoodsReceived: goodsMap.get(b.id) ?? 0,
-			rotaEntries: rotaMap.get(b.id) ?? 0
+			rotaEntries: rotaMap.get(b.id) ?? 0,
+			checkCompletions: checkCompMap.get(b.id) ?? 0,
+			inventoryItems: invMap.get(b.id) ?? 0,
+			purchaseOrders: poMap.get(b.id) ?? 0,
+			supplierInvoices: invcMap.get(b.id) ?? 0,
+			tillDevices: tillMap.get(b.id) ?? 0,
+			otherRecords:
+				(checkTplMap.get(b.id) ?? 0) +
+				(shiftMap.get(b.id) ?? 0) +
+				(andonMap.get(b.id) ?? 0) +
+				(commitMap.get(b.id) ?? 0)
 		};
 
 		const totalOperationalRecords = Object.values(recordCounts).reduce((sum, n) => sum + n, 0);
@@ -419,7 +495,43 @@ export async function deleteBranch(
 		db
 			.select({ count: sql<number>`count(*)::int` })
 			.from(schema.rotaEntries)
-			.where(eq(schema.rotaEntries.branchId, branchId))
+			.where(eq(schema.rotaEntries.branchId, branchId)),
+		db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(schema.checkCompletions)
+			.where(eq(schema.checkCompletions.branchId, branchId)),
+		db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(schema.checkTemplates)
+			.where(eq(schema.checkTemplates.branchId, branchId)),
+		db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(schema.shiftPatterns)
+			.where(eq(schema.shiftPatterns.branchId, branchId)),
+		db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(schema.inventoryItems)
+			.where(eq(schema.inventoryItems.branchId, branchId)),
+		db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(schema.purchaseOrders)
+			.where(eq(schema.purchaseOrders.branchId, branchId)),
+		db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(schema.supplierInvoices)
+			.where(eq(schema.supplierInvoices.branchId, branchId)),
+		db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(schema.tillDevices)
+			.where(eq(schema.tillDevices.branchId, branchId)),
+		db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(schema.andonResolutions)
+			.where(eq(schema.andonResolutions.branchId, branchId)),
+		db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(schema.businessCommitments)
+			.where(eq(schema.businessCommitments.branchId, branchId))
 	]);
 
 	const totalOperationalRecords = counts.reduce((sum, [row]) => sum + (row?.count ?? 0), 0);
@@ -432,6 +544,7 @@ export async function deleteBranch(
 	}
 
 	await db.transaction(async (tx) => {
+		// 1. CookSafe / Fridge & Sign-Offs
 		await tx
 			.delete(schema.correctiveActions)
 			.where(eq(schema.correctiveActions.branchId, branchId));
@@ -441,10 +554,56 @@ export async function deleteBranch(
 			.where(eq(schema.weeklyTempVerifications.branchId, branchId));
 		await tx.delete(schema.coldUnits).where(eq(schema.coldUnits.branchId, branchId));
 		await tx.delete(schema.staffSignoffs).where(eq(schema.staffSignoffs.branchId, branchId));
+
+		// 2. WDB & Rota
 		await tx.delete(schema.wdbPettyCash).where(eq(schema.wdbPettyCash.branchId, branchId));
 		await tx.delete(schema.wdbGoodsReceived).where(eq(schema.wdbGoodsReceived.branchId, branchId));
 		await tx.delete(schema.rotaEntries).where(eq(schema.rotaEntries.branchId, branchId));
 		await tx.delete(schema.wdbWeeks).where(eq(schema.wdbWeeks.branchId, branchId));
+
+		// 3. Daily Checks, Inspections, Issues & Shifts
+		await tx.delete(schema.taskIssues).where(eq(schema.taskIssues.branchId, branchId));
+		await tx.delete(schema.taskInspections).where(eq(schema.taskInspections.branchId, branchId));
+		await tx.delete(schema.checkCompletions).where(eq(schema.checkCompletions.branchId, branchId));
+		await tx.delete(schema.taskAssignments).where(eq(schema.taskAssignments.branchId, branchId));
+		await tx.delete(schema.checkTemplates).where(eq(schema.checkTemplates.branchId, branchId));
+		await tx.delete(schema.shiftPatterns).where(eq(schema.shiftPatterns.branchId, branchId));
+
+		// 4. Andon & Business Commitments
+		await tx.delete(schema.andonResolutions).where(eq(schema.andonResolutions.branchId, branchId));
+		await tx
+			.delete(schema.businessCommitments)
+			.where(eq(schema.businessCommitments.branchId, branchId));
+
+		// 5. Procurement & Inventory
+		await tx.delete(schema.supplierInvoices).where(eq(schema.supplierInvoices.branchId, branchId));
+		await tx.delete(schema.purchaseOrders).where(eq(schema.purchaseOrders.branchId, branchId));
+		await tx.delete(schema.stockMovements).where(eq(schema.stockMovements.branchId, branchId));
+		await tx
+			.delete(schema.stockOrderSessions)
+			.where(eq(schema.stockOrderSessions.branchId, branchId));
+		await tx
+			.delete(schema.inventoryPriceHistory)
+			.where(eq(schema.inventoryPriceHistory.branchId, branchId));
+		await tx
+			.delete(schema.inventoryItemDemandLinks)
+			.where(eq(schema.inventoryItemDemandLinks.branchId, branchId));
+		await tx.delete(schema.inventoryItems).where(eq(schema.inventoryItems.branchId, branchId));
+		await tx
+			.delete(schema.branchInventorySettings)
+			.where(eq(schema.branchInventorySettings.branchId, branchId));
+
+		// 6. Till Devices & PLU Sync
+		await tx.delete(schema.tillRawPluDaily).where(eq(schema.tillRawPluDaily.branchId, branchId));
+		await tx.delete(schema.tillImportRuns).where(eq(schema.tillImportRuns.branchId, branchId));
+		await tx.delete(schema.tillUnmappedPlus).where(eq(schema.tillUnmappedPlus.branchId, branchId));
+		await tx.delete(schema.tillPluMappings).where(eq(schema.tillPluMappings.branchId, branchId));
+		await tx
+			.delete(schema.tillCategorySales)
+			.where(eq(schema.tillCategorySales.branchId, branchId));
+		await tx.delete(schema.tillDevices).where(eq(schema.tillDevices.branchId, branchId));
+
+		// 7. Finally, delete the branch itself
 		await tx.delete(schema.branches).where(eq(schema.branches.id, branchId));
 	});
 

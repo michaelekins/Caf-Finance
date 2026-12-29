@@ -132,7 +132,11 @@ export const actions: Actions = {
 			});
 		}
 
-		const res = await financeStore.importBankTransactions(actor, parsed);
+		const orgSettings = await settingsStore.getOrganisationSettings();
+		const res = await financeStore.importBankTransactions(actor, parsed, {
+			fileName: stmtLabel || undefined,
+			accountNumber: orgSettings.defaultBankAccount || undefined
+		});
 		return {
 			success: `Bank CSV import complete: ${res.insertedCount} new transactions inserted, ${res.skippedCount} existing duplicates skipped.`
 		};

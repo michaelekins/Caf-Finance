@@ -24,13 +24,10 @@
 	import { DAY_KEYS, type AppRole, type AuditSeverity, type BranchScope } from '#lib/domain/types';
 	import { ROTA_ROLE_PRESETS } from '../rota/_components/rota-helpers';
 	import { formatUKDate } from '#lib/format';
-	import { canManageTargetUser } from '#lib/permissions';
 	import PermissionEditor from './_components/PermissionEditor.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-
-	type TeamUser = PageProps['data']['users'][number];
 
 	let activeTab = $derived<'members' | 'audit' | 'matrix'>(data.initialTab);
 	let searchQuery = $state('');
@@ -44,19 +41,9 @@
 		data.user && data.user.branchAccess !== 'all' ? data.user.branchAccess : data.activeBranch
 	);
 
-	let editTarget = $state<TeamUser | null>(null);
-	let editRole = $state<AppRole>('staff');
-	let editBranch = $state<BranchScope>('');
-
-	let resetTarget = $state<TeamUser | null>(null);
-	let deleteTarget = $state<TeamUser | null>(null);
-
 	$effect(() => {
 		if (form?.success) {
 			createOpen = false;
-			editTarget = null;
-			resetTarget = null;
-			deleteTarget = null;
 		}
 	});
 
@@ -90,21 +77,6 @@
 		if (data.auditFilters.q) params.set('q', data.auditFilters.q);
 		return `/api/export/audit-logs?${params.toString()}`;
 	});
-
-	const _financePermOptions = [
-		{ key: 'pnl', label: '1. P&L Overview' },
-		{ key: 'wdbAnalytics', label: '2. Historical WDB Analytics' },
-		{ key: 'menu', label: '3. Menu & Margin' },
-		{ key: 'forecast', label: '4. 12-Month Forecast' },
-		{ key: 'hypothetical', label: '5. Hypothetical Scenarios' },
-		{ key: 'debt', label: '6. Debt & Liabilities' },
-		{ key: 'drivers', label: '7. Key Cost Drivers' },
-		{ key: 'payroll', label: '8. Payroll & Workforce' },
-		{ key: 'suppliers', label: '9. Supplier Tracker' },
-		{ key: 'ledger', label: '10. Bank Ledger' },
-		{ key: 'bookkeeping', label: '11. Bookkeeping (Read)' },
-		{ key: 'audit', label: '12. Statements & Audit' }
-	] as const;
 
 	interface MatrixRow {
 		module: string;
@@ -213,21 +185,6 @@
 			staff: 'none'
 		}
 	];
-
-	function _canManage(target: TeamUser): boolean {
-		if (!currentUser) return false;
-		return canManageTargetUser(currentUser, target);
-	}
-
-	function _isLastActiveAdmin(target: TeamUser): boolean {
-		return target.role === 'admin' && target.active && data.activeAdminCount <= 1;
-	}
-
-	function _openEdit(user: TeamUser): void {
-		editTarget = user;
-		editRole = user.role;
-		editBranch = user.branchAccess;
-	}
 
 	function roleBadgeTone(role: AppRole): 'info' | 'pass' | 'neutral' {
 		if (role === 'admin') return 'info';
@@ -939,296 +896,5 @@
 				</Button>
 			</Dialog.Footer>
 		</form>
-	</Dialog.Content>
-</Dialog.Root>
-
-<!-- MODAL 2: EDIT ROLE & BRANCH -->
-<Dialog.Root
-	open={Boolean(editTarget)}
-	onOpenChange={(open) => {
-		if (!open) editTarget = null;
-	}}
->
-	<Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-lg">
-		{#if editTarget}
-			<Dialog.Header>
-				<Dialog.Title class="text-pine-dark">Edit {editTarget.name}</Dialog.Title>
-				<Dialog.Description>
-					Update role assignment, branch access, and profile metadata.
-				</Dialog.Description>
-			</Dialog.Header>
-
-			<form method="POST" action="?/updateUser" use:enhance class="space-y-4">
-				<input type="hidden" name="targetUserId" value={editTarget.id} />
-
-				<div class="grid gap-3 sm:grid-cols-2">
-					<div class="space-y-1.5">
-						<Label for="edit-name">Full name</Label>
-						<Input id="edit-name" name="name" required value={editTarget.name} />
-					</div>
-					<div class="space-y-1.5">
-						<Label for="edit-display">Display name</Label>
-						<Input id="edit-display" name="displayName" value={editTarget.displayName} />
-					</div>
-				</div>
-
-				<div class="grid gap-3 sm:grid-cols-2">
-					<div class="space-y-1.5">
-						<Label for="edit-role">Role</Label>
-						<select
-							id="edit-role"
-							name="role"
-							bind:value={editRole}
-							class="h-9 w-full rounded-lg border border-border-mid bg-surface-subtle px-3 text-sm"
-						>
-							<option value="staff">Staff / Keyholder</option>
-							{#if isAdmin}
-								<option value="manager">Café Manager</option>
-								<option value="admin">Owner / Admin</option>
-							{/if}
-						</select>
-					</div>
-
-					<div class="space-y-1.5">
-						<Label for="edit-branch">Branch access</Label>
-						<select
-							id="edit-branch"
-							name="branchAccess"
-							bind:value={editBranch}
-							class="h-9 w-full rounded-lg border border-border-mid bg-surface-subtle px-3 text-sm"
-						>
-							{#each data.branches as b (b.id)}
-								{#if isAdmin || currentUser?.branchAccess === 'all' || currentUser?.branchAccess === b.id}
-									<option value={b.id}>{b.name}</option>
-								{/if}
-							{/each}
-							{#if isAdmin || currentUser?.branchAccess === 'all'}
-								<option value="all">All Branches</option>
-							{/if}
-						</select>
-					</div>
-				</div>
-
-				<div class="grid gap-3 sm:grid-cols-2">
-					<div class="space-y-1.5">
-						<Label for="edit-title">Job title</Label>
-						<Input id="edit-title" name="jobTitle" value={editTarget.jobTitle} />
-					</div>
-					<div class="space-y-1.5">
-						<Label for="edit-phone">Phone</Label>
-						<Input id="edit-phone" name="phone" value={editTarget.phone} />
-					</div>
-				</div>
-
-				<!-- Rota & Contractual Obligations -->
-				<div class="space-y-3 rounded-xl border border-border-sage bg-surface-subtle p-3.5">
-					<p class="text-xs font-semibold text-pine-dark">Rota &amp; Contractual Obligations</p>
-					<div class="grid gap-3 sm:grid-cols-2">
-						<div class="space-y-1">
-							<Label for="edit-contract-type" class="text-xs">Contract type</Label>
-							<select
-								id="edit-contract-type"
-								name="contractType"
-								class="h-9 w-full rounded-lg border border-border-mid bg-white px-2.5 text-xs"
-							>
-								{#each CONTRACT_TYPES as ct (ct)}
-									<option value={ct} selected={ct === editTarget.schedulingProfile.contractType}>
-										{CONTRACT_TYPE_LABELS[ct]}
-									</option>
-								{/each}
-							</select>
-						</div>
-						<div class="space-y-1">
-							<Label for="edit-rota-role" class="text-xs">Default rota role</Label>
-							<select
-								id="edit-rota-role"
-								name="defaultRoleLabel"
-								class="h-9 w-full rounded-lg border border-border-mid bg-white px-2.5 text-xs"
-							>
-								{#each ROTA_ROLE_PRESETS as preset (preset)}
-									<option
-										value={preset}
-										selected={preset === editTarget.schedulingProfile.defaultRoleLabel}
-									>
-										{preset}
-									</option>
-								{/each}
-							</select>
-						</div>
-					</div>
-					<div class="grid gap-3 sm:grid-cols-2">
-						<div class="space-y-1">
-							<Label for="edit-min-hrs" class="text-xs">Min weekly hours</Label>
-							<Input
-								id="edit-min-hrs"
-								name="minWeeklyHrs"
-								type="number"
-								min="0"
-								max="80"
-								step="0.5"
-								value={String(editTarget.schedulingProfile.minWeeklyHrs)}
-								class="bg-white"
-							/>
-						</div>
-						<div class="space-y-1">
-							<Label for="edit-max-hrs" class="text-xs">Max weekly hours (optional)</Label>
-							<Input
-								id="edit-max-hrs"
-								name="maxWeeklyHrs"
-								type="number"
-								min="0"
-								max="80"
-								step="0.5"
-								value={editTarget.schedulingProfile.maxWeeklyHrs !== null
-									? String(editTarget.schedulingProfile.maxWeeklyHrs)
-									: ''}
-								placeholder="No cap"
-								class="bg-white"
-							/>
-						</div>
-					</div>
-					<div class="flex flex-wrap items-center gap-4 text-xs text-ink-primary">
-						<label class="flex items-center gap-1.5">
-							<input
-								type="checkbox"
-								name="canOpen"
-								checked={editTarget.schedulingProfile.canOpen}
-								class="accent-sage-accent"
-							/>
-							<span>Keyholder / Can Open</span>
-						</label>
-						<label class="flex items-center gap-1.5">
-							<input
-								type="checkbox"
-								name="canClose"
-								checked={editTarget.schedulingProfile.canClose}
-								class="accent-sage-accent"
-							/>
-							<span>Keyholder / Can Close</span>
-						</label>
-					</div>
-					<div class="space-y-1">
-						<span class="text-xs font-medium text-ink-primary">Recurring unavailable days</span>
-						<div class="flex flex-wrap gap-2">
-							{#each DAY_KEYS as day (day)}
-								<label
-									class="flex items-center gap-1 rounded-md border border-border-mid bg-white px-2 py-1 text-xs"
-								>
-									<input
-										type="checkbox"
-										name={`unavail_${day}`}
-										checked={editTarget.schedulingProfile.unavailableDays.includes(day)}
-										class="accent-sage-accent"
-									/>
-									<span>{day}</span>
-								</label>
-							{/each}
-						</div>
-					</div>
-					<div class="space-y-1">
-						<Label for="edit-sched-notes" class="text-xs">Scheduling notes</Label>
-						<Input
-							id="edit-sched-notes"
-							name="schedulingNotes"
-							value={editTarget.schedulingProfile.schedulingNotes}
-							placeholder="e.g. No close-to-open shifts, prefers AM shifts, uni Tue–Wed"
-							class="bg-white text-xs"
-						/>
-					</div>
-				</div>
-
-				<PermissionEditor
-					{currentUser}
-					targetRole={editRole}
-					customPermissions={editTarget.customPermissions}
-				/>
-
-				<Dialog.Footer>
-					<Button type="button" variant="outline" onclick={() => (editTarget = null)}>
-						Cancel
-					</Button>
-					<Button type="submit" class="bg-sage-accent text-white hover:bg-sage-hover">
-						Save Changes
-					</Button>
-				</Dialog.Footer>
-			</form>
-		{/if}
-	</Dialog.Content>
-</Dialog.Root>
-
-<!-- MODAL 3: RESET PASSWORD -->
-<Dialog.Root
-	open={Boolean(resetTarget)}
-	onOpenChange={(open) => {
-		if (!open) resetTarget = null;
-	}}
->
-	<Dialog.Content class="sm:max-w-md">
-		{#if resetTarget}
-			<Dialog.Header>
-				<Dialog.Title class="text-pine-dark">Reset Password</Dialog.Title>
-				<Dialog.Description>
-					Set a new password for <strong>{resetTarget.name}</strong>. All existing active sessions
-					will be revoked immediately.
-				</Dialog.Description>
-			</Dialog.Header>
-
-			<form method="POST" action="?/resetPassword" use:enhance class="space-y-4">
-				<input type="hidden" name="targetUserId" value={resetTarget.id} />
-
-				<div class="space-y-1.5">
-					<Label for="reset-pw">New password (min 8 characters)</Label>
-					<Input
-						id="reset-pw"
-						name="newPassword"
-						type="password"
-						minlength={8}
-						required
-						placeholder="Enter new password"
-					/>
-				</div>
-
-				<Dialog.Footer>
-					<Button type="button" variant="outline" onclick={() => (resetTarget = null)}>
-						Cancel
-					</Button>
-					<Button type="submit" class="bg-sage-accent text-white hover:bg-sage-hover">
-						Reset Password
-					</Button>
-				</Dialog.Footer>
-			</form>
-		{/if}
-	</Dialog.Content>
-</Dialog.Root>
-
-<!-- MODAL 4: DELETE CONFIRMATION (ADMIN ONLY) -->
-<Dialog.Root
-	open={Boolean(deleteTarget)}
-	onOpenChange={(open) => {
-		if (!open) deleteTarget = null;
-	}}
->
-	<Dialog.Content class="sm:max-w-md">
-		{#if deleteTarget}
-			<Dialog.Header>
-				<Dialog.Title class="text-status-danger">Delete User Account</Dialog.Title>
-				<Dialog.Description>
-					Permanently delete <strong>{deleteTarget.name}</strong> ({deleteTarget.email})? This
-					action cannot be undone. Consider deactivating the account instead to preserve history.
-				</Dialog.Description>
-			</Dialog.Header>
-
-			<form method="POST" action="?/deleteUser" use:enhance class="mt-2">
-				<input type="hidden" name="targetUserId" value={deleteTarget.id} />
-				<Dialog.Footer>
-					<Button type="button" variant="outline" onclick={() => (deleteTarget = null)}>
-						Cancel
-					</Button>
-					<Button type="submit" class="bg-status-danger text-white hover:bg-status-danger/90">
-						Permanently Delete
-					</Button>
-				</Dialog.Footer>
-			</form>
-		{/if}
 	</Dialog.Content>
 </Dialog.Root>

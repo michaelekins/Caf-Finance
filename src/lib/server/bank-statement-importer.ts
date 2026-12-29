@@ -48,18 +48,24 @@ function mapStatementOutputToRows(
 			: `${parsed.bankName} ${parsed.format.toUpperCase()} Import`);
 
 	const rows: ParsedRbsCsvRow[] = [];
-	parsed.rows.forEach((row, idx) => {
-		if (!row.date) return;
+	const occurrenceCounts = new Map<string, number>();
+	for (const row of parsed.rows) {
+		if (!row.date) continue;
 		const description = [row.description, row.counterparty, row.reference]
 			.filter((part, i, arr) => Boolean(part) && arr.indexOf(part) === i)
 			.join(' — ')
 			.trim();
-		if (!description) return;
+		if (!description) continue;
 
 		const amountPounds = round2(row.amountPence / 100);
 		const paidIn = row.direction === 'credit' ? amountPounds : 0;
 		const withdrawn = row.direction === 'debit' ? amountPounds : 0;
 		const balance = row.runningBalancePence !== null ? round2(row.runningBalancePence / 100) : 0;
+
+		const normalizedDesc = description.replace(/\s+/g, ' ').trim().toUpperCase();
+		const contentKey = `${row.date}|${paidIn.toFixed(2)}|${withdrawn.toFixed(2)}|${normalizedDesc}`;
+		const occurrence = (occurrenceCounts.get(contentKey) ?? 0) + 1;
+		occurrenceCounts.set(contentKey, occurrence);
 
 		const numericExternal =
 			row.externalId && /^\d+$/.test(row.externalId) ? Number(row.externalId) : Number.NaN;
@@ -67,9 +73,7 @@ function mapStatementOutputToRows(
 			Number.isInteger(numericExternal) && numericExternal > 0 && numericExternal < 2_000_000_000
 				? numericExternal
 				: stableHashInt(
-						row.externalId
-							? `${parsed.bankName}|${row.externalId}`
-							: `${row.date}|${description}|${paidIn.toFixed(2)}|${withdrawn.toFixed(2)}|${balance.toFixed(2)}|${idx}`
+						row.externalId ? `${parsed.bankName}|${row.externalId}` : `${contentKey}|${occurrence}`
 					);
 
 		const cls = autoClassifyBankRow(description, paidIn, withdrawn, rules);
@@ -88,7 +92,7 @@ function mapStatementOutputToRows(
 			supplier: cls.supplier,
 			costBehavior: cls.costBehavior
 		});
-	});
+	}
 
 	return {
 		bankName: parsed.bankName,

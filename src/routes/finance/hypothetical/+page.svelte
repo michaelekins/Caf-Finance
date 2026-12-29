@@ -24,6 +24,7 @@
 	);
 
 	let selectedPresetId = $state<HypotheticalPresetId>('full_fix');
+	let activeSavedScenarioId = $state<string | null>(null);
 	let leversInitialized = $state(false);
 	let levers = $state<HypotheticalLevers>({
 		revenueDeltaPct: 0,
@@ -56,8 +57,41 @@
 		const found = hydratedPresets.find((p) => p.id === id);
 		if (!found) return;
 		selectedPresetId = id;
+		activeSavedScenarioId = null;
 		levers = { ...found.levers };
 	}
+
+	function loadSavedScenario(saved: PageProps['data']['savedScenarios'][number]): void {
+		const cfg = saved.configJson as Record<string, unknown>;
+		const num = (key: string, fallback: number): number => {
+			const v = Number(cfg[key]);
+			return Number.isFinite(v) ? v : fallback;
+		};
+		levers = {
+			revenueDeltaPct: num('revenueDeltaPct', levers.revenueDeltaPct),
+			pricingDeltaPct: num('pricingDeltaPct', levers.pricingDeltaPct),
+			foodGpPct: num('foodGpPct', levers.foodGpPct),
+			labourDeltaPct: num('labourDeltaPct', levers.labourDeltaPct),
+			quarterlyRent: num('quarterlyRent', levers.quarterlyRent),
+			utilitiesMonthly: num('utilitiesMonthly', levers.utilitiesMonthly),
+			debtMonthly: num('debtMonthly', levers.debtMonthly),
+			directorDrawMonthly: num('directorDrawMonthly', levers.directorDrawMonthly)
+		};
+		staffPerHour = num('staffPerHour', staffPerHour);
+		loadedHourlyWage = num('loadedHourlyWage', loadedHourlyWage);
+		hourlyPowerCost = num('hourlyPowerCost', hourlyPowerCost);
+		scenarioName = saved.name;
+		activeSavedScenarioId = saved.id;
+	}
+
+	const serializedScenarioConfig = $derived(
+		JSON.stringify({
+			...levers,
+			staffPerHour,
+			loadedHourlyWage,
+			hourlyPowerCost
+		})
+	);
 
 	const customRows = $derived(projectHypothetical(data.baseMonths, levers));
 
@@ -227,7 +261,7 @@
 
 		<div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
 			{#each scenarioSummaries as preset (preset.id)}
-				{#if selectedPresetId === preset.id}
+				{#if selectedPresetId === preset.id && !activeSavedScenarioId}
 					<button
 						type="button"
 						onclick={() => selectPreset(preset.id)}
@@ -262,6 +296,25 @@
 				{/if}
 			{/each}
 		</div>
+
+		{#if data.savedScenarios.length > 0}
+			<div class="mt-3 flex flex-wrap items-center gap-2 border-t border-border-sage/70 pt-3">
+				<span class="text-[11px] font-semibold text-ink-muted uppercase">Saved Scenarios:</span>
+				{#each data.savedScenarios as saved (saved.id)}
+					<button
+						type="button"
+						onclick={() => loadSavedScenario(saved)}
+						class={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+							activeSavedScenarioId === saved.id
+								? 'border-pine-dark bg-pine-dark text-white'
+								: 'border-border-strong bg-surface-tint text-ink-primary hover:bg-surface-banner'
+						}`}
+					>
+						{saved.name}
+					</button>
+				{/each}
+			</div>
+		{/if}
 	</section>
 
 	<!-- Live Scenario Runway ANDON -->
@@ -399,7 +452,7 @@
 						bind:value={scenarioName}
 						class="w-36 rounded-lg border border-border-mid px-2 py-1 text-xs"
 					/>
-					<input type="hidden" name="configJson" value={JSON.stringify(levers)} />
+					<input type="hidden" name="configJson" value={serializedScenarioConfig} />
 					<button
 						type="submit"
 						class="inline-flex items-center gap-1 rounded-lg bg-sage-accent px-2.5 py-1 text-xs font-semibold text-white hover:bg-sage-hover"

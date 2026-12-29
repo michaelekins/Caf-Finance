@@ -78,24 +78,6 @@ export const actions: Actions = {
 		}
 	},
 
-	updateOrderStatus: async ({ request, locals }) => {
-		const ctx = requirePermission(locals, 'procurement', 'approveOrder');
-		const actor = toStoreActor(ctx.user);
-
-		try {
-			const fd = await request.formData();
-			const poId = String(fd.get('poId') || '').trim();
-			const status = String(fd.get('status') || '').trim() as
-				'draft' | 'approved' | 'sent' | 'partially_received' | 'received' | 'cancelled';
-			await procurementStore.updatePurchaseOrderStatus(actor, poId, status);
-			return { ok: true, action: 'updateOrderStatus' };
-		} catch (err) {
-			return fail(400, {
-				error: err instanceof Error ? err.message : 'Failed to update order status.'
-			});
-		}
-	},
-
 	spotCount: async ({ request, locals }) => {
 		const ctx = requirePermission(locals, 'procurement', 'createOrder');
 		const actor = toStoreActor(ctx.user);

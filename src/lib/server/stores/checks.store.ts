@@ -1536,45 +1536,6 @@ export async function inspectCheckCompletion(
 	};
 }
 
-export async function verifyCheckCompletion(
-	actor: StoreActor,
-	completionId: string
-): Promise<CheckCompletionRow> {
-	assertStoreAccess(actor, { resource: 'checks', action: 'verify' });
-
-	const [existing] = await db
-		.select()
-		.from(schema.checkCompletions)
-		.where(eq(schema.checkCompletions.id, completionId))
-		.limit(1);
-	if (!existing) error(404, 'Check completion record not found');
-
-	assertStoreAccess(actor, { resource: 'checks', action: 'verify', branchId: existing.branchId });
-
-	const [updated] = await db
-		.update(schema.checkCompletions)
-		.set({
-			workflowStatus: 'completed',
-			verifiedByUserId: actor.id,
-			verifiedByName: actor.displayName || actor.name,
-			verifiedAt: new Date()
-		})
-		.where(eq(schema.checkCompletions.id, completionId))
-		.returning();
-
-	await writeAuditLog({
-		actor,
-		eventType: 'check_verified',
-		severity: 'admin',
-		branch: existing.branchId,
-		targetName: existing.id,
-		detail: `Verified compliance check completion on ${existing.checkDate} (originally logged by ${existing.completedByName})`
-	});
-
-	if (!updated) throw new Error('Check completion not found.');
-	return updated;
-}
-
 export async function setStaffTaskSkillGrade(
 	actor: StoreActor,
 	input: {

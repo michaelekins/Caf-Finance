@@ -389,27 +389,6 @@ export const actions: Actions = {
 		}
 	},
 
-	verifyCompletion: async ({ locals, request }) => {
-		const ctx = requirePermission(locals, 'checks', 'verify');
-		const actor = toStoreActor(ctx.user);
-		const fd = await request.formData();
-		const completionId = String(fd.get('completionId') ?? '').trim();
-
-		if (!completionId) {
-			return fail(400, { action: 'verifyCompletion', error: 'Completion ID is required' });
-		}
-
-		try {
-			await checksStore.verifyCheckCompletion(actor, completionId);
-			return {
-				action: 'verifyCompletion',
-				success: 'Check completion verified.'
-			};
-		} catch (err) {
-			return mapActionError('verifyCompletion', err);
-		}
-	},
-
 	createTemplate: async ({ locals, request }) => {
 		const ctx = requirePermission(locals, 'checks', 'manageTemplates');
 		const actor = toStoreActor(ctx.user);

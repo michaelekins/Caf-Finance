@@ -52,7 +52,15 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		}
 
 		if (mode === 'commit') {
-			const result = await financeStore.importBankTransactions(actor, preview.rows);
+			const orgSettings = await settingsStore.getOrganisationSettings();
+			const result = await financeStore.importBankTransactions(actor, preview.rows, {
+				fileName: fileName || stmtLabel || undefined,
+				accountNumber: orgSettings.defaultBankAccount || undefined,
+				periodStart: preview.periodStart,
+				periodEnd: preview.periodEnd,
+				openingBalance: preview.openingBalance,
+				closingBalance: preview.closingBalance
+			});
 			return json({
 				ok: true,
 				committed: true,

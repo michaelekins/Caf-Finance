@@ -435,6 +435,7 @@ export function parseRbsStatementCsv(
 	if (idxDate === -1 || idxDesc === -1) return [];
 
 	const rows: ParsedRbsCsvRow[] = [];
+	const occurrenceCounts = new Map<string, number>();
 	for (let i = 1; i < rawLines.length; i++) {
 		const rawLine = rawLines[i];
 		if (!rawLine) continue;
@@ -458,13 +459,16 @@ export function parseRbsStatementCsv(
 		const balance =
 			idxBalance !== -1 ? Number((cols[idxBalance] ?? '0').replace(/[^0-9.-]/g, '')) || 0 : 0;
 
+		const normalizedDesc = description.replace(/\s+/g, ' ').trim().toUpperCase();
+		const contentKey = `${txnDate}|${round2(paidIn).toFixed(2)}|${round2(withdrawn).toFixed(2)}|${normalizedDesc}`;
+		const occurrence = (occurrenceCounts.get(contentKey) ?? 0) + 1;
+		occurrenceCounts.set(contentKey, occurrence);
+
 		const parsedId = idxId !== -1 ? Number((cols[idxId] ?? '').replace(/[^0-9]/g, '')) : Number.NaN;
 		const externalTxnId =
 			Number.isInteger(parsedId) && parsedId > 0
 				? parsedId
-				: stableHashInt(
-						`${txnDate}|${description}|${paidIn.toFixed(2)}|${withdrawn.toFixed(2)}|${balance.toFixed(2)}|${i}`
-					);
+				: stableHashInt(`${contentKey}|${occurrence}`);
 
 		const cls = autoClassifyBankRow(description, paidIn, withdrawn, rules);
 		rows.push({

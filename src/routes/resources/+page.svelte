@@ -1,9 +1,17 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import type { PageData } from './$types';
+	import type { PageProps } from './$types';
 
-	let { data }: { data: PageData } = $props();
+	let { data, form }: PageProps = $props();
 	let activeTab = $state<'stock' | 'commitments' | 'intel'>('stock');
+	let tabSynced = $state(false);
+
+	$effect(() => {
+		if (!tabSynced) {
+			activeTab = data.canInventory ? 'stock' : data.canCommitments ? 'commitments' : 'intel';
+			tabSynced = true;
+		}
+	});
 
 	const lowStockCount = $derived(
 		data.inventory.filter((item) => item.currentQty <= item.reorderPoint).length
@@ -40,17 +48,36 @@
 		</div>
 	</header>
 
+	{#if form?.success}
+		<div
+			class="rounded-xl border border-[#147852]/40 bg-[#E6F5EE] px-4 py-3 text-sm font-semibold text-[#17221D]"
+			role="status"
+		>
+			{form.success}
+		</div>
+	{/if}
+	{#if form?.error}
+		<div
+			class="rounded-xl border border-[#C0322B]/50 bg-[#FCEBEC] px-4 py-3 text-sm font-semibold text-[#17221D]"
+			role="alert"
+		>
+			{form.error}
+		</div>
+	{/if}
+
 	{#if data.canCommitments || data.canMarketIntel}
 		<nav class="flex flex-wrap gap-2 border-b border-[#D5E2DC] pb-3">
-			<button
-				type="button"
-				onclick={() => (activeTab = 'stock')}
-				class="rounded-lg px-4 py-2 text-sm font-medium transition {activeTab === 'stock'
-					? 'bg-[#2E6F56] text-white'
-					: 'bg-[#EAF2EE] text-[#17221D] hover:bg-[#D5E2DC]'}"
-			>
-				Stock &amp; Holdings
-			</button>
+			{#if data.canInventory}
+				<button
+					type="button"
+					onclick={() => (activeTab = 'stock')}
+					class="rounded-lg px-4 py-2 text-sm font-medium transition {activeTab === 'stock'
+						? 'bg-[#2E6F56] text-white'
+						: 'bg-[#EAF2EE] text-[#17221D] hover:bg-[#D5E2DC]'}"
+				>
+					Stock &amp; Holdings
+				</button>
+			{/if}
 			{#if data.canCommitments}
 				<button
 					type="button"
@@ -76,7 +103,7 @@
 		</nav>
 	{/if}
 
-	{#if activeTab === 'stock'}
+	{#if activeTab === 'stock' && data.canInventory}
 		<section class="space-y-4">
 			<div class="overflow-hidden rounded-xl border border-[#D5E2DC] bg-white shadow-xs">
 				<table class="w-full text-left text-sm">
@@ -89,14 +116,21 @@
 							{#if data.canCost}
 								<th class="px-4 py-3">Unit Cost</th>
 							{/if}
-							<th class="px-4 py-3 text-right">Quick Count</th>
+							{#if data.canCount}
+								<th class="px-4 py-3 text-right">Quick Count</th>
+							{/if}
 						</tr>
 					</thead>
 					<tbody class="divide-y divide-[#D5E2DC]">
 						{#if data.inventory.length === 0}
 							<tr>
-								<td colspan={data.canCost ? 6 : 5} class="px-4 py-8 text-center text-[#4C6158]">
-									No stock items tracked yet. Add your first item below.
+								<td
+									colspan={4 + (data.canCost ? 1 : 0) + (data.canCount ? 1 : 0)}
+									class="px-4 py-8 text-center text-[#4C6158]"
+								>
+									No stock items tracked yet.{data.canManagePar
+										? ' Add your first item below.'
+										: ''}
 								</td>
 							</tr>
 						{:else}
@@ -128,30 +162,32 @@
 												: '—'}
 										</td>
 									{/if}
-									<td class="px-4 py-3 text-right">
-										<form
-											method="POST"
-											action="?/updateCount"
-											use:enhance
-											class="inline-flex items-center gap-2"
-										>
-											<input type="hidden" name="itemId" value={item.id} />
-											<input
-												type="number"
-												step="0.5"
-												min="0"
-												name="currentQty"
-												value={item.currentQty}
-												class="w-20 rounded-lg border border-[#BACDC4] bg-[#EEF5FF] px-2 py-1 text-right text-sm"
-											/>
-											<button
-												type="submit"
-												class="rounded-lg bg-[#2E6F56] px-3 py-1 text-xs font-semibold text-white hover:bg-[#235844]"
+									{#if data.canCount}
+										<td class="px-4 py-3 text-right">
+											<form
+												method="POST"
+												action="?/updateCount"
+												use:enhance
+												class="inline-flex items-center gap-2"
 											>
-												Save
-											</button>
-										</form>
-									</td>
+												<input type="hidden" name="itemId" value={item.id} />
+												<input
+													type="number"
+													step="0.5"
+													min="0"
+													name="currentQty"
+													value={item.currentQty}
+													class="w-20 rounded-lg border border-[#BACDC4] bg-[#EEF5FF] px-2 py-1 text-right text-sm"
+												/>
+												<button
+													type="submit"
+													class="rounded-lg bg-[#2E6F56] px-3 py-1 text-xs font-semibold text-white hover:bg-[#235844]"
+												>
+													Save
+												</button>
+											</form>
+										</td>
+									{/if}
 								</tr>
 							{/each}
 						{/if}
@@ -159,54 +195,56 @@
 				</table>
 			</div>
 
-			<form
-				method="POST"
-				action="?/addInventoryItem"
-				use:enhance
-				class="grid gap-3 rounded-xl border border-[#D5E2DC] bg-[#F4F8F6] p-4 sm:grid-cols-6"
-			>
-				<input
-					name="name"
-					required
-					placeholder="Item name (e.g. Whole Milk 2L)"
-					class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm sm:col-span-2"
-				/>
-				<input
-					name="category"
-					placeholder="Category"
-					value="General"
-					class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
-				/>
-				<input
-					name="parLevel"
-					type="number"
-					step="0.5"
-					placeholder="Target level"
-					class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
-				/>
-				<input
-					name="reorderPoint"
-					type="number"
-					step="0.5"
-					placeholder="Reorder pt"
-					class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
-				/>
-				{#if data.canCost}
+			{#if data.canManagePar}
+				<form
+					method="POST"
+					action="?/addInventoryItem"
+					use:enhance
+					class="grid gap-3 rounded-xl border border-[#D5E2DC] bg-[#F4F8F6] p-4 sm:grid-cols-6"
+				>
 					<input
-						name="unitCostGbp"
-						type="number"
-						step="0.01"
-						placeholder="Unit £"
+						name="name"
+						required
+						placeholder="Item name (e.g. Whole Milk 2L)"
+						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm sm:col-span-2"
+					/>
+					<input
+						name="category"
+						placeholder="Category"
+						value="General"
 						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
 					/>
-				{/if}
-				<button
-					type="submit"
-					class="rounded-lg bg-[#2E6F56] px-4 py-2 text-sm font-semibold text-white hover:bg-[#235844]"
-				>
-					+ Add Stock Item
-				</button>
-			</form>
+					<input
+						name="parLevel"
+						type="number"
+						step="0.5"
+						placeholder="Target level"
+						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
+					/>
+					<input
+						name="reorderPoint"
+						type="number"
+						step="0.5"
+						placeholder="Reorder pt"
+						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
+					/>
+					{#if data.canCost}
+						<input
+							name="unitCostGbp"
+							type="number"
+							step="0.01"
+							placeholder="Unit £"
+							class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
+						/>
+					{/if}
+					<button
+						type="submit"
+						class="rounded-lg bg-[#2E6F56] px-4 py-2 text-sm font-semibold text-white hover:bg-[#235844]"
+					>
+						+ Add Stock Item
+					</button>
+				</form>
+			{/if}
 		</section>
 	{/if}
 
@@ -252,54 +290,56 @@
 				</table>
 			</div>
 
-			<form
-				method="POST"
-				action="?/addCommitment"
-				use:enhance
-				class="grid gap-3 rounded-xl border border-[#D5E2DC] bg-[#F4F8F6] p-4 sm:grid-cols-6"
-			>
-				<input
-					name="title"
-					required
-					placeholder="Title (e.g. Battlefield Lease)"
-					class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm sm:col-span-2"
-				/>
-				<input
-					name="counterparty"
-					required
-					placeholder="Landlord / Provider"
-					class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
-				/>
-				<select
-					name="category"
-					class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
+			{#if data.canManageCommitments}
+				<form
+					method="POST"
+					action="?/addCommitment"
+					use:enhance
+					class="grid gap-3 rounded-xl border border-[#D5E2DC] bg-[#F4F8F6] p-4 sm:grid-cols-6"
 				>
-					<option value="lease">Lease</option>
-					<option value="utility">Utility</option>
-					<option value="insurance">Insurance</option>
-					<option value="equipment_finance">Equipment</option>
-					<option value="software">Software</option>
-					<option value="other">Other</option>
-				</select>
-				<input
-					name="monthlyCostGbp"
-					type="number"
-					step="0.01"
-					placeholder="£ / month"
-					class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
-				/>
-				<input
-					name="renewalDate"
-					type="date"
-					class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
-				/>
-				<button
-					type="submit"
-					class="rounded-lg bg-[#2E6F56] px-4 py-2 text-sm font-semibold text-white hover:bg-[#235844] sm:col-span-2"
-				>
-					+ Add Commitment
-				</button>
-			</form>
+					<input
+						name="title"
+						required
+						placeholder="Title (e.g. Battlefield Lease)"
+						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm sm:col-span-2"
+					/>
+					<input
+						name="counterparty"
+						required
+						placeholder="Landlord / Provider"
+						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
+					/>
+					<select
+						name="category"
+						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
+					>
+						<option value="lease">Lease</option>
+						<option value="utility">Utility</option>
+						<option value="insurance">Insurance</option>
+						<option value="equipment_finance">Equipment</option>
+						<option value="software">Software</option>
+						<option value="other">Other</option>
+					</select>
+					<input
+						name="monthlyCostGbp"
+						type="number"
+						step="0.01"
+						placeholder="£ / month"
+						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
+					/>
+					<input
+						name="renewalDate"
+						type="date"
+						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
+					/>
+					<button
+						type="submit"
+						class="rounded-lg bg-[#2E6F56] px-4 py-2 text-sm font-semibold text-white hover:bg-[#235844] sm:col-span-2"
+					>
+						+ Add Commitment
+					</button>
+				</form>
+			{/if}
 		</section>
 	{/if}
 
@@ -340,45 +380,50 @@
 				</table>
 			</div>
 
-			<form
-				method="POST"
-				action="?/addObservation"
-				use:enhance
-				class="grid gap-3 rounded-xl border border-[#D5E2DC] bg-[#F4F8F6] p-4 sm:grid-cols-5"
-			>
-				<select name="source" class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm">
-					<option value="competitor_scrape">Competitor</option>
-					<option value="supplier_invoice">Supplier Invoice</option>
-					<option value="market_benchmark">Market Benchmark</option>
-					<option value="manual">Manual</option>
-				</select>
-				<input
-					name="entityName"
-					required
-					placeholder="Competitor / Supplier"
-					class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
-				/>
-				<input
-					name="itemLabel"
-					required
-					placeholder="Item (e.g. Flat White)"
-					class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
-				/>
-				<input
-					name="observedPriceGbp"
-					type="number"
-					step="0.01"
-					required
-					placeholder="Price £"
-					class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
-				/>
-				<button
-					type="submit"
-					class="rounded-lg bg-[#2E6F56] px-4 py-2 text-sm font-semibold text-white hover:bg-[#235844]"
+			{#if data.canManageMarketIntel}
+				<form
+					method="POST"
+					action="?/addObservation"
+					use:enhance
+					class="grid gap-3 rounded-xl border border-[#D5E2DC] bg-[#F4F8F6] p-4 sm:grid-cols-5"
 				>
-					+ Log Price
-				</button>
-			</form>
+					<select
+						name="source"
+						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
+					>
+						<option value="competitor_scrape">Competitor</option>
+						<option value="supplier_invoice">Supplier Invoice</option>
+						<option value="market_benchmark">Market Benchmark</option>
+						<option value="manual">Manual</option>
+					</select>
+					<input
+						name="entityName"
+						required
+						placeholder="Competitor / Supplier"
+						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
+					/>
+					<input
+						name="itemLabel"
+						required
+						placeholder="Item (e.g. Flat White)"
+						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
+					/>
+					<input
+						name="observedPriceGbp"
+						type="number"
+						step="0.01"
+						required
+						placeholder="Price £"
+						class="rounded-lg border border-[#BACDC4] bg-white px-3 py-2 text-sm"
+					/>
+					<button
+						type="submit"
+						class="rounded-lg bg-[#2E6F56] px-4 py-2 text-sm font-semibold text-white hover:bg-[#235844]"
+					>
+						+ Log Price
+					</button>
+				</form>
+			{/if}
 		</section>
 	{/if}
 </div>

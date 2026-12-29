@@ -952,48 +952,132 @@ export interface BankTransactionImportRow {
 	costBehavior: string;
 }
 
+export interface BankStatementImportMetadata {
+	fileName?: string;
+	accountNumber?: string;
+	statementDate?: string;
+	periodStart?: string | null;
+	periodEnd?: string | null;
+	openingBalance?: number | null;
+	closingBalance?: number | null;
+}
+
 export async function importBankTransactions(
 	actor: StoreActor,
-	rows: readonly BankTransactionImportRow[]
-): Promise<{ insertedCount: number; skippedCount: number }> {
+	rows: readonly BankTransactionImportRow[],
+	metadata?: BankStatementImportMetadata
+): Promise<{ insertedCount: number; skippedCount: number; statementId: string | null }> {
 	assertStoreAccess(actor, { resource: 'finance', action: 'importBankCsv' });
 	if (rows.length === 0) {
-		return { insertedCount: 0, skippedCount: 0 };
+		return { insertedCount: 0, skippedCount: 0, statementId: null };
 	}
 
-	const inserted = await db
-		.insert(schema.bankTransactions)
-		.values(
-			rows.map((r) => ({
-				externalTxnId: r.externalTxnId,
-				txnDate: r.txnDate,
-				month: r.month,
-				stmtLabel: r.stmtLabel,
-				description: r.description,
-				paidIn: toNumericString(r.paidIn),
-				withdrawn: toNumericString(r.withdrawn),
-				balance: toNumericString(r.balance),
-				flowType: r.flowType,
-				category: r.category,
-				subcat: r.subcat,
-				supplier: r.supplier,
-				costBehavior: r.costBehavior
-			}))
-		)
-		.onConflictDoNothing({ target: schema.bankTransactions.externalTxnId })
-		.returning({ id: schema.bankTransactions.id });
+	const sortedDates = rows
+		.map((r) => r.txnDate)
+		.filter(Boolean)
+		.sort();
+	const periodStart = metadata?.periodStart || sortedDates[0] || rows[0]!.txnDate;
+	const periodEnd = metadata?.periodEnd || sortedDates[sortedDates.length - 1] || periodStart;
+	const totalPaidIn = round2(rows.reduce((sum, r) => sum + r.paidIn, 0));
+	const totalWithdrawn = round2(rows.reduce((sum, r) => sum + r.withdrawn, 0));
+	const lastRow = rows[rows.length - 1]!;
+	const newBalance =
+		typeof metadata?.closingBalance === 'number' && Number.isFinite(metadata.closingBalance)
+			? round2(metadata.closingBalance)
+			: round2(lastRow.balance);
+	const prevBalance =
+		typeof metadata?.openingBalance === 'number' && Number.isFinite(metadata.openingBalance)
+			? round2(metadata.openingBalance)
+			: round2(newBalance - totalPaidIn + totalWithdrawn);
+	const fileName =
+		metadata?.fileName?.trim() ||
+		rows[0]?.stmtLabel?.trim() ||
+		`Import ${periodStart} to ${periodEnd}`;
+	const statementDate = metadata?.statementDate?.trim() || periodEnd;
+	const accountNumber = metadata?.accountNumber?.trim() || '19241641';
+
+	const { inserted, statementId } = await db.transaction(async (tx) => {
+		const insertedRows = await tx
+			.insert(schema.bankTransactions)
+			.values(
+				rows.map((r) => ({
+					externalTxnId: r.externalTxnId,
+					txnDate: r.txnDate,
+					month: r.month,
+					stmtLabel: r.stmtLabel,
+					description: r.description,
+					paidIn: toNumericString(r.paidIn),
+					withdrawn: toNumericString(r.withdrawn),
+					balance: toNumericString(r.balance),
+					flowType: r.flowType,
+					category: r.category,
+					subcat: r.subcat,
+					supplier: r.supplier,
+					costBehavior: r.costBehavior
+				}))
+			)
+			.onConflictDoNothing({ target: schema.bankTransactions.externalTxnId })
+			.returning({ id: schema.bankTransactions.id });
+
+		let stmtId: string | null = null;
+		if (insertedRows.length > 0) {
+			const [stmt] = await tx
+				.insert(schema.bankStatements)
+				.values({
+					fileName,
+					accountNumber,
+					statementDate,
+					periodStart,
+					periodEnd,
+					prevBalance: toNumericString(prevBalance),
+					paidIn: toNumericString(totalPaidIn),
+					withdrawn: toNumericString(totalWithdrawn),
+					newBalance: toNumericString(newBalance),
+					txnCount: insertedRows.length
+				})
+				.onConflictDoUpdate({
+					target: [schema.bankStatements.fileName],
+					set: {
+						periodStart,
+						periodEnd,
+						prevBalance: toNumericString(prevBalance),
+						paidIn: toNumericString(totalPaidIn),
+						withdrawn: toNumericString(totalWithdrawn),
+						newBalance: toNumericString(newBalance),
+						txnCount: sql`${schema.bankStatements.txnCount} + ${insertedRows.length}`
+					}
+				})
+				.returning({ id: schema.bankStatements.id });
+
+			if (stmt) {
+				stmtId = stmt.id;
+				await tx
+					.update(schema.bankTransactions)
+					.set({ statementId: stmt.id })
+					.where(
+						inArray(
+							schema.bankTransactions.id,
+							insertedRows.map((r) => r.id)
+						)
+					);
+			}
+		}
+
+		return { inserted: insertedRows, statementId: stmtId };
+	});
 
 	await writeAuditLog({
 		actor,
 		eventType: 'bank_csv_imported',
 		severity: 'admin',
 		branch: 'all',
-		targetName: `${rows.length} rows`,
-		detail: `Imported bank statement CSV batch (${inserted.length} new, ${rows.length - inserted.length} existing skipped)`
+		targetName: fileName,
+		detail: `Imported bank statement "${fileName}" (${inserted.length} new, ${rows.length - inserted.length} existing skipped)`
 	});
 
 	return {
 		insertedCount: inserted.length,
-		skippedCount: rows.length - inserted.length
+		skippedCount: rows.length - inserted.length,
+		statementId
 	};
 }

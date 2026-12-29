@@ -491,44 +491,6 @@ export function getAllowedFinanceTabs(
 	);
 }
 
-export function canAccessRoute(
-	subject: PermissionSubject | null | undefined,
-	pathname: string
-): boolean {
-	if (!subject || subject.active === false) {
-		return pathname.startsWith('/auth/') || pathname === '/login';
-	}
-
-	if (pathname === '/' || pathname === '') return true;
-	if (pathname.startsWith('/auth/') || pathname === '/login') return true;
-	if (pathname.startsWith('/fridge')) return hasPermission(subject, 'fridge', 'read');
-	if (pathname.startsWith('/checks')) return hasPermission(subject, 'checks', 'read');
-	if (pathname.startsWith('/training')) {
-		return hasPermission(subject, 'manual', 'read') || hasPermission(subject, 'signoff', 'read');
-	}
-	if (pathname.startsWith('/manual')) return hasPermission(subject, 'manual', 'read');
-	if (pathname.startsWith('/signoff')) return hasPermission(subject, 'signoff', 'read');
-	if (pathname.startsWith('/rota')) return hasPermission(subject, 'rota', 'view');
-	if (pathname.startsWith('/wdb')) return hasPermission(subject, 'wdb', 'read');
-	if (pathname.startsWith('/inventory')) return hasPermission(subject, 'inventory', 'readQty');
-	if (pathname.startsWith('/orders')) return hasPermission(subject, 'procurement', 'read');
-	if (pathname.startsWith('/team')) return hasPermission(subject, 'team', 'read');
-	if (pathname.startsWith('/branches')) return hasPermission(subject, 'branches', 'manage');
-	if (pathname.startsWith('/settings')) return hasPermission(subject, 'settings', 'manage');
-
-	if (pathname === '/finance' || pathname === '/finance/') {
-		return getAllowedFinanceTabs(subject).length > 0;
-	}
-	if (pathname.startsWith('/finance/')) {
-		const segment = pathname.slice('/finance/'.length).split('/')[0] as FinanceTabKey;
-		const perm = FINANCE_TAB_PERMISSION[segment];
-		if (!perm) return false;
-		return hasPermission(subject, 'finance', perm);
-	}
-
-	return true;
-}
-
 export function canManageTargetUser(
 	actor: PermissionSubject,
 	target: { id?: string; role: AppRole; branchAccess: BranchScope }

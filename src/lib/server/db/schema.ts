@@ -1328,38 +1328,6 @@ export type StaffDocumentRow = typeof staffDocuments.$inferSelect;
 // 9. Phase 1 Generic Domain Tables (Earned Autonomy, Inventory, Commitments, Market Intel)
 // ============================================================================
 
-export const dutyFeedback = pgTable(
-	'duty_feedback',
-	{
-		id: uuid('id').defaultRandom().primaryKey(),
-		branchId: text('branch_id')
-			.notNull()
-			.references(() => branches.id, { onDelete: 'cascade' }),
-		templateId: uuid('template_id')
-			.notNull()
-			.references(() => checkTemplates.id, { onDelete: 'cascade' }),
-		authorUserId: text('author_user_id').references(() => user.id, { onDelete: 'set null' }),
-		authorName: text('author_name').notNull(),
-		feedbackType: text('feedback_type').notNull().default('suggestion'),
-		message: text('message').notNull(),
-		status: text('status').notNull().default('open'),
-		resolvedByUserId: text('resolved_by_user_id').references(() => user.id, {
-			onDelete: 'set null'
-		}),
-		resolutionNote: text('resolution_note').notNull().default(''),
-		createdAt: timestamp('created_at').notNull().defaultNow(),
-		resolvedAt: timestamp('resolved_at')
-	},
-	(table) => [
-		index('duty_feedback_branch_status_idx').on(
-			table.branchId,
-			table.status,
-			table.createdAt.desc()
-		),
-		index('duty_feedback_template_idx').on(table.templateId)
-	]
-);
-
 export const inventoryItems = pgTable(
 	'inventory_items',
 	{
@@ -1474,7 +1442,6 @@ export const tillDevices = pgTable(
 	]
 );
 
-export type DutyFeedbackRow = typeof dutyFeedback.$inferSelect;
 export type InventoryItemRow = typeof inventoryItems.$inferSelect;
 export type BusinessCommitmentRow = typeof businessCommitments.$inferSelect;
 export type PriceObservationRow = typeof priceObservations.$inferSelect;
