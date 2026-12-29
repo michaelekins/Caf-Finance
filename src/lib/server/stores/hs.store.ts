@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import type { BranchId, QuizAnswerRecord } from '#lib/domain/types';
 import { assertStoreAccess } from '#lib/server/auth/guards';
 import {
@@ -47,6 +47,31 @@ export interface GradedQuizResult {
 		isCorrect: boolean;
 		explanation: string;
 	}>;
+}
+
+export interface HandbookStats {
+	passed: number;
+	total: number;
+}
+
+/**
+ * Lightweight 2-query handbook progress summary for Home Overview.
+ */
+export async function getHandbookStats(actor: StoreActor): Promise<HandbookStats> {
+	assertStoreAccess(actor, { resource: 'manual', action: 'read' });
+
+	const [sectionCountRows, passedCountRows] = await Promise.all([
+		db.select({ count: sql<number>`count(*)::int` }).from(schema.manualSections),
+		db
+			.select({ count: sql<number>`count(distinct ${schema.quizAttempts.sectionId})::int` })
+			.from(schema.quizAttempts)
+			.where(and(eq(schema.quizAttempts.userId, actor.id), eq(schema.quizAttempts.passed, true)))
+	]);
+
+	return {
+		passed: passedCountRows[0]?.count ?? 0,
+		total: sectionCountRows[0]?.count || 10
+	};
 }
 
 export async function listManualSections(actor: StoreActor): Promise<ManualSectionSummary[]> {
@@ -247,6 +272,34 @@ export async function submitQuizAttempt(
 
 	if (!attempt) throw new Error('Failed to record quiz attempt.');
 	return { attempt, review };
+}
+
+export interface SignoffStats {
+	total: number;
+	verified: number;
+	pending: number;
+}
+
+/**
+ * Lightweight 1-query certification count summary for Home Overview.
+ */
+export async function getSignoffStats(
+	actor: StoreActor,
+	branchId: BranchId
+): Promise<SignoffStats> {
+	assertStoreAccess(actor, { resource: 'signoff', action: 'read', branchId });
+
+	const [row] = await db
+		.select({
+			total: sql<number>`count(*)::int`,
+			verified: sql<number>`count(${schema.staffSignoffs.verifiedAt})::int`
+		})
+		.from(schema.staffSignoffs)
+		.where(eq(schema.staffSignoffs.branchId, branchId));
+
+	const total = row?.total ?? 0;
+	const verified = row?.verified ?? 0;
+	return { total, verified, pending: Math.max(0, total - verified) };
 }
 
 export async function listSignoffs(

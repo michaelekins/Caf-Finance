@@ -6,6 +6,7 @@ import { resolveActiveBranch } from '#lib/permissions';
 import { auth } from '#lib/server/auth';
 import { resolveSessionFromHeaders } from '#lib/server/auth/session';
 import { isPublicTillIngestPath } from '#lib/server/auth/till-ingest-auth';
+import { formatServerTiming } from '#lib/server/resilience';
 import { branchesStore } from '#lib/server/stores';
 
 const BRANCH_COOKIE_NAME = 'stb_branch';
@@ -26,6 +27,9 @@ function isPublicPath(pathname: string, headers: Headers): boolean {
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
+	const requestStart = performance.now();
+	let authDurMs = 0;
+
 	event.locals.user = null;
 	event.locals.session = null;
 	event.locals.activeBranch = '';
@@ -39,6 +43,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			return svelteKitHandler({ event, resolve, auth, building });
 		}
 
+		const authStart = performance.now();
 		const resolved = await resolveSessionFromHeaders(event.request.headers);
 
 		if (resolved.status === 'inactive') {
@@ -61,6 +66,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 				branchIds
 			);
 		}
+		authDurMs = performance.now() - authStart;
 
 		if (!event.locals.user && !isPublicPath(event.url.pathname, event.request.headers)) {
 			if (event.url.pathname.startsWith('/api/')) {
@@ -74,5 +80,13 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
-	return svelteKitHandler({ event, resolve, auth, building });
+	const response = await svelteKitHandler({ event, resolve, auth, building });
+	const totalDurMs = performance.now() - requestStart;
+	const timing = formatServerTiming([
+		{ name: 'auth', durMs: authDurMs },
+		{ name: 'total', durMs: totalDurMs }
+	]);
+	const existing = response.headers.get('server-timing');
+	response.headers.set('server-timing', existing ? `${existing}, ${timing}` : timing);
+	return response;
 };

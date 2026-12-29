@@ -19,10 +19,12 @@
 		Users,
 		Wrench
 	} from '@lucide/svelte';
+	import { andonClient } from '#lib/client/andon.svelte';
 	import AndonPageStrip from '#lib/components/AndonPageStrip.svelte';
 	import AndonSignalCard from '#lib/components/AndonSignalCard.svelte';
 	import ContextStatBar, { type ContextStatItem } from '#lib/components/ContextStatBar.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
+	import { buildRoleFocusQueue } from '#lib/domain/focus';
 	import { formatPence } from '#lib/domain/inventory';
 	import { formatGBP, formatPct, formatUKDate } from '#lib/format';
 	import type { PageProps } from './$types';
@@ -52,9 +54,30 @@
 	const checksTotal = $derived(data.checksSummary?.totalActiveTemplates ?? 0);
 	const checksPendingVerif = $derived(data.checksSummary?.pendingVerificationCount ?? 0);
 
-	// Live ANDON signal partitions from layout board
+	// Live ANDON board hydrated asynchronously from GET /api/andon after first paint
+	const liveAndon = $derived(
+		andonClient.loaded
+			? {
+					signals: andonClient.signals,
+					navCounts: andonClient.navCounts,
+					totalCritical: andonClient.totalCritical,
+					totalCaution: andonClient.totalCaution,
+					totalActive: andonClient.totalActive,
+					totalControls: andonClient.totalControls,
+					canResolve: andonClient.canResolve
+				}
+			: data.andon
+	);
+
+	const liveFocusQueue = $derived.by(() => {
+		const combined = data.stockSignal
+			? [...liveAndon.signals, data.stockSignal]
+			: liveAndon.signals;
+		return buildRoleFocusQueue(combined, data.user?.role ?? 'staff');
+	});
+
 	const activeSignals = $derived(
-		data.andon.signals
+		liveAndon.signals
 			.filter((s) => s.effectiveSeverity !== 'ok')
 			.sort((a, b) => {
 				if (a.effectiveSeverity === b.effectiveSeverity) return 0;
@@ -62,15 +85,15 @@
 			})
 	);
 	const acknowledgedSignals = $derived(
-		data.andon.signals.filter((s) => s.effectiveSeverity === 'ok' && s.resolution !== null)
+		liveAndon.signals.filter((s) => s.effectiveSeverity === 'ok' && s.resolution !== null)
 	);
 	const inControlSignals = $derived(
-		data.andon.signals.filter((s) => s.effectiveSeverity === 'ok' && s.resolution === null)
+		liveAndon.signals.filter((s) => s.effectiveSeverity === 'ok' && s.resolution === null)
 	);
 
 	// Staff frontline signals
 	const staffSignals = $derived(
-		data.andon.signals.filter((s) =>
+		liveAndon.signals.filter((s) =>
 			['cold_storage_temps', 'shift_checks', 'staff_certifications'].includes(s.id)
 		)
 	);
@@ -146,8 +169,8 @@
 			href: '/checks',
 			icon: Thermometer,
 			meta: `${fridgeAm}/${fridgeTotalUnits} Cold AM · ${checksDone}/${checksTotal} Checks`,
-			alertCount: data.andon.navCounts.checks.total,
-			hasCritical: data.andon.navCounts.checks.critical > 0,
+			alertCount: liveAndon.navCounts.checks.total,
+			hasCritical: liveAndon.navCounts.checks.critical > 0,
 			visible: data.navPermissions.canChecks || data.navPermissions.canFridge
 		},
 		{
@@ -158,8 +181,8 @@
 			href: '/wdb',
 			icon: FileSpreadsheet,
 			meta: data.latestWdb ? `Week ending ${formatUKDate(data.latestWdb.weekEnding)}` : branchName,
-			alertCount: data.andon.navCounts.wdb.total,
-			hasCritical: data.andon.navCounts.wdb.critical > 0,
+			alertCount: liveAndon.navCounts.wdb.total,
+			hasCritical: liveAndon.navCounts.wdb.critical > 0,
 			visible: data.navPermissions.canWdb
 		},
 		{
@@ -172,8 +195,8 @@
 			href: '/rota',
 			icon: CalendarDays,
 			meta: `${branchName} Schedule`,
-			alertCount: data.andon.navCounts.rota.total,
-			hasCritical: data.andon.navCounts.rota.critical > 0,
+			alertCount: liveAndon.navCounts.rota.total,
+			hasCritical: liveAndon.navCounts.rota.critical > 0,
 			visible: data.navPermissions.canRota
 		},
 		{
@@ -184,8 +207,8 @@
 			href: '/training',
 			icon: BookOpen,
 			meta: `${data.handbookStats.passed}/${data.handbookStats.total} modules`,
-			alertCount: data.andon.navCounts.training.total,
-			hasCritical: data.andon.navCounts.training.critical > 0,
+			alertCount: liveAndon.navCounts.training.total,
+			hasCritical: liveAndon.navCounts.training.critical > 0,
 			visible: data.navPermissions.canTraining
 		},
 		{
@@ -198,8 +221,8 @@
 			href: '/finance',
 			icon: Landmark,
 			meta: `${data.allowedFinanceTabCount} modules`,
-			alertCount: data.andon.navCounts.finance.total,
-			hasCritical: data.andon.navCounts.finance.critical > 0,
+			alertCount: liveAndon.navCounts.finance.total,
+			hasCritical: liveAndon.navCounts.finance.critical > 0,
 			visible: data.navPermissions.canFinance
 		},
 		{
@@ -438,7 +461,7 @@
 		</section>
 
 		<!-- PRIORITIZED FOCUS QUEUE (NARROW SURFACE) -->
-		{#if data.focusQueue && data.focusQueue.length > 0}
+		{#if liveFocusQueue.length > 0}
 			<section
 				aria-label="Prioritized Focus Queue"
 				class="rounded-2xl border border-[#7BB59D] bg-[#EAF2EE] p-5 shadow-xs"
@@ -447,7 +470,7 @@
 					<p class="text-xs font-bold tracking-wider text-[#17221D] uppercase">Needs Attention</p>
 				</div>
 				<ul class="mt-3 space-y-2">
-					{#each data.focusQueue.slice(0, 5) as item (item.signal.id)}
+					{#each liveFocusQueue.slice(0, 5) as item (item.signal.id)}
 						<li
 							class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D5E2DC] bg-white px-4 py-3"
 						>
@@ -580,17 +603,17 @@
 							<h2 class="text-base font-bold tracking-tight text-ink-primary">
 								Action Board ({branchName})
 							</h2>
-							{#if data.andon.totalCritical > 0}
-								<StatusPill tone="critical" dot label={`${data.andon.totalCritical} Urgent`} />
+							{#if liveAndon.totalCritical > 0}
+								<StatusPill tone="critical" dot label={`${liveAndon.totalCritical} Urgent`} />
 							{/if}
-							{#if data.andon.totalCaution > 0}
-								<StatusPill tone="caution" dot label={`${data.andon.totalCaution} Action Needed`} />
+							{#if liveAndon.totalCaution > 0}
+								<StatusPill tone="caution" dot label={`${liveAndon.totalCaution} Action Needed`} />
 							{/if}
-							{#if data.andon.totalActive === 0}
+							{#if liveAndon.totalActive === 0}
 								<StatusPill
 									tone="pass"
 									dot
-									label={`All ${data.andon.totalControls} Checks In Range`}
+									label={`All ${liveAndon.totalControls} Checks In Range`}
 								/>
 							{/if}
 						</div>
@@ -606,7 +629,7 @@
 					{#if activeSignals.length > 0}
 						<div class="space-y-3">
 							{#each activeSignals as signal (signal.id)}
-								<AndonSignalCard {signal} canResolve={data.andon.canResolve} />
+								<AndonSignalCard {signal} canResolve={liveAndon.canResolve} />
 							{/each}
 						</div>
 					{:else}
@@ -617,7 +640,7 @@
 							<div>
 								<p class="font-bold">Clear to Trade — No Open Alerts</p>
 								<p class="text-xs text-ink-muted">
-									All {data.andon.totalControls} monitored safety, trading, labour, and financial checks
+									All {liveAndon.totalControls} monitored safety, trading, labour, and financial checks
 									are within configured target bands.
 								</p>
 							</div>
@@ -638,10 +661,10 @@
 							</summary>
 							<div class="mt-4 space-y-2.5">
 								{#each acknowledgedSignals as signal (signal.id)}
-									<AndonSignalCard {signal} canResolve={data.andon.canResolve} compact />
+									<AndonSignalCard {signal} canResolve={liveAndon.canResolve} compact />
 								{/each}
 								{#each inControlSignals as signal (signal.id)}
-									<AndonSignalCard {signal} canResolve={data.andon.canResolve} compact />
+									<AndonSignalCard {signal} canResolve={liveAndon.canResolve} compact />
 								{/each}
 							</div>
 						</details>

@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { and, asc, desc, eq } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import {
 	evaluateTempStatus,
 	getReadingDateForDay,
@@ -150,6 +150,93 @@ export async function getTodayFridgeSummary(
 		alertCount: criticalCount + cautionCount,
 		criticalCount,
 		cautionCount
+	};
+}
+
+export interface HomeFridgeSnapshot {
+	summary: TodayFridgeSummary;
+	weeklyCorrectiveActionsCount: number;
+	weekVerified: boolean;
+}
+
+/**
+ * Single-wave lightweight fridge snapshot for Home Overview and Andon.
+ * Replaces calling both `getTodayFridgeSummary` and `getFridgeWeekData`.
+ */
+export async function getHomeFridgeSnapshot(
+	actor: StoreActor,
+	branchId: BranchId,
+	weekCommencingInput?: string
+): Promise<HomeFridgeSnapshot> {
+	assertStoreAccess(actor, { resource: 'fridge', action: 'read', branchId });
+	const weekCommencing = snapToMondayISO(weekCommencingInput);
+	const todayDayKey = getTodayDayKey();
+
+	const [unitCountRows, todayReadings, correctiveCountRows, verifications] = await Promise.all([
+		db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(schema.coldUnits)
+			.where(and(eq(schema.coldUnits.branchId, branchId), eq(schema.coldUnits.active, true))),
+		db
+			.select({
+				shift: schema.tempReadings.shift,
+				status: schema.tempReadings.status
+			})
+			.from(schema.tempReadings)
+			.where(
+				and(
+					eq(schema.tempReadings.branchId, branchId),
+					eq(schema.tempReadings.weekCommencing, weekCommencing),
+					eq(schema.tempReadings.dayKey, todayDayKey)
+				)
+			),
+		db
+			.select({ count: sql<number>`count(*)::int` })
+			.from(schema.correctiveActions)
+			.where(
+				and(
+					eq(schema.correctiveActions.branchId, branchId),
+					eq(schema.correctiveActions.weekCommencing, weekCommencing)
+				)
+			),
+		db
+			.select({ id: schema.weeklyTempVerifications.id })
+			.from(schema.weeklyTempVerifications)
+			.where(
+				and(
+					eq(schema.weeklyTempVerifications.branchId, branchId),
+					eq(schema.weeklyTempVerifications.weekCommencing, weekCommencing)
+				)
+			)
+			.limit(1)
+	]);
+
+	let amLogged = 0;
+	let pmLogged = 0;
+	let criticalCount = 0;
+	let cautionCount = 0;
+
+	for (const r of todayReadings) {
+		if (r.shift === 'AM') amLogged++;
+		if (r.shift === 'PM') pmLogged++;
+		if (r.status === 'critical') criticalCount++;
+		if (r.status === 'caution') cautionCount++;
+	}
+
+	return {
+		summary: {
+			branchId,
+			weekCommencing,
+			todayDayKey,
+			totalUnits: unitCountRows[0]?.count ?? 0,
+			amLogged,
+			pmLogged,
+			alertCount: criticalCount + cautionCount,
+			criticalCount,
+			cautionCount
+		},
+		weeklyCorrectiveActionsCount: correctiveCountRows[0]?.count ?? 0,
+		weekVerified: verifications.length > 0
 	};
 }
 

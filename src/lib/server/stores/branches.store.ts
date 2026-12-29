@@ -4,8 +4,22 @@ import type { BranchId } from '#lib/domain/types';
 import { isValidBranchSlug, slugifyBranchName } from '#lib/permissions';
 import { assertStoreAccess } from '#lib/server/auth/guards';
 import { db, schema, type BranchRow } from '#lib/server/db';
+import { TtlCache } from '#lib/server/resilience';
 import { writeAuditLog } from './audit';
 import type { StoreActor } from './types';
+
+const BRANCHES_CACHE_TTL_MS = 60_000;
+const branchesCache = new TtlCache<BranchRow[]>(BRANCHES_CACHE_TTL_MS, 4);
+
+export function clearBranchesCache(): void {
+	branchesCache.clear();
+}
+
+async function loadAllBranchesCached(): Promise<BranchRow[]> {
+	return branchesCache.getOrLoad('all', () =>
+		db.select().from(schema.branches).orderBy(asc(schema.branches.name))
+	);
+}
 
 export interface PublicBranchSummary {
 	id: string;
@@ -71,47 +85,35 @@ const DEFAULT_EMERGENCY_PLACEHOLDER = 'TBC — update in Branches';
  * Unauthenticated branch list for sign-in / sign-up screens.
  */
 export async function listPublicBranches(): Promise<PublicBranchSummary[]> {
-	return db
-		.select({
-			id: schema.branches.id,
-			name: schema.branches.name,
-			companyName: schema.branches.companyName,
-			location: schema.branches.location
-		})
-		.from(schema.branches)
-		.orderBy(asc(schema.branches.name));
+	const rows = await loadAllBranchesCached();
+	return rows.map((b) => ({
+		id: b.id,
+		name: b.name,
+		companyName: b.companyName,
+		location: b.location
+	}));
 }
 
 export async function listBranchIds(): Promise<BranchId[]> {
-	const rows = await db
-		.select({ id: schema.branches.id })
-		.from(schema.branches)
-		.orderBy(asc(schema.branches.id));
-	return rows.map((r) => r.id);
+	const rows = await loadAllBranchesCached();
+	return [...rows.map((r) => r.id)].sort();
 }
 
 export async function branchExists(branchId: string): Promise<boolean> {
 	const clean = branchId.trim().toLowerCase();
 	if (!clean || clean === 'all') return false;
-	const [row] = await db
-		.select({ id: schema.branches.id })
-		.from(schema.branches)
-		.where(eq(schema.branches.id, clean))
-		.limit(1);
-	return Boolean(row);
+	const rows = await loadAllBranchesCached();
+	return rows.some((r) => r.id === clean);
 }
 
 export async function listBranches(actor: StoreActor): Promise<BranchRow[]> {
 	assertStoreAccess(actor);
+	const rows = await loadAllBranchesCached();
 	if (actor.branchAccess === 'all') {
-		return db.select().from(schema.branches).orderBy(asc(schema.branches.name));
+		return rows;
 	}
 	if (!actor.branchAccess) return [];
-	return db
-		.select()
-		.from(schema.branches)
-		.where(eq(schema.branches.id, actor.branchAccess))
-		.orderBy(asc(schema.branches.name));
+	return rows.filter((r) => r.id === actor.branchAccess);
 }
 
 export async function getBranchById(
@@ -119,12 +121,8 @@ export async function getBranchById(
 	branchId: BranchId
 ): Promise<BranchRow | null> {
 	assertStoreAccess(actor, { branchId });
-	const [row] = await db
-		.select()
-		.from(schema.branches)
-		.where(eq(schema.branches.id, branchId))
-		.limit(1);
-	return row ?? null;
+	const rows = await loadAllBranchesCached();
+	return rows.find((r) => r.id === branchId) ?? null;
 }
 
 function toCountMap(rows: { branchId: string; count: number }[]): Map<string, number> {
@@ -352,6 +350,7 @@ export async function createBranch(
 		.returning();
 
 	if (!created) throw new Error('Failed to create branch.');
+	clearBranchesCache();
 	await writeAuditLog({
 		actor,
 		eventType: 'branch_created',
@@ -408,6 +407,7 @@ export async function updateBranch(
 		.returning();
 
 	if (!updated) throw new Error('Branch not found.');
+	clearBranchesCache();
 	await writeAuditLog({
 		actor,
 		eventType: 'branch_updated',
@@ -606,6 +606,7 @@ export async function deleteBranch(
 		// 7. Finally, delete the branch itself
 		await tx.delete(schema.branches).where(eq(schema.branches.id, branchId));
 	});
+	clearBranchesCache();
 
 	await writeAuditLog({
 		actor,
@@ -660,6 +661,7 @@ export async function updateBranchQuickRef(
 	});
 
 	if (!updated) throw new Error('Branch not found.');
+	clearBranchesCache();
 	return updated;
 }
 

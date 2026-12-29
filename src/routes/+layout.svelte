@@ -3,6 +3,7 @@
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
+	import { andonClient, loadAndonBoard, resetAndonBoard } from '#lib/client/andon.svelte';
 	import AppShell from '#lib/components/AppShell.svelte';
 	import type { LayoutProps } from './$types';
 
@@ -21,6 +22,21 @@
 		page.url.pathname.endsWith('/print') || page.url.pathname.includes('/print/')
 	);
 	const showShell = $derived(Boolean(data.user) && !isAuthRoute && !isPrintRoute);
+
+	$effect(() => {
+		const userId = data.user?.id;
+		const branchId = data.activeBranch;
+		if (userId && showShell) {
+			void loadAndonBoard(branchId, { userId });
+		} else if (!userId) {
+			resetAndonBoard();
+		}
+	});
+
+	const liveNavCounts = $derived(andonClient.loaded ? andonClient.navCounts : data.andon.navCounts);
+	const liveFridgeAlertCount = $derived(
+		andonClient.loaded ? andonClient.fridgeAlertCount : data.fridgeAlertCount
+	);
 </script>
 
 <svelte:head>
@@ -34,9 +50,9 @@
 		activeBranch={data.activeBranch}
 		org={data.org}
 		branches={data.branches}
-		fridgeAlertCount={data.fridgeAlertCount}
+		fridgeAlertCount={liveFridgeAlertCount}
 		openIssues={data.openIssues}
-		andonNavCounts={data.andon.navCounts}
+		andonNavCounts={liveNavCounts}
 		navPermissions={data.navPermissions}
 	>
 		{@render children()}

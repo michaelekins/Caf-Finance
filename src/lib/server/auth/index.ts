@@ -39,6 +39,44 @@ function buildTrustedOrigins(): string[] {
 	return [...origins];
 }
 
+export const AUTH_USER_ADDITIONAL_FIELDS = {
+	displayName: {
+		type: 'string',
+		required: false,
+		defaultValue: ''
+	},
+	branchAccess: {
+		type: 'string',
+		required: false,
+		defaultValue: ''
+	},
+	jobTitle: {
+		type: 'string',
+		required: false,
+		defaultValue: 'Server / Barista'
+	},
+	phone: {
+		type: 'string',
+		required: false,
+		defaultValue: ''
+	},
+	active: {
+		type: 'boolean',
+		required: false,
+		defaultValue: true
+	},
+	customPermissions: {
+		type: 'string',
+		required: false,
+		input: false
+	},
+	legacyProfileId: {
+		type: 'string',
+		required: false,
+		input: false
+	}
+} as const;
+
 export const auth = betterAuth({
 	secret,
 	baseURL,
@@ -53,43 +91,7 @@ export const auth = betterAuth({
 		disableSignUp: true
 	},
 	user: {
-		additionalFields: {
-			displayName: {
-				type: 'string',
-				required: false,
-				defaultValue: ''
-			},
-			branchAccess: {
-				type: 'string',
-				required: false,
-				defaultValue: ''
-			},
-			jobTitle: {
-				type: 'string',
-				required: false,
-				defaultValue: 'Server / Barista'
-			},
-			phone: {
-				type: 'string',
-				required: false,
-				defaultValue: ''
-			},
-			active: {
-				type: 'boolean',
-				required: false,
-				defaultValue: true
-			},
-			customPermissions: {
-				type: 'string',
-				required: false,
-				input: false
-			},
-			legacyProfileId: {
-				type: 'string',
-				required: false,
-				input: false
-			}
-		}
+		additionalFields: AUTH_USER_ADDITIONAL_FIELDS
 	},
 	plugins: [
 		admin({

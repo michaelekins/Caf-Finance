@@ -53,6 +53,34 @@ export interface PnlOverviewData {
 	partialMonths: string[];
 }
 
+export interface FinanceHomeSnapshot {
+	closingBalance: number;
+	latestStatementPeriod: string | null;
+	statementCount: number;
+}
+
+/**
+ * Lightweight 1-query closing balance snapshot for Home Overview (avoids scanning `bank_transactions`).
+ */
+export async function getFinanceHomeSnapshot(actor: StoreActor): Promise<FinanceHomeSnapshot> {
+	assertStoreAccess(actor, { resource: 'finance', action: 'pnl' });
+
+	const statements = await db
+		.select({
+			periodEnd: schema.bankStatements.periodEnd,
+			newBalance: schema.bankStatements.newBalance
+		})
+		.from(schema.bankStatements)
+		.orderBy(asc(schema.bankStatements.periodStart));
+
+	const lastStatement = statements.at(-1);
+	return {
+		closingBalance: lastStatement ? parseNumeric(lastStatement.newBalance) : 0,
+		latestStatementPeriod: lastStatement?.periodEnd ?? null,
+		statementCount: statements.length
+	};
+}
+
 export async function getPnlOverview(actor: StoreActor): Promise<PnlOverviewData> {
 	assertStoreAccess(actor, { resource: 'finance', action: 'pnl' });
 

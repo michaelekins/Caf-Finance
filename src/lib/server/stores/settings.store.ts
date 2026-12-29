@@ -10,8 +10,16 @@ import {
 	type OrgSupplierRow,
 	type OrganisationSettingsRow
 } from '#lib/server/db';
+import { TtlCache } from '#lib/server/resilience';
 import { writeAuditLog } from './audit';
 import type { StoreActor } from './types';
+
+const ORG_SETTINGS_CACHE_TTL_MS = 60_000;
+const orgSettingsCache = new TtlCache<OrganisationSettingsRow>(ORG_SETTINGS_CACHE_TTL_MS, 4);
+
+export function clearSettingsCache(): void {
+	orgSettingsCache.clear();
+}
 
 export const DEFAULT_DECLARATION_POINTS: readonly string[] = [
 	'I have read and understood the Health & Safety & Food Safety Handbook, including cold storage critical limits and mandatory corrective action procedures.',
@@ -58,53 +66,56 @@ export interface UpdateOrganisationSettingsInput {
 
 /**
  * Safe unauthenticated read of organisation-wide settings (falls back gracefully if table not yet seeded).
+ * Cached in-memory for 60s with in-flight deduplication and invalidated on update.
  */
 export async function getOrganisationSettings(): Promise<OrganisationSettingsRow> {
-	try {
-		const [row] = await db
-			.select()
-			.from(schema.organisationSettings)
-			.where(eq(schema.organisationSettings.id, 'default'))
-			.limit(1);
+	return orgSettingsCache.getOrLoad('default', async () => {
+		try {
+			const [row] = await db
+				.select()
+				.from(schema.organisationSettings)
+				.where(eq(schema.organisationSettings.id, 'default'))
+				.limit(1);
 
-		if (row) {
-			return {
-				...row,
-				declarationPoints:
-					row.declarationPoints && row.declarationPoints.length > 0
-						? row.declarationPoints
-						: [...DEFAULT_DECLARATION_POINTS],
-				andonThresholds: row.andonThresholds ?? {},
-				skillGradeConfig: row.skillGradeConfig ?? {}
-			};
+			if (row) {
+				return {
+					...row,
+					declarationPoints:
+						row.declarationPoints && row.declarationPoints.length > 0
+							? row.declarationPoints
+							: [...DEFAULT_DECLARATION_POINTS],
+					andonThresholds: row.andonThresholds ?? {},
+					skillGradeConfig: row.skillGradeConfig ?? {}
+				};
+			}
+
+			const [inserted] = await db
+				.insert(schema.organisationSettings)
+				.values({
+					id: 'default',
+					orgName: FALLBACK_ORGANISATION_SETTINGS.orgName,
+					tagline: FALLBACK_ORGANISATION_SETTINGS.tagline,
+					currencyCode: FALLBACK_ORGANISATION_SETTINGS.currencyCode,
+					currencySymbol: FALLBACK_ORGANISATION_SETTINGS.currencySymbol,
+					locale: FALLBACK_ORGANISATION_SETTINGS.locale,
+					exportPrefix: FALLBACK_ORGANISATION_SETTINGS.exportPrefix,
+					complianceFramework: FALLBACK_ORGANISATION_SETTINGS.complianceFramework,
+					handbookVersion: FALLBACK_ORGANISATION_SETTINGS.handbookVersion,
+					declarationPoints: [...DEFAULT_DECLARATION_POINTS],
+					certificationValidityDays: 365,
+					defaultBankAccount: '',
+					defaultForecastLevers: {},
+					andonThresholds: {},
+					skillGradeConfig: {}
+				})
+				.onConflictDoNothing()
+				.returning();
+
+			return inserted ?? FALLBACK_ORGANISATION_SETTINGS;
+		} catch {
+			return FALLBACK_ORGANISATION_SETTINGS;
 		}
-
-		const [inserted] = await db
-			.insert(schema.organisationSettings)
-			.values({
-				id: 'default',
-				orgName: FALLBACK_ORGANISATION_SETTINGS.orgName,
-				tagline: FALLBACK_ORGANISATION_SETTINGS.tagline,
-				currencyCode: FALLBACK_ORGANISATION_SETTINGS.currencyCode,
-				currencySymbol: FALLBACK_ORGANISATION_SETTINGS.currencySymbol,
-				locale: FALLBACK_ORGANISATION_SETTINGS.locale,
-				exportPrefix: FALLBACK_ORGANISATION_SETTINGS.exportPrefix,
-				complianceFramework: FALLBACK_ORGANISATION_SETTINGS.complianceFramework,
-				handbookVersion: FALLBACK_ORGANISATION_SETTINGS.handbookVersion,
-				declarationPoints: [...DEFAULT_DECLARATION_POINTS],
-				certificationValidityDays: 365,
-				defaultBankAccount: '',
-				defaultForecastLevers: {},
-				andonThresholds: {},
-				skillGradeConfig: {}
-			})
-			.onConflictDoNothing()
-			.returning();
-
-		return inserted ?? FALLBACK_ORGANISATION_SETTINGS;
-	} catch {
-		return FALLBACK_ORGANISATION_SETTINGS;
-	}
+	});
 }
 
 export async function updateOrganisationSettings(
@@ -223,6 +234,7 @@ export async function updateOrganisationSettings(
 		.returning();
 
 	if (!updated) throw new Error('Failed to update org settings.');
+	clearSettingsCache();
 	await writeAuditLog({
 		actor,
 		eventType: 'org_settings_updated',

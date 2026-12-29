@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, inArray, sql } from 'drizzle-orm';
 import {
 	applyResolutionToSignal,
 	computeSupplierScorecards,
@@ -40,6 +40,7 @@ import type { BranchId } from '#lib/domain/types';
 import { getAllowedFinanceTabs, hasPermission } from '#lib/permissions';
 import { assertStoreAccess } from '#lib/server/auth/guards';
 import { db, schema, type AndonResolutionRow } from '#lib/server/db';
+import { TtlCache } from '#lib/server/resilience';
 import {
 	DEFAULT_FORECAST_LEVERS,
 	computeForecastProjection,
@@ -73,6 +74,18 @@ export interface ResolveAndonSignalInput {
 }
 
 const PARTIAL_TTM_MONTHS = new Set(['2025-10', '2026-11']);
+const ANDON_CACHE_TTL_MS = 30_000;
+const andonBoardCache = new TtlCache<AndonBoardData>(ANDON_CACHE_TTL_MS, 32);
+
+export function clearAndonCache(): void {
+	andonBoardCache.clear();
+}
+
+function eighteenMonthsAgoIso(todayIso: string): string {
+	const d = new Date(`${todayIso}T00:00:00Z`);
+	d.setUTCMonth(d.getUTCMonth() - 18);
+	return d.toISOString().slice(0, 10);
+}
 
 function toResolutionInfo(row: AndonResolutionRow): AndonResolutionInfo {
 	return {
@@ -96,6 +109,7 @@ export async function getAndonBoard(
 	const todayIso = new Date().toISOString().slice(0, 10);
 	const weekCommencing = snapToMondayISO(todayIso);
 	const currentSunday = snapToSundayISO(todayIso);
+	const cutoff18m = eighteenMonthsAgoIso(todayIso);
 
 	const canFridge = Boolean(branchId) && hasPermission(actor, 'fridge', 'read');
 	const canChecks = Boolean(branchId) && hasPermission(actor, 'checks', 'read');
@@ -113,524 +127,613 @@ export async function getAndonBoard(
 	const canFinBookkeeping = hasPermission(actor, 'finance', 'bookkeeping');
 	const canFinWdbAnalytics = hasPermission(actor, 'finance', 'wdbAnalytics');
 
-	const needBankStatements = canFinPnl || canFinForecast || canFinAudit;
-	const needBankTransactions = canFinDrivers || canFinSuppliers;
-	const needDebts = canFinDebt || canFinForecast;
+	const permSig = [
+		branchId || 'none',
+		todayIso,
+		Number(canFridge),
+		Number(canChecks),
+		Number(canSignoff),
+		Number(canWdb),
+		Number(canRota),
+		Number(canFinPnl),
+		Number(canFinForecast),
+		Number(canFinDrivers),
+		Number(canFinMenu),
+		Number(canFinSuppliers),
+		Number(canFinDebt),
+		Number(canFinAudit),
+		Number(canFinBookkeeping),
+		Number(canFinWdbAnalytics)
+	].join(':');
 
-	const [
-		orgSettings,
-		fridgeSummary,
-		fridgeWeek,
-		checksDashboard,
-		signoffs,
-		latestWdbRow,
-		bankStatements,
-		bankTransactions,
-		forecastMonths,
-		debts,
-		menuItems,
-		goodsRows,
-		pettyCashRows,
-		verificationChecks,
-		tbAgg,
-		resolutions
-	] = await Promise.all([
-		settingsStore.getOrganisationSettings(),
-		canFridge ? fridgeStore.getTodayFridgeSummary(actor, branchId) : Promise.resolve(null),
-		canFridge
-			? fridgeStore.getFridgeWeekData(actor, branchId, weekCommencing)
-			: Promise.resolve(null),
-		canChecks ? checksStore.getChecksDashboard(actor, branchId, todayIso) : Promise.resolve(null),
-		canSignoff ? hsStore.listSignoffs(actor, branchId) : Promise.resolve([]),
-		canWdb ? wdbStore.getLatestWdbSummaryForHome(actor, branchId) : Promise.resolve(null),
-		needBankStatements
-			? db.select().from(schema.bankStatements).orderBy(asc(schema.bankStatements.periodStart))
-			: Promise.resolve([]),
-		needBankTransactions
-			? db
-					.select()
-					.from(schema.bankTransactions)
-					.orderBy(asc(schema.bankTransactions.txnDate), asc(schema.bankTransactions.externalTxnId))
-			: Promise.resolve([]),
-		canFinForecast
-			? db.select().from(schema.forecastMonths).orderBy(asc(schema.forecastMonths.month))
-			: Promise.resolve([]),
-		needDebts ? db.select().from(schema.companyDebts) : Promise.resolve([]),
-		canFinMenu
-			? db.select().from(schema.menuItems).where(eq(schema.menuItems.active, true))
-			: Promise.resolve([]),
-		canFinSuppliers ? db.select().from(schema.wdbGoodsReceived) : Promise.resolve([]),
-		canFinSuppliers && canFinWdbAnalytics
-			? db.select().from(schema.wdbPettyCash)
-			: Promise.resolve([]),
-		canFinBookkeeping || canFinAudit
-			? db.select().from(schema.verificationChecks)
-			: Promise.resolve([]),
-		canFinBookkeeping
-			? db
-					.select({
-						debitPence: sql<number>`coalesce(sum(${schema.journalLines.debitPence}), 0)::int`,
-						creditPence: sql<number>`coalesce(sum(${schema.journalLines.creditPence}), 0)::int`
-					})
-					.from(schema.journalLines)
-					.innerJoin(
-						schema.journalEntries,
-						eq(schema.journalLines.journalEntryId, schema.journalEntries.id)
-					)
-					.where(inArray(schema.journalEntries.book, ['accrual', 'both']))
-			: Promise.resolve([]),
-		db
-			.select()
-			.from(schema.andonResolutions)
-			.where(
-				branchId
-					? inArray(schema.andonResolutions.branchId, [branchId, 'company'])
-					: eq(schema.andonResolutions.branchId, 'company')
-			)
-			.catch(() => [] as AndonResolutionRow[])
-	]);
+	return andonBoardCache.getOrLoad(permSig, async () => {
+		const needBankStatements = canFinPnl || canFinForecast || canFinAudit;
+		const needDebts = canFinDebt || canFinForecast;
 
-	const thresholds = mergeAndonThresholds(orgSettings.andonThresholds);
-	const rawSignals: AndonSignal[] = [];
-
-	// 1. Cold Storage & HACCP
-	if (fridgeSummary) {
-		rawSignals.push(
-			evaluateColdStorageSignal({
-				branchId,
-				periodKey: todayIso,
-				totalUnits: fridgeSummary.totalUnits,
-				amLogged: fridgeSummary.amLogged,
-				pmLogged: fridgeSummary.pmLogged,
-				criticalCount: fridgeSummary.criticalCount,
-				cautionCount: fridgeSummary.cautionCount,
-				weekVerified: Boolean(fridgeWeek?.verification)
-			})
-		);
-	}
-
-	// 2. Recurring Shift Checks
-	if (checksDashboard) {
-		rawSignals.push(
-			evaluateShiftChecksSignal({
-				branchId,
-				periodKey: todayIso,
-				totalActiveTemplates: checksDashboard.summary.totalActiveTemplates,
-				completedTodayCount: checksDashboard.summary.completedTodayCount,
-				pendingVerificationCount: checksDashboard.summary.pendingVerificationCount,
-				attentionCount: checksDashboard.summary.attentionCount,
-				reworkCount: checksDashboard.summary.reworkCount,
-				awaitingInspectionCount: checksDashboard.summary.awaitingInspectionCount
-			})
-		);
-	}
-
-	// 3. Staff Certifications
-	if (canSignoff) {
-		const nowMs = Date.now();
-		const validityMs = Math.max(30, orgSettings.certificationValidityDays) * 86_400_000;
-		const soonMs = thresholds.certExpiringSoonDays * 86_400_000;
-		let verifiedCount = 0;
-		let pendingCount = 0;
-		let expiringSoonCount = 0;
-		let expiredCount = 0;
-
-		for (const row of signoffs) {
-			if (!row.verifiedAt) {
-				pendingCount++;
-				continue;
-			}
-			verifiedCount++;
-			const exp = row.expiresAt ?? new Date(row.declaredAt.getTime() + validityMs);
-			const rem = exp.getTime() - nowMs;
-			if (rem <= 0) expiredCount++;
-			else if (rem <= soonMs) expiringSoonCount++;
-		}
-
-		rawSignals.push(
-			evaluateCertificationsSignal({
-				branchId,
-				periodKey: todayIso.slice(0, 7),
-				totalSignoffs: signoffs.length,
-				verifiedCount,
-				pendingCount,
-				expiringSoonCount,
-				expiredCount,
-				thresholds
-			})
-		);
-	}
-
-	// 4–9. WDB Trading & Rota Signals
-	let latestWdbDetail: Awaited<ReturnType<typeof wdbStore.getWdbWeekDetail>> | null = null;
-	if (canWdb && latestWdbRow) {
-		latestWdbDetail = await wdbStore.getWdbWeekDetail(actor, branchId, latestWdbRow.weekEnding);
-	}
-
-	if (canWdb) {
-		if (latestWdbDetail) {
-			const c = latestWdbDetail.computed;
-			const periodKey = latestWdbDetail.week.weekEnding;
-			const hasSales = c.grossSales > 0;
-			const categoryDelta = sumDayNumbers(c.daily.categoryCheck);
-			const hourlyDelta = sumDayNumbers(c.daily.hourlyCheck);
-			const hasCategoryData = Math.abs(categoryDelta + c.grossSales) > 0.01;
-			const hasHourlyData = Math.abs(hourlyDelta + c.grossSales) > 0.01;
-
-			rawSignals.push(
-				evaluateCashVarianceSignal({
-					branchId,
-					periodKey,
-					cashVariance: c.cashVariance,
-					hasSales,
-					thresholds
-				}),
-				evaluateWdbHygieneSignal({
-					branchId,
-					periodKey,
-					unclassifiedPettyCash: c.expensesMissingClassification,
-					categoryDelta,
-					hourlyDelta,
-					hasCategoryData,
-					hasHourlyData
-				}),
-				evaluateFoodGpSignal({
-					branchId,
-					periodKey,
-					netSales: c.netSales,
-					foodGpPct: c.foodGpPct,
-					thresholds
-				}),
-				evaluateWastageSignal({
-					branchId,
-					periodKey,
-					grossSales: c.grossSales,
-					wastageSalesVal: c.wastageSalesVal,
-					thresholds
-				}),
-				evaluateRefundsSignal({
-					branchId,
-					periodKey,
-					grossSales: c.grossSales,
-					refundValue: c.refundValue,
-					refundCount: c.refundCount,
-					thresholds
-				}),
-				evaluateRotaLabourSignal({
-					branchId,
-					periodKey,
-					forecastHrs: c.rotaForecastHrs,
-					actualHrs: c.rotaActualHrs,
-					operationalHrs: c.rotaOperationalHrs,
-					grossSales: c.grossSales,
-					thresholds
-				})
-			);
-		} else {
-			rawSignals.push(
-				evaluateCashVarianceSignal({
-					branchId,
-					periodKey: currentSunday,
-					cashVariance: 0,
-					hasSales: false,
-					thresholds
-				}),
-				evaluateFoodGpSignal({
-					branchId,
-					periodKey: currentSunday,
-					netSales: 0,
-					foodGpPct: 0,
-					thresholds
-				})
-			);
-		}
-	} else if (canRota) {
-		// Fallback if user has rota:view without wdb:read
-		const [currWeek] = await db
-			.select()
-			.from(schema.wdbWeeks)
-			.where(
-				and(eq(schema.wdbWeeks.branchId, branchId), eq(schema.wdbWeeks.weekEnding, currentSunday))
-			)
-			.limit(1);
-		if (currWeek) {
-			const rotaRows = await db
+		const [
+			orgSettings,
+			fridgeSnap,
+			checksSnap,
+			signoffs,
+			latestWdbRow,
+			bankStatements,
+			bankTxForSuppliers,
+			primeCostAgg,
+			forecastMonths,
+			debts,
+			menuItems,
+			goodsRows,
+			pettyCashRows,
+			verificationChecks,
+			tbAgg,
+			resolutions
+		] = await Promise.all([
+			settingsStore.getOrganisationSettings(),
+			canFridge
+				? fridgeStore.getHomeFridgeSnapshot(actor, branchId, weekCommencing)
+				: Promise.resolve(null),
+			canChecks
+				? checksStore.getChecksSummarySnapshot(actor, branchId, todayIso)
+				: Promise.resolve(null),
+			canSignoff ? hsStore.listSignoffs(actor, branchId) : Promise.resolve([]),
+			canWdb ? wdbStore.getLatestWdbSummaryForHome(actor, branchId) : Promise.resolve(null),
+			needBankStatements
+				? db
+						.select({
+							periodStart: schema.bankStatements.periodStart,
+							periodEnd: schema.bankStatements.periodEnd,
+							prevBalance: schema.bankStatements.prevBalance,
+							paidIn: schema.bankStatements.paidIn,
+							withdrawn: schema.bankStatements.withdrawn,
+							newBalance: schema.bankStatements.newBalance
+						})
+						.from(schema.bankStatements)
+						.orderBy(asc(schema.bankStatements.periodStart))
+				: Promise.resolve([]),
+			canFinSuppliers
+				? db
+						.select({
+							id: schema.bankTransactions.id,
+							txnDate: schema.bankTransactions.txnDate,
+							month: schema.bankTransactions.month,
+							flowType: schema.bankTransactions.flowType,
+							category: schema.bankTransactions.category,
+							supplier: schema.bankTransactions.supplier,
+							description: schema.bankTransactions.description,
+							paidIn: schema.bankTransactions.paidIn,
+							withdrawn: schema.bankTransactions.withdrawn
+						})
+						.from(schema.bankTransactions)
+						.where(gte(schema.bankTransactions.txnDate, cutoff18m))
+						.orderBy(
+							asc(schema.bankTransactions.txnDate),
+							asc(schema.bankTransactions.externalTxnId)
+						)
+				: Promise.resolve([]),
+			canFinDrivers && !canFinSuppliers
+				? db
+						.select({
+							ttmRevenue: sql<string>`coalesce(sum(case when ${schema.bankTransactions.flowType} = 'Operating Income' then ${schema.bankTransactions.paidIn}::numeric else 0 end), 0)`,
+							ttmCogs: sql<string>`coalesce(sum(case when ${schema.bankTransactions.flowType} = 'Operating Expense' and (lower(${schema.bankTransactions.category}) like '%cogs%' or lower(${schema.bankTransactions.category}) like '%packaging%') then ${schema.bankTransactions.withdrawn}::numeric else 0 end), 0)`,
+							ttmLabour: sql<string>`coalesce(sum(case when ${schema.bankTransactions.flowType} = 'Operating Expense' and (lower(${schema.bankTransactions.category}) like '%payroll%' or lower(${schema.bankTransactions.category}) like '%wage%') then ${schema.bankTransactions.withdrawn}::numeric else 0 end), 0)`
+						})
+						.from(schema.bankTransactions)
+						.where(sql`${schema.bankTransactions.month} not in ('2025-10', '2026-11')`)
+				: Promise.resolve([]),
+			canFinForecast
+				? db.select().from(schema.forecastMonths).orderBy(asc(schema.forecastMonths.month))
+				: Promise.resolve([]),
+			needDebts ? db.select().from(schema.companyDebts) : Promise.resolve([]),
+			canFinMenu
+				? db
+						.select({
+							menuPriceIncVat: schema.menuItems.menuPriceIncVat,
+							estIngredientCost: schema.menuItems.estIngredientCost
+						})
+						.from(schema.menuItems)
+						.where(eq(schema.menuItems.active, true))
+				: Promise.resolve([]),
+			canFinSuppliers
+				? db
+						.select({
+							id: schema.wdbGoodsReceived.id,
+							weekEnding: schema.wdbGoodsReceived.weekEnding,
+							supplier: schema.wdbGoodsReceived.supplier,
+							supplierGroup: schema.wdbGoodsReceived.supplierGroup,
+							totalAmount: schema.wdbGoodsReceived.totalAmount
+						})
+						.from(schema.wdbGoodsReceived)
+						.where(gte(schema.wdbGoodsReceived.weekEnding, cutoff18m))
+				: Promise.resolve([]),
+			canFinSuppliers && canFinWdbAnalytics
+				? db
+						.select({
+							id: schema.wdbPettyCash.id,
+							entryDate: schema.wdbPettyCash.entryDate,
+							weekEnding: schema.wdbPettyCash.weekEnding,
+							category: schema.wdbPettyCash.category,
+							description: schema.wdbPettyCash.description,
+							cost: schema.wdbPettyCash.cost
+						})
+						.from(schema.wdbPettyCash)
+						.where(gte(schema.wdbPettyCash.weekEnding, cutoff18m))
+				: Promise.resolve([]),
+			canFinBookkeeping || canFinAudit
+				? db.select({ status: schema.verificationChecks.status }).from(schema.verificationChecks)
+				: Promise.resolve([]),
+			canFinBookkeeping
+				? db
+						.select({
+							debitPence: sql<number>`coalesce(sum(${schema.journalLines.debitPence}), 0)::int`,
+							creditPence: sql<number>`coalesce(sum(${schema.journalLines.creditPence}), 0)::int`
+						})
+						.from(schema.journalLines)
+						.innerJoin(
+							schema.journalEntries,
+							eq(schema.journalLines.journalEntryId, schema.journalEntries.id)
+						)
+						.where(inArray(schema.journalEntries.book, ['accrual', 'both']))
+				: Promise.resolve([]),
+			db
 				.select()
-				.from(schema.rotaEntries)
-				.where(eq(schema.rotaEntries.wdbWeekId, currWeek.id));
-			let forecastHrs = 0;
-			let actualHrs = 0;
-			for (const r of rotaRows) {
-				forecastHrs += sumDayNumbers(r.forecastHrs);
-				actualHrs += sumDayNumbers(r.actualHrs);
-			}
+				.from(schema.andonResolutions)
+				.where(
+					branchId
+						? inArray(schema.andonResolutions.branchId, [branchId, 'company'])
+						: eq(schema.andonResolutions.branchId, 'company')
+				)
+				.catch(() => [] as AndonResolutionRow[])
+		]);
+
+		const fridgeSummary = fridgeSnap?.summary ?? null;
+		const thresholds = mergeAndonThresholds(orgSettings.andonThresholds);
+		const rawSignals: AndonSignal[] = [];
+
+		// 1. Cold Storage & HACCP
+		if (fridgeSummary && fridgeSnap) {
 			rawSignals.push(
-				evaluateRotaLabourSignal({
+				evaluateColdStorageSignal({
 					branchId,
-					periodKey: currentSunday,
-					forecastHrs: round2(forecastHrs),
-					actualHrs: round2(actualHrs),
-					operationalHrs: round2(actualHrs),
-					grossSales: 0,
+					periodKey: todayIso,
+					totalUnits: fridgeSummary.totalUnits,
+					amLogged: fridgeSummary.amLogged,
+					pmLogged: fridgeSummary.pmLogged,
+					criticalCount: fridgeSummary.criticalCount,
+					cautionCount: fridgeSummary.cautionCount,
+					weekVerified: fridgeSnap.weekVerified
+				})
+			);
+		}
+
+		// 2. Recurring Shift Checks
+		if (checksSnap) {
+			rawSignals.push(
+				evaluateShiftChecksSignal({
+					branchId,
+					periodKey: todayIso,
+					totalActiveTemplates: checksSnap.summary.totalActiveTemplates,
+					completedTodayCount: checksSnap.summary.completedTodayCount,
+					pendingVerificationCount: checksSnap.summary.pendingVerificationCount,
+					attentionCount: checksSnap.summary.attentionCount,
+					reworkCount: checksSnap.summary.reworkCount,
+					awaitingInspectionCount: checksSnap.summary.awaitingInspectionCount
+				})
+			);
+		}
+
+		// 3. Staff Certifications
+		if (canSignoff) {
+			const nowMs = Date.now();
+			const validityMs = Math.max(30, orgSettings.certificationValidityDays) * 86_400_000;
+			const soonMs = thresholds.certExpiringSoonDays * 86_400_000;
+			let verifiedCount = 0;
+			let pendingCount = 0;
+			let expiringSoonCount = 0;
+			let expiredCount = 0;
+
+			for (const row of signoffs) {
+				if (!row.verifiedAt) {
+					pendingCount++;
+					continue;
+				}
+				verifiedCount++;
+				const exp = row.expiresAt ?? new Date(row.declaredAt.getTime() + validityMs);
+				const rem = exp.getTime() - nowMs;
+				if (rem <= 0) expiredCount++;
+				else if (rem <= soonMs) expiringSoonCount++;
+			}
+
+			rawSignals.push(
+				evaluateCertificationsSignal({
+					branchId,
+					periodKey: todayIso.slice(0, 7),
+					totalSignoffs: signoffs.length,
+					verifiedCount,
+					pendingCount,
+					expiringSoonCount,
+					expiredCount,
 					thresholds
 				})
 			);
 		}
-	}
 
-	// 10. Cash Buffer & 12M Runway Trough (Finance)
-	const latestStmt = bankStatements.at(-1);
-	const latestStmtPeriod = latestStmt ? latestStmt.periodEnd : todayIso.slice(0, 7);
+		// 4–9. WDB Trading & Rota Signals
+		let latestWdbDetail: Awaited<ReturnType<typeof wdbStore.getWdbWeekDetail>> | null = null;
+		if (canWdb && latestWdbRow) {
+			latestWdbDetail = await wdbStore.getWdbWeekDetail(actor, branchId, latestWdbRow.weekEnding);
+		}
 
-	if (canFinPnl || canFinForecast) {
-		const closingBalance = latestStmt ? parseNumeric(latestStmt.newBalance) : 0;
+		if (canWdb) {
+			if (latestWdbDetail) {
+				const c = latestWdbDetail.computed;
+				const periodKey = latestWdbDetail.week.weekEnding;
+				const hasSales = c.grossSales > 0;
+				const categoryDelta = sumDayNumbers(c.daily.categoryCheck);
+				const hourlyDelta = sumDayNumbers(c.daily.hourlyCheck);
+				const hasCategoryData = Math.abs(categoryDelta + c.grossSales) > 0.01;
+				const hasHourlyData = Math.abs(hourlyDelta + c.grossSales) > 0.01;
 
-		let lowestForecastTrough: number | null = null;
-		let lowestTroughMonth: string | null = null;
-
-		if (canFinForecast && forecastMonths.length > 0) {
-			const activeDebtMonthly = round2(
-				debts
-					.filter((d) => d.includeInForecast)
-					.reduce((s, d) => s + parseNumeric(d.monthlyPayment), 0)
-			);
-			const levers: ForecastLevers = {
-				...DEFAULT_FORECAST_LEVERS,
-				...(orgSettings.defaultForecastLevers as Partial<ForecastLevers>),
-				...(activeDebtMonthly > 0 ? { debtServiceMonthly: activeDebtMonthly } : {})
-			};
-			const baseMonths: ForecastBaseMonth[] = forecastMonths.map((m) => ({
-				month: m.month,
-				seasonalityIdx: parseNumeric(m.seasonalityIdx),
-				openingBalance: parseNumeric(m.openingBalance),
-				projectedRevenue: parseNumeric(m.projectedRevenue),
-				cogsAndPackaging: parseNumeric(m.cogsAndPackaging),
-				payroll: parseNumeric(m.payroll),
-				rent: parseNumeric(m.rent),
-				utilitiesAndWaste: parseNumeric(m.utilitiesAndWaste),
-				hmrcAndVat: parseNumeric(m.hmrcAndVat),
-				feesAndOpEx: parseNumeric(m.feesAndOpEx),
-				directorTakeHome: parseNumeric(m.directorTakeHome)
-			}));
-			const projected = computeForecastProjection(baseMonths, levers);
-			if (projected.length > 0) {
-				let minRow = projected[0];
-				for (const row of projected) {
-					if (minRow && row.closingBalance < minRow.closingBalance) minRow = row;
+				rawSignals.push(
+					evaluateCashVarianceSignal({
+						branchId,
+						periodKey,
+						cashVariance: c.cashVariance,
+						hasSales,
+						thresholds
+					}),
+					evaluateWdbHygieneSignal({
+						branchId,
+						periodKey,
+						unclassifiedPettyCash: c.expensesMissingClassification,
+						categoryDelta,
+						hourlyDelta,
+						hasCategoryData,
+						hasHourlyData
+					}),
+					evaluateFoodGpSignal({
+						branchId,
+						periodKey,
+						netSales: c.netSales,
+						foodGpPct: c.foodGpPct,
+						thresholds
+					}),
+					evaluateWastageSignal({
+						branchId,
+						periodKey,
+						grossSales: c.grossSales,
+						wastageSalesVal: c.wastageSalesVal,
+						thresholds
+					}),
+					evaluateRefundsSignal({
+						branchId,
+						periodKey,
+						grossSales: c.grossSales,
+						refundValue: c.refundValue,
+						refundCount: c.refundCount,
+						thresholds
+					}),
+					evaluateRotaLabourSignal({
+						branchId,
+						periodKey,
+						forecastHrs: c.rotaForecastHrs,
+						actualHrs: c.rotaActualHrs,
+						operationalHrs: c.rotaOperationalHrs,
+						grossSales: c.grossSales,
+						thresholds
+					})
+				);
+			} else {
+				rawSignals.push(
+					evaluateCashVarianceSignal({
+						branchId,
+						periodKey: currentSunday,
+						cashVariance: 0,
+						hasSales: false,
+						thresholds
+					}),
+					evaluateFoodGpSignal({
+						branchId,
+						periodKey: currentSunday,
+						netSales: 0,
+						foodGpPct: 0,
+						thresholds
+					})
+				);
+			}
+		} else if (canRota) {
+			// Fallback if user has rota:view without wdb:read
+			const [currWeek] = await db
+				.select()
+				.from(schema.wdbWeeks)
+				.where(
+					and(eq(schema.wdbWeeks.branchId, branchId), eq(schema.wdbWeeks.weekEnding, currentSunday))
+				)
+				.limit(1);
+			if (currWeek) {
+				const rotaRows = await db
+					.select()
+					.from(schema.rotaEntries)
+					.where(eq(schema.rotaEntries.wdbWeekId, currWeek.id));
+				let forecastHrs = 0;
+				let actualHrs = 0;
+				for (const r of rotaRows) {
+					forecastHrs += sumDayNumbers(r.forecastHrs);
+					actualHrs += sumDayNumbers(r.actualHrs);
 				}
-				if (minRow) {
-					lowestForecastTrough = minRow.closingBalance;
-					lowestTroughMonth = minRow.month;
-				}
+				rawSignals.push(
+					evaluateRotaLabourSignal({
+						branchId,
+						periodKey: currentSunday,
+						forecastHrs: round2(forecastHrs),
+						actualHrs: round2(actualHrs),
+						operationalHrs: round2(actualHrs),
+						grossSales: 0,
+						thresholds
+					})
+				);
 			}
 		}
 
-		rawSignals.push(
-			evaluateCashRunwaySignal({
-				periodKey: latestStmtPeriod,
-				closingBalance,
-				lowestForecastTrough,
-				lowestTroughMonth,
-				thresholds
-			})
-		);
-	}
+		// 10. Cash Buffer & 12M Runway Trough (Finance)
+		const latestStmt = bankStatements.at(-1);
+		const latestStmtPeriod = latestStmt ? latestStmt.periodEnd : todayIso.slice(0, 7);
 
-	// 11. Prime Cost (COGS + Labour)
-	if (canFinDrivers) {
-		let ttmRevenue = 0;
-		let ttmCogs = 0;
-		let ttmLabour = 0;
-		for (const tx of bankTransactions) {
-			if (PARTIAL_TTM_MONTHS.has(tx.month)) continue;
-			if (tx.flowType === 'Operating Income') {
-				ttmRevenue += parseNumeric(tx.paidIn);
-			} else if (tx.flowType === 'Operating Expense') {
-				const cat = tx.category.toLowerCase();
+		if (canFinPnl || canFinForecast) {
+			const closingBalance = latestStmt ? parseNumeric(latestStmt.newBalance) : 0;
+
+			let lowestForecastTrough: number | null = null;
+			let lowestTroughMonth: string | null = null;
+
+			if (canFinForecast && forecastMonths.length > 0) {
+				const activeDebtMonthly = round2(
+					debts
+						.filter((d) => d.includeInForecast)
+						.reduce((s, d) => s + parseNumeric(d.monthlyPayment), 0)
+				);
+				const levers: ForecastLevers = {
+					...DEFAULT_FORECAST_LEVERS,
+					...(orgSettings.defaultForecastLevers as Partial<ForecastLevers>),
+					...(activeDebtMonthly > 0 ? { debtServiceMonthly: activeDebtMonthly } : {})
+				};
+				const baseMonths: ForecastBaseMonth[] = forecastMonths.map((m) => ({
+					month: m.month,
+					seasonalityIdx: parseNumeric(m.seasonalityIdx),
+					openingBalance: parseNumeric(m.openingBalance),
+					projectedRevenue: parseNumeric(m.projectedRevenue),
+					cogsAndPackaging: parseNumeric(m.cogsAndPackaging),
+					payroll: parseNumeric(m.payroll),
+					rent: parseNumeric(m.rent),
+					utilitiesAndWaste: parseNumeric(m.utilitiesAndWaste),
+					hmrcAndVat: parseNumeric(m.hmrcAndVat),
+					feesAndOpEx: parseNumeric(m.feesAndOpEx),
+					directorTakeHome: parseNumeric(m.directorTakeHome)
+				}));
+				const projected = computeForecastProjection(baseMonths, levers);
+				if (projected.length > 0) {
+					let minRow = projected[0];
+					for (const row of projected) {
+						if (minRow && row.closingBalance < minRow.closingBalance) minRow = row;
+					}
+					if (minRow) {
+						lowestForecastTrough = minRow.closingBalance;
+						lowestTroughMonth = minRow.month;
+					}
+				}
+			}
+
+			rawSignals.push(
+				evaluateCashRunwaySignal({
+					periodKey: latestStmtPeriod,
+					closingBalance,
+					lowestForecastTrough,
+					lowestTroughMonth,
+					thresholds
+				})
+			);
+		}
+
+		// 11. Prime Cost (COGS + Labour)
+		if (canFinDrivers) {
+			let ttmRevenue = 0;
+			let ttmCogs = 0;
+			let ttmLabour = 0;
+			if (canFinSuppliers) {
+				for (const tx of bankTxForSuppliers) {
+					if (PARTIAL_TTM_MONTHS.has(tx.month)) continue;
+					if (tx.flowType === 'Operating Income') {
+						ttmRevenue += parseNumeric(tx.paidIn);
+					} else if (tx.flowType === 'Operating Expense') {
+						const cat = tx.category.toLowerCase();
+						const amt = parseNumeric(tx.withdrawn);
+						if (cat.includes('cogs') || cat.includes('packaging')) ttmCogs += amt;
+						else if (cat.includes('payroll') || cat.includes('wage')) ttmLabour += amt;
+					}
+				}
+			} else {
+				ttmRevenue = parseNumeric(primeCostAgg[0]?.ttmRevenue);
+				ttmCogs = parseNumeric(primeCostAgg[0]?.ttmCogs);
+				ttmLabour = parseNumeric(primeCostAgg[0]?.ttmLabour);
+			}
+			const cogsPct = ttmRevenue > 0 ? round2((ttmCogs / ttmRevenue) * 100) : 0;
+			const labourPct = ttmRevenue > 0 ? round2((ttmLabour / ttmRevenue) * 100) : 0;
+			rawSignals.push(
+				evaluatePrimeCostSignal({
+					periodKey: latestStmtPeriod,
+					cogsPct,
+					labourPct,
+					thresholds
+				})
+			);
+		}
+
+		// 12. Menu Margin Health
+		if (canFinMenu) {
+			let gpSum = 0;
+			let belowTargetCount = 0;
+			let severeBleedCount = 0;
+			const severeFloor = Math.max(0, thresholds.menuTargetGpPct - 15);
+			for (const m of menuItems) {
+				const res = computeMenuMargins(
+					parseNumeric(m.menuPriceIncVat),
+					parseNumeric(m.estIngredientCost),
+					true,
+					thresholds.menuTargetGpPct
+				);
+				gpSum += res.gpPct;
+				if (res.gpPct < thresholds.menuTargetGpPct) belowTargetCount++;
+				if (res.gpPct < severeFloor) severeBleedCount++;
+			}
+			const avgGpPct = menuItems.length > 0 ? round2(gpSum / menuItems.length) : 0;
+			rawSignals.push(
+				evaluateMenuMarginsSignal({
+					periodKey: todayIso.slice(0, 7),
+					totalItems: menuItems.length,
+					belowTargetCount,
+					severeBleedCount,
+					avgGpPct,
+					thresholds
+				})
+			);
+		}
+
+		// 13. Supplier Price Creep
+		if (canFinSuppliers) {
+			const events: SupplierInvoiceEventInput[] = [];
+			for (const tx of bankTxForSuppliers) {
 				const amt = parseNumeric(tx.withdrawn);
-				if (cat.includes('cogs') || cat.includes('packaging')) ttmCogs += amt;
-				else if (cat.includes('payroll') || cat.includes('wage')) ttmLabour += amt;
+				if (amt <= 0 || tx.flowType !== 'Operating Expense') continue;
+				if (tx.category === 'Payroll & Wages' || tx.category === 'Taxes & HMRC') continue;
+				events.push({
+					id: `bank-${tx.id}`,
+					date: tx.txnDate,
+					source: 'Bank',
+					supplier: tx.supplier || 'Unknown Supplier',
+					category: tx.category,
+					description: tx.description,
+					amount: amt
+				});
 			}
-		}
-		const cogsPct = ttmRevenue > 0 ? round2((ttmCogs / ttmRevenue) * 100) : 0;
-		const labourPct = ttmRevenue > 0 ? round2((ttmLabour / ttmRevenue) * 100) : 0;
-		rawSignals.push(
-			evaluatePrimeCostSignal({
-				periodKey: latestStmtPeriod,
-				cogsPct,
-				labourPct,
-				thresholds
-			})
-		);
-	}
-
-	// 12. Menu Margin Health
-	if (canFinMenu) {
-		let gpSum = 0;
-		let belowTargetCount = 0;
-		let severeBleedCount = 0;
-		const severeFloor = Math.max(0, thresholds.menuTargetGpPct - 15);
-		for (const m of menuItems) {
-			const res = computeMenuMargins(
-				parseNumeric(m.menuPriceIncVat),
-				parseNumeric(m.estIngredientCost),
-				true,
-				thresholds.menuTargetGpPct
+			for (const g of goodsRows) {
+				const amt = parseNumeric(g.totalAmount);
+				if (amt <= 0) continue;
+				events.push({
+					id: `wdb-${g.id}`,
+					date: g.weekEnding,
+					source: 'WDB Goods',
+					supplier: g.supplier,
+					category: g.supplierGroup === 'food' ? 'WDB Food Goods' : 'WDB Non-Food Goods',
+					description: `WDB WE ${g.weekEnding}`,
+					amount: amt
+				});
+			}
+			for (const p of pettyCashRows) {
+				const amt = parseNumeric(p.cost);
+				if (amt <= 0) continue;
+				events.push({
+					id: `pc-${p.id}`,
+					date: p.entryDate || p.weekEnding,
+					source: 'Petty Cash',
+					supplier: p.category ? `Petty Cash: ${p.category}` : 'Petty Cash Misc',
+					category: p.category || 'Petty Cash',
+					description: p.description,
+					amount: amt
+				});
+			}
+			const scorecards = computeSupplierScorecards(events);
+			rawSignals.push(
+				evaluateSupplierCreepSignal({
+					periodKey: latestStmtPeriod,
+					scorecards,
+					thresholds
+				})
 			);
-			gpSum += res.gpPct;
-			if (res.gpPct < thresholds.menuTargetGpPct) belowTargetCount++;
-			if (res.gpPct < severeFloor) severeBleedCount++;
 		}
-		const avgGpPct = menuItems.length > 0 ? round2(gpSum / menuItems.length) : 0;
-		rawSignals.push(
-			evaluateMenuMarginsSignal({
-				periodKey: todayIso.slice(0, 7),
-				totalItems: menuItems.length,
-				belowTargetCount,
-				severeBleedCount,
-				avgGpPct,
-				thresholds
-			})
-		);
-	}
 
-	// 13. Supplier Price Creep
-	if (canFinSuppliers) {
-		const events: SupplierInvoiceEventInput[] = [];
-		for (const tx of bankTransactions) {
-			const amt = parseNumeric(tx.withdrawn);
-			if (amt <= 0 || tx.flowType !== 'Operating Expense') continue;
-			if (tx.category === 'Payroll & Wages' || tx.category === 'Taxes & HMRC') continue;
-			events.push({
-				id: `bank-${tx.id}`,
-				date: tx.txnDate,
-				source: 'Bank',
-				supplier: tx.supplier || 'Unknown Supplier',
-				category: tx.category,
-				description: tx.description,
-				amount: amt
-			});
+		// 14. Debt Amortisation & APR
+		if (canFinDebt) {
+			const parsedDebts = debts.map((d) => ({
+				id: d.id,
+				creditor: d.creditor,
+				balance: parseNumeric(d.balance),
+				monthlyPayment: parseNumeric(d.monthlyPayment),
+				apr: parseNumeric(d.apr),
+				priority: d.priority,
+				includeInForecast: d.includeInForecast
+			}));
+			const totalDebt = round2(parsedDebts.reduce((s, d) => s + d.balance, 0));
+			const weightedApr =
+				totalDebt > 0
+					? round2(parsedDebts.reduce((s, d) => s + d.balance * d.apr, 0) / totalDebt)
+					: 0;
+			const sim = simulateDebtPayoff(parsedDebts, 0, 'avalanche', 60);
+			rawSignals.push(
+				evaluateDebtAmortisationSignal({
+					periodKey: todayIso.slice(0, 7),
+					totalDebt,
+					weightedApr,
+					monthsToPayoff: sim.monthsToPayoff,
+					negativeAmortizationCreditors: sim.negativeAmortizationCreditors
+				})
+			);
 		}
-		for (const g of goodsRows) {
-			const amt = parseNumeric(g.totalAmount);
-			if (amt <= 0) continue;
-			events.push({
-				id: `wdb-${g.id}`,
-				date: g.weekEnding,
-				source: 'WDB Goods',
-				supplier: g.supplier,
-				category: g.supplierGroup === 'food' ? 'WDB Food Goods' : 'WDB Non-Food Goods',
-				description: `WDB WE ${g.weekEnding}`,
-				amount: amt
-			});
-		}
-		for (const p of pettyCashRows) {
-			const amt = parseNumeric(p.cost);
-			if (amt <= 0) continue;
-			events.push({
-				id: `pc-${p.id}`,
-				date: p.entryDate || p.weekEnding,
-				source: 'Petty Cash',
-				supplier: p.category ? `Petty Cash: ${p.category}` : 'Petty Cash Misc',
-				category: p.category || 'Petty Cash',
-				description: p.description,
-				amount: amt
-			});
-		}
-		const scorecards = computeSupplierScorecards(events);
-		rawSignals.push(
-			evaluateSupplierCreepSignal({
-				periodKey: latestStmtPeriod,
-				scorecards,
-				thresholds
-			})
-		);
-	}
 
-	// 14. Debt Amortisation & APR
-	if (canFinDebt) {
-		const parsedDebts = debts.map((d) => ({
-			id: d.id,
-			creditor: d.creditor,
-			balance: parseNumeric(d.balance),
-			monthlyPayment: parseNumeric(d.monthlyPayment),
-			apr: parseNumeric(d.apr),
-			priority: d.priority,
-			includeInForecast: d.includeInForecast
-		}));
-		const totalDebt = round2(parsedDebts.reduce((s, d) => s + d.balance, 0));
-		const weightedApr =
-			totalDebt > 0
-				? round2(parsedDebts.reduce((s, d) => s + d.balance * d.apr, 0) / totalDebt)
-				: 0;
-		const sim = simulateDebtPayoff(parsedDebts, 0, 'avalanche', 60);
-		rawSignals.push(
-			evaluateDebtAmortisationSignal({
-				periodKey: todayIso.slice(0, 7),
-				totalDebt,
-				weightedApr,
-				monthsToPayoff: sim.monthsToPayoff,
-				negativeAmortizationCreditors: sim.negativeAmortizationCreditors
-			})
-		);
-	}
-
-	// 15. Books & Audit Integrity
-	if (canFinAudit || canFinBookkeeping) {
-		let prevClose: number | null = null;
-		let allStatementsPennyExact = true;
-		for (const s of bankStatements) {
-			const prev = parseNumeric(s.prevBalance);
-			const paidIn = parseNumeric(s.paidIn);
-			const withdrawn = parseNumeric(s.withdrawn);
-			const close = parseNumeric(s.newBalance);
-			const expected = round2(prev + paidIn - withdrawn);
-			const pennyVar = Math.abs(round2(close - expected));
-			const chainOk = prevClose === null || Math.abs(prev - prevClose) < 0.005;
-			if (pennyVar >= 0.005 || !chainOk) {
-				allStatementsPennyExact = false;
+		// 15. Books & Audit Integrity
+		if (canFinAudit || canFinBookkeeping) {
+			let prevClose: number | null = null;
+			let allStatementsPennyExact = true;
+			for (const s of bankStatements) {
+				const prev = parseNumeric(s.prevBalance);
+				const paidIn = parseNumeric(s.paidIn);
+				const withdrawn = parseNumeric(s.withdrawn);
+				const close = parseNumeric(s.newBalance);
+				const expected = round2(prev + paidIn - withdrawn);
+				const pennyVar = Math.abs(round2(close - expected));
+				const chainOk = prevClose === null || Math.abs(prev - prevClose) < 0.005;
+				if (pennyVar >= 0.005 || !chainOk) {
+					allStatementsPennyExact = false;
+				}
+				prevClose = close;
 			}
-			prevClose = close;
+			const failedChecks = verificationChecks.filter(
+				(c) => c.status !== 'PASS' && c.status !== 'WARN'
+			).length;
+			const warnChecks = verificationChecks.filter((c) => c.status === 'WARN').length;
+			const totalDr = tbAgg[0]?.debitPence ?? 0;
+			const totalCr = tbAgg[0]?.creditPence ?? 0;
+			const trialBalanceBalanced = !canFinBookkeeping || totalDr === totalCr;
+
+			rawSignals.push(
+				evaluateBooksIntegritySignal({
+					periodKey: latestStmtPeriod,
+					statementCount: bankStatements.length,
+					allStatementsPennyExact,
+					trialBalanceBalanced,
+					failedChecks,
+					warnChecks
+				})
+			);
 		}
-		const failedChecks = verificationChecks.filter(
-			(c) => c.status !== 'PASS' && c.status !== 'WARN'
-		).length;
-		const warnChecks = verificationChecks.filter((c) => c.status === 'WARN').length;
-		const totalDr = tbAgg[0]?.debitPence ?? 0;
-		const totalCr = tbAgg[0]?.creditPence ?? 0;
-		const trialBalanceBalanced = !canFinBookkeeping || totalDr === totalCr;
 
-		rawSignals.push(
-			evaluateBooksIntegritySignal({
-				periodKey: latestStmtPeriod,
-				statementCount: bankStatements.length,
-				allStatementsPennyExact,
-				trialBalanceBalanced,
-				failedChecks,
-				warnChecks
-			})
-		);
-	}
+		// Overlay closed-loop resolutions
+		const resMap = new Map<string, AndonResolutionRow>();
+		for (const r of resolutions) {
+			resMap.set(`${r.signalId}|${r.branchId}|${r.periodKey}`, r);
+		}
 
-	// Overlay closed-loop resolutions
-	const resMap = new Map<string, AndonResolutionRow>();
-	for (const r of resolutions) {
-		resMap.set(`${r.signalId}|${r.branchId}|${r.periodKey}`, r);
-	}
+		const signals = rawSignals.map((sig) => {
+			const row = resMap.get(`${sig.id}|${sig.branchId}|${sig.periodKey}`) ?? null;
+			return applyResolutionToSignal(sig, row ? toResolutionInfo(row) : null);
+		});
 
-	const signals = rawSignals.map((sig) => {
-		const row = resMap.get(`${sig.id}|${sig.branchId}|${sig.periodKey}`) ?? null;
-		return applyResolutionToSignal(sig, row ? toResolutionInfo(row) : null);
+		const board = summarizeAndonBoard(signals);
+
+		return {
+			thresholds,
+			signals,
+			board,
+			fridgeAlertCount: fridgeSummary?.alertCount ?? 0
+		};
 	});
-
-	const board = summarizeAndonBoard(signals);
-
-	return {
-		thresholds,
-		signals,
-		board,
-		fridgeAlertCount: fridgeSummary?.alertCount ?? 0
-	};
 }
 
 export async function resolveAndonSignal(
@@ -706,6 +809,7 @@ export async function resolveAndonSignal(
 	});
 
 	if (!saved) throw new Error('Failed to save andon resolution.');
+	clearAndonCache();
 	return toResolutionInfo(saved);
 }
 
@@ -735,6 +839,7 @@ export async function reopenAndonSignal(actor: StoreActor, resolutionId: string)
 	}
 
 	await db.delete(schema.andonResolutions).where(eq(schema.andonResolutions.id, resolutionId));
+	clearAndonCache();
 
 	await writeAuditLog({
 		actor,

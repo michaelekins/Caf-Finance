@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
+	import { loadAndonBoard } from '#lib/client/andon.svelte';
 	import { page } from '$app/state';
 	import {
 		AlertTriangle,
@@ -114,7 +115,7 @@
 			}
 			showAckForm = false;
 			actionTaken = '';
-			await invalidateAll();
+			await Promise.all([invalidateAll(), loadAndonBoard(undefined, { force: true })]);
 		} finally {
 			submitting = false;
 		}
@@ -131,7 +132,7 @@
 				body: JSON.stringify({ id: signal.resolution.id })
 			});
 			if (res.ok) {
-				await invalidateAll();
+				await Promise.all([invalidateAll(), loadAndonBoard(undefined, { force: true })]);
 			}
 		} finally {
 			submitting = false;

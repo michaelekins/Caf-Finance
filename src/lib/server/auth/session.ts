@@ -36,37 +36,62 @@ export interface ResolvedSessionResult {
 	session: AppSession | null;
 }
 
+const SESSION_COOKIE_PATTERN = /(?:^|;\s*)(?:__Secure-)?better-auth\.session_token=/;
+
+export const SESSION_CUSTOM_USER_FIELDS = [
+	'displayName',
+	'branchAccess',
+	'jobTitle',
+	'phone',
+	'active',
+	'customPermissions'
+] as const;
+
+export function hasSessionTokenCookie(cookieHeader: string | null): boolean {
+	if (!cookieHeader) return false;
+	return SESSION_COOKIE_PATTERN.test(cookieHeader);
+}
+
 export async function resolveSessionFromHeaders(headers: Headers): Promise<ResolvedSessionResult> {
+	if (!hasSessionTokenCookie(headers.get('cookie'))) {
+		return { status: 'anonymous', user: null, session: null };
+	}
+
 	const result = await auth.api.getSession({ headers });
 	if (!result?.user || !result?.session) {
 		return { status: 'anonymous', user: null, session: null };
 	}
 
-	const [dbUser] = await db
-		.select()
-		.from(schema.user)
-		.where(eq(schema.user.id, result.user.id))
-		.limit(1);
+	const rawUser = result.user as Record<string, unknown>;
+	const active = rawUser.active !== false;
+	const banned = rawUser.banned === true;
 
-	if (!dbUser || !dbUser.active || dbUser.banned) {
+	if (!active || banned) {
 		await db.delete(schema.session).where(eq(schema.session.id, result.session.id));
 		return { status: 'inactive', user: null, session: null };
 	}
 
+	const displayName =
+		typeof rawUser.displayName === 'string' && rawUser.displayName
+			? rawUser.displayName
+			: result.user.name;
+
 	const appUser: AppUser = {
-		id: dbUser.id,
-		name: dbUser.name,
-		displayName: dbUser.displayName || dbUser.name,
-		email: dbUser.email,
-		emailVerified: dbUser.emailVerified,
-		image: dbUser.image,
-		role: normalizeAppRole(dbUser.role),
-		branchAccess: normalizeBranchScope(dbUser.branchAccess),
-		jobTitle: dbUser.jobTitle,
-		phone: dbUser.phone,
-		active: dbUser.active,
-		banned: dbUser.banned,
-		customPermissions: parseCustomPermissions(dbUser.customPermissions)
+		id: result.user.id,
+		name: result.user.name,
+		displayName,
+		email: result.user.email,
+		emailVerified: Boolean(result.user.emailVerified),
+		image: typeof result.user.image === 'string' ? result.user.image : null,
+		role: normalizeAppRole(typeof rawUser.role === 'string' ? rawUser.role : undefined),
+		branchAccess: normalizeBranchScope(
+			typeof rawUser.branchAccess === 'string' ? rawUser.branchAccess : undefined
+		),
+		jobTitle: typeof rawUser.jobTitle === 'string' ? rawUser.jobTitle : 'Server / Barista',
+		phone: typeof rawUser.phone === 'string' ? rawUser.phone : '',
+		active,
+		banned,
+		customPermissions: parseCustomPermissions(rawUser.customPermissions)
 	};
 
 	const appSession: AppSession = {

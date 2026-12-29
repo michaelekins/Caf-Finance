@@ -304,6 +304,114 @@ export async function listTeamForBranch(
 	}));
 }
 
+export interface ChecksSummarySnapshot {
+	todayChecks: Array<{
+		id: string;
+		title: string;
+		category: string;
+		frequency: string;
+		completedToday: boolean;
+		latestStatus: string | null;
+	}>;
+	summary: {
+		totalActiveTemplates: number;
+		completedTodayCount: number;
+		attentionCount: number;
+		pendingVerificationCount: number;
+		awaitingInspectionCount: number;
+		reworkCount: number;
+		orphanedCount: number;
+	};
+}
+
+/**
+ * Single-wave lightweight checks summary for Home Overview and Andon.
+ * Runs 2 targeted queries instead of the 12-query `getChecksDashboard()`.
+ */
+export async function getChecksSummarySnapshot(
+	actor: StoreActor,
+	branchId: BranchId,
+	checkDate: string
+): Promise<ChecksSummarySnapshot> {
+	assertStoreAccess(actor, { resource: 'checks', action: 'read', branchId });
+
+	const branchCond = or(
+		isNull(schema.checkTemplates.branchId),
+		eq(schema.checkTemplates.branchId, branchId)
+	);
+
+	const [activeTemplates, completionsForDate] = await Promise.all([
+		db
+			.select({
+				id: schema.checkTemplates.id,
+				title: schema.checkTemplates.title,
+				category: schema.checkTemplates.category,
+				frequency: schema.checkTemplates.frequency
+			})
+			.from(schema.checkTemplates)
+			.where(and(branchCond, eq(schema.checkTemplates.active, true)))
+			.orderBy(asc(schema.checkTemplates.sortOrder), asc(schema.checkTemplates.title)),
+		db
+			.select({
+				templateId: schema.checkCompletions.templateId,
+				status: schema.checkCompletions.status,
+				verifiedAt: schema.checkCompletions.verifiedAt,
+				workflowStatus: schema.checkCompletions.workflowStatus
+			})
+			.from(schema.checkCompletions)
+			.where(
+				and(
+					eq(schema.checkCompletions.branchId, branchId),
+					eq(schema.checkCompletions.checkDate, checkDate)
+				)
+			)
+			.orderBy(desc(schema.checkCompletions.completedAt))
+	]);
+
+	const activeTemplateIds = new Set(activeTemplates.map((t) => t.id));
+	const completedCheckMap = new Map<string, string>();
+	const completedActiveIds = new Set<string>();
+	let attentionCount = 0;
+	let pendingVerificationCount = 0;
+	let awaitingInspectionCount = 0;
+	let reworkCount = 0;
+
+	for (const c of completionsForDate) {
+		if (!completedCheckMap.has(c.templateId)) {
+			completedCheckMap.set(c.templateId, c.status);
+		}
+		if (activeTemplateIds.has(c.templateId)) {
+			completedActiveIds.add(c.templateId);
+		}
+		if (c.status === 'caution' || c.status === 'fail') attentionCount++;
+		if (!c.verifiedAt) pendingVerificationCount++;
+		if (c.workflowStatus === 'awaiting_inspection') awaitingInspectionCount++;
+		if (c.workflowStatus === 'rework_required') reworkCount++;
+	}
+
+	const todayChecks = activeTemplates.map((t) => ({
+		id: t.id,
+		title: t.title,
+		category: t.category,
+		frequency: t.frequency,
+		completedToday: completedCheckMap.has(t.id),
+		latestStatus: completedCheckMap.get(t.id) ?? null
+	}));
+
+	return {
+		todayChecks,
+		summary: {
+			totalActiveTemplates: activeTemplates.length,
+			completedTodayCount: completedActiveIds.size,
+			attentionCount,
+			pendingVerificationCount,
+			awaitingInspectionCount,
+			reworkCount,
+			orphanedCount: 0
+		}
+	};
+}
+
 export async function getChecksDashboard(
 	actor: StoreActor,
 	branchId: BranchId,

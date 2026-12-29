@@ -442,6 +442,11 @@ export interface DashboardMarginSummary {
 		pctChange: number;
 		annualisedImpactPence: number;
 	} | null;
+	stockLevelStats: {
+		totalTrackedItems: number;
+		outOfStockCount: number;
+		belowReorderCount: number;
+	};
 }
 
 function isCoffeeCategory(categoryKey: string): boolean {
@@ -1187,29 +1192,163 @@ export async function getInventoryWorkspaceData(
 	};
 }
 
+/**
+ * Lightweight 1-wave dashboard summary (2–4 targeted queries instead of the 13-query workspace loader).
+ */
 export async function getDashboardMarginSummary(
 	actor: StoreActor,
 	branchId: BranchId
 ): Promise<DashboardMarginSummary> {
-	const data = await getInventoryWorkspaceData(actor, branchId);
-	const topAlert = data.priceCreepAlerts[0] ?? null;
+	assertStoreAccess(actor, { resource: 'inventory', action: 'readQty', branchId });
+
+	const canReadCost = hasPermission(actor, 'inventory', 'readCost');
+	const fourWeeksAgo = daysAgoDate(28);
+
+	const [activeItemRows, recentSessions, priceHistoryRows, wdbRows] = await Promise.all([
+		db
+			.select({
+				id: schema.inventoryItems.id,
+				name: schema.inventoryItems.name,
+				currentQty: schema.inventoryItems.currentQty,
+				reorderPoint: schema.inventoryItems.reorderPoint
+			})
+			.from(schema.inventoryItems)
+			.where(
+				and(eq(schema.inventoryItems.branchId, branchId), eq(schema.inventoryItems.active, true))
+			),
+		db
+			.select({
+				status: schema.stockOrderSessions.status,
+				orderedAt: schema.stockOrderSessions.orderedAt,
+				createdAt: schema.stockOrderSessions.createdAt,
+				totalEstimatedPence: schema.stockOrderSessions.totalEstimatedPence,
+				stockValuationPence: schema.stockOrderSessions.stockValuationPence
+			})
+			.from(schema.stockOrderSessions)
+			.where(eq(schema.stockOrderSessions.branchId, branchId))
+			.orderBy(desc(schema.stockOrderSessions.createdAt))
+			.limit(40),
+		canReadCost
+			? db
+					.select({
+						itemId: schema.inventoryPriceHistory.itemId,
+						previousCostPence: schema.inventoryPriceHistory.previousCostPence,
+						unitCostPence: schema.inventoryPriceHistory.unitCostPence,
+						pctChange: schema.inventoryPriceHistory.pctChange
+					})
+					.from(schema.inventoryPriceHistory)
+					.where(eq(schema.inventoryPriceHistory.branchId, branchId))
+					.orderBy(desc(schema.inventoryPriceHistory.recordedAt))
+					.limit(50)
+			: Promise.resolve([]),
+		canReadCost
+			? db
+					.select({
+						netSales: schema.wdbWeeks.netSales,
+						foodPurchases: schema.wdbWeeks.foodPurchases
+					})
+					.from(schema.wdbWeeks)
+					.where(and(eq(schema.wdbWeeks.branchId, branchId), eq(schema.wdbWeeks.hasSales, true)))
+					.orderBy(desc(schema.wdbWeeks.weekEnding))
+					.limit(4)
+			: Promise.resolve([])
+	]);
+
+	let outOfStockCount = 0;
+	let belowReorderCount = 0;
+	const itemNameById = new Map<string, string>();
+	for (const item of activeItemRows) {
+		itemNameById.set(item.id, item.name);
+		const qty = parseNumeric(item.currentQty);
+		const reorder = parseNumeric(item.reorderPoint);
+		if (qty <= 0) outOfStockCount++;
+		else if (qty <= reorder) belowReorderCount++;
+	}
+
+	const openSentOrdersCount = recentSessions.filter((s) => s.status === 'sent').length;
+
+	let snapshotCount = 0;
+	let rollingCogsPercent: number | null = null;
+	let grossMarginPercent: number | null = null;
+	let cogsStatus: RollingCogsResult['status'] = 'insufficient_data';
+	let priceCreepAlertCount = 0;
+	let topPriceCreep: DashboardMarginSummary['topPriceCreep'] = null;
+
+	if (canReadCost) {
+		const completedSnapshots = recentSessions
+			.filter((s) => (s.status === 'sent' || s.status === 'received') && s.stockValuationPence > 0)
+			.filter((s) => (s.orderedAt ?? s.createdAt) >= fourWeeksAgo)
+			.sort(
+				(a, b) => (a.orderedAt ?? a.createdAt).getTime() - (b.orderedAt ?? b.createdAt).getTime()
+			);
+
+		snapshotCount = completedSnapshots.length;
+		const openingStockPence = completedSnapshots[0]?.stockValuationPence ?? 0;
+		const closingStockPence =
+			completedSnapshots.length >= 2
+				? (completedSnapshots[completedSnapshots.length - 1]?.stockValuationPence ?? 0)
+				: 0;
+		const sessionPurchasesPence = completedSnapshots.reduce(
+			(sum, s) => sum + Math.max(0, s.totalEstimatedPence),
+			0
+		);
+		const wdbNetSalesPence = wdbRows.reduce(
+			(sum, w) => sum + Math.max(0, Math.round(parseNumeric(w.netSales) * 100)),
+			0
+		);
+		const wdbFoodPurchasesPence = wdbRows.reduce(
+			(sum, w) => sum + Math.max(0, Math.round(parseNumeric(w.foodPurchases) * 100)),
+			0
+		);
+		const purchasesPence =
+			wdbFoodPurchasesPence > 0 ? wdbFoodPurchasesPence : sessionPurchasesPence;
+
+		const calc = calculateRollingCogsPercent({
+			openingStockPence,
+			purchasesPence,
+			closingStockPence,
+			netSalesPence: wdbNetSalesPence,
+			snapshotCount
+		});
+		rollingCogsPercent = calc.cogsPercent;
+		grossMarginPercent = calc.grossMarginPercent;
+		cogsStatus = calc.status;
+
+		for (const ph of priceHistoryRows) {
+			if (parseNumeric(ph.pctChange) < 3) continue;
+			const creep = detectPriceCreep({
+				previousCostPence: ph.previousCostPence,
+				newCostPence: ph.unitCostPence,
+				avgWeeklyPacks: 1,
+				thresholdPercent: 3
+			});
+			if (!creep.isAlert) continue;
+			priceCreepAlertCount++;
+			if (!topPriceCreep) {
+				topPriceCreep = {
+					itemName: itemNameById.get(ph.itemId) ?? 'Unknown Item',
+					pctChange: creep.pctChange,
+					annualisedImpactPence: creep.annualisedImpactPence
+				};
+			}
+		}
+	}
 
 	return {
-		canReadCost: data.canReadCost,
-		trackedItemsCount: data.counts.activeItems,
-		openSentOrdersCount: data.counts.sentSessions,
-		snapshotCount: data.rollingCogs?.snapshotCount ?? 0,
-		rollingCogsPercent: data.rollingCogs?.cogsPercent ?? null,
-		grossMarginPercent: data.rollingCogs?.grossMarginPercent ?? null,
-		cogsStatus: data.rollingCogs?.status ?? 'insufficient_data',
-		priceCreepAlertCount: data.counts.priceCreepAlertCount,
-		topPriceCreep: topAlert
-			? {
-					itemName: topAlert.itemName,
-					pctChange: topAlert.pctChange,
-					annualisedImpactPence: topAlert.annualisedImpactPence
-				}
-			: null
+		canReadCost,
+		trackedItemsCount: activeItemRows.length,
+		openSentOrdersCount,
+		snapshotCount,
+		rollingCogsPercent,
+		grossMarginPercent,
+		cogsStatus,
+		priceCreepAlertCount,
+		topPriceCreep,
+		stockLevelStats: {
+			totalTrackedItems: activeItemRows.length,
+			outOfStockCount,
+			belowReorderCount
+		}
 	};
 }
 
