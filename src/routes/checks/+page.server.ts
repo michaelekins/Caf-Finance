@@ -126,9 +126,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		checksStore.getChecksDashboard(actor, branchId, checkDate),
 		branchesStore.getBranchById(actor, branchId),
 		canFridge ? fridgeStore.getTodayFridgeSummary(actor, branchId) : Promise.resolve(null),
-		canFridge
-			? fridgeStore.getFridgeWeekData(actor, branchId, weekCommencing)
-			: Promise.resolve(null)
+		fridgeStore.getColdUnitsForChecks(actor, branchId, weekCommencing)
 	]);
 
 	const todayTempReadings = (fridgeWeek?.readings ?? []).filter((r) => r.readingDate === checkDate);
@@ -269,7 +267,7 @@ export const actions: Actions = {
 		const initials = initialsRaw || 'ST';
 
 		try {
-			const fridgeWeek = await fridgeStore.getFridgeWeekData(actor, branchId, weekCommencing);
+			const fridgeWeek = await fridgeStore.getColdUnitsForChecks(actor, branchId, weekCommencing);
 			const readingsToSave: Array<{
 				unitId: string;
 				code: string;
@@ -314,37 +312,24 @@ export const actions: Actions = {
 				});
 			}
 
-			for (const r of readingsToSave) {
-				await fridgeStore.logTempReading(actor, {
+			const { completion: saved, readingsSummary } = await checksStore.logColdStorageCheckTask(
+				actor,
+				{
+					templateId,
 					branchId,
-					unitId: r.unitId,
+					checkDate,
 					weekCommencing,
 					dayKey,
-					shift: shiftSlot,
-					tempC: r.tempC,
+					shiftSlot,
+					shiftPatternId,
+					reworkOfCompletionId,
 					recordedTime,
 					initials,
-					actionTaken: r.status !== 'pass' ? correctiveAction : ''
-				});
-			}
-
-			const readingsSummary = readingsToSave
-				.map((r) => `${r.code}: ${r.tempC.toFixed(1)}°C`)
-				.join(', ');
-			const combinedNotes = [readingsSummary, notes].filter(Boolean).join(' — ');
-			const overallStatus: CheckStatus = hasCritical ? 'fail' : hasCaution ? 'caution' : 'pass';
-
-			const saved = await checksStore.logCheckCompletion(actor, {
-				templateId,
-				branchId,
-				checkDate,
-				shiftSlot,
-				shiftPatternId,
-				reworkOfCompletionId,
-				status: overallStatus,
-				notes: combinedNotes,
-				correctiveAction
-			});
+					notes,
+					correctiveAction,
+					readings: readingsToSave
+				}
+			);
 
 			return {
 				action: 'logColdStorageTask',

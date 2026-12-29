@@ -47,6 +47,11 @@ export type {
 	TaskIssueRow
 };
 import { writeAuditLog } from './audit';
+import {
+	upsertTempReadingInTx,
+	type FridgeDbExecutor,
+	type UpsertTempReadingTxResult
+} from './fridge.store';
 import { getOrganisationSettings } from './settings.store';
 import type { StoreActor } from './types';
 
@@ -940,8 +945,12 @@ export async function deleteTaskAssignment(actor: StoreActor, assignmentId: stri
 	});
 }
 
-async function getSkillRow(userId: string, templateId: string): Promise<StaffTaskSkillRow | null> {
-	const [row] = await db
+async function getSkillRow(
+	userId: string,
+	templateId: string,
+	tx: FridgeDbExecutor = db
+): Promise<StaffTaskSkillRow | null> {
+	const [row] = await tx
 		.select()
 		.from(schema.staffTaskSkills)
 		.where(
@@ -954,13 +963,27 @@ async function getSkillRow(userId: string, templateId: string): Promise<StaffTas
 	return row ?? null;
 }
 
-export async function logCheckCompletion(
-	actor: StoreActor,
-	input: LogCheckCompletionInput
-): Promise<CheckCompletionRow> {
-	assertStoreAccess(actor, { resource: 'checks', action: 'log', branchId: input.branchId });
+interface LogCheckCompletionTxResult {
+	completion: CheckCompletionRow;
+	templateTitle: string;
+	resolvedStatus: CheckStatus;
+	numericValueStr: string | null;
+	unitLabel: string;
+	isRework: boolean;
+}
 
-	const [template] = await db
+interface PreparedCheckCompletion {
+	template: CheckTemplateRow;
+	resolvedStatus: CheckStatus;
+	numericValueStr: string | null;
+	correctiveAction: string;
+}
+
+async function prepareCheckCompletion(
+	executor: FridgeDbExecutor,
+	input: LogCheckCompletionInput
+): Promise<PreparedCheckCompletion> {
+	const [template] = await executor
 		.select()
 		.from(schema.checkTemplates)
 		.where(eq(schema.checkTemplates.id, input.templateId))
@@ -1004,6 +1027,18 @@ export async function logCheckCompletion(
 		error(400, 'A corrective action note is mandatory whenever a check records Caution or Fail.');
 	}
 
+	return { template, resolvedStatus, numericValueStr, correctiveAction };
+}
+
+async function logCheckCompletionInTx(
+	tx: FridgeDbExecutor,
+	actor: StoreActor,
+	input: LogCheckCompletionInput,
+	prepared?: PreparedCheckCompletion
+): Promise<LogCheckCompletionTxResult> {
+	const { template, resolvedStatus, numericValueStr, correctiveAction } =
+		prepared ?? (await prepareCheckCompletion(tx, input));
+
 	const now = new Date();
 	const completedByName = actor.displayName || actor.name;
 	const criteriaSnapshot = normalizeInspectionPoints(
@@ -1013,7 +1048,7 @@ export async function logCheckCompletion(
 	// Rework resubmission path
 	const reworkId = input.reworkOfCompletionId?.trim() || null;
 	if (reworkId) {
-		const [existingRework] = await db
+		const [existingRework] = await tx
 			.select()
 			.from(schema.checkCompletions)
 			.where(eq(schema.checkCompletions.id, reworkId))
@@ -1023,7 +1058,7 @@ export async function logCheckCompletion(
 			error(400, 'Rework record does not match branch or task');
 		}
 
-		const [resubmitted] = await db
+		const [resubmitted] = await tx
 			.update(schema.checkCompletions)
 			.set({
 				status: resolvedStatus,
@@ -1050,20 +1085,12 @@ export async function logCheckCompletion(
 			.returning();
 
 		if (!resubmitted) throw new Error('Task completion not found.');
-		await writeAuditLog({
-			actor,
-			eventType: 'task_rework_resubmitted',
-			severity: 'info',
-			branch: input.branchId,
-			targetName: template.title,
-			detail: `Resubmitted reworked "${template.title}" (rework #${resubmitted.reworkCount}) for inspection`
-		});
 
 		if (resolvedStatus !== 'pass') {
 			const summary =
 				[correctiveAction, (input.notes ?? '').trim()].filter(Boolean).join(' — ') ||
 				'Issue reported';
-			await db.insert(schema.taskIssues).values({
+			await tx.insert(schema.taskIssues).values({
 				branchId: input.branchId,
 				templateId: template.id,
 				completionId: resubmitted.id,
@@ -1077,12 +1104,19 @@ export async function logCheckCompletion(
 			});
 		}
 
-		return resubmitted;
+		return {
+			completion: resubmitted,
+			templateTitle: template.title,
+			resolvedStatus,
+			numericValueStr,
+			unitLabel: template.unitLabel,
+			isRework: true
+		};
 	}
 
 	// Evaluate adaptive skip-lot inspection requirement against actor's skill record
 	const [existingSkill, orgSettings] = await Promise.all([
-		getSkillRow(actor.id, template.id),
+		getSkillRow(actor.id, template.id, tx),
 		getOrganisationSettings()
 	]);
 	const gradeTable = mergeSkillGrades(orgSettings.skillGradeConfig);
@@ -1105,7 +1139,7 @@ export async function logCheckCompletion(
 		!req.required && resolvedStatus !== 'pass' ? 'non_pass_escalation' : req.reason;
 	const workflowStatus: WorkflowStatus = inspectionRequired ? 'awaiting_inspection' : 'completed';
 
-	const [created] = await db
+	const [created] = await tx
 		.insert(schema.checkCompletions)
 		.values({
 			templateId: template.id,
@@ -1132,7 +1166,7 @@ export async function logCheckCompletion(
 
 	// Upsert actor skill completion counters
 	if (existingSkill) {
-		await db
+		await tx
 			.update(schema.staffTaskSkills)
 			.set({
 				turnsSinceInspection: existingSkill.turnsSinceInspection + 1,
@@ -1142,7 +1176,7 @@ export async function logCheckCompletion(
 			})
 			.where(eq(schema.staffTaskSkills.id, existingSkill.id));
 	} else {
-		await db
+		await tx
 			.insert(schema.staffTaskSkills)
 			.values({
 				userId: actor.id,
@@ -1158,21 +1192,12 @@ export async function logCheckCompletion(
 			.onConflictDoNothing();
 	}
 
-	await writeAuditLog({
-		actor,
-		eventType: 'check_completed',
-		severity: resolvedStatus === 'fail' ? 'warning' : 'info',
-		branch: input.branchId,
-		targetName: template.title,
-		detail: `Completed "${template.title}" on ${input.checkDate} (${resolvedStatus.toUpperCase()}, ${workflowStatus})${numericValueStr ? ` — ${numericValueStr}${template.unitLabel}` : ''}`
-	});
-
 	if (!created) throw new Error('Failed to create check completion.');
 	if (resolvedStatus !== 'pass') {
 		const summary =
 			[correctiveAction, (input.notes ?? '').trim()].filter(Boolean).join(' — ') ||
 			'Issue reported';
-		await db.insert(schema.taskIssues).values({
+		await tx.insert(schema.taskIssues).values({
 			branchId: input.branchId,
 			templateId: template.id,
 			completionId: created.id,
@@ -1186,7 +1211,147 @@ export async function logCheckCompletion(
 		});
 	}
 
-	return created;
+	return {
+		completion: created,
+		templateTitle: template.title,
+		resolvedStatus,
+		numericValueStr,
+		unitLabel: template.unitLabel,
+		isRework: false
+	};
+}
+
+export async function logCheckCompletion(
+	actor: StoreActor,
+	input: LogCheckCompletionInput
+): Promise<CheckCompletionRow> {
+	assertStoreAccess(actor, { resource: 'checks', action: 'log', branchId: input.branchId });
+
+	const prepared = await prepareCheckCompletion(db, input);
+	const res = await db.transaction((tx) => logCheckCompletionInTx(tx, actor, input, prepared));
+
+	if (res.isRework) {
+		await writeAuditLog({
+			actor,
+			eventType: 'task_rework_resubmitted',
+			severity: 'info',
+			branch: input.branchId,
+			targetName: res.templateTitle,
+			detail: `Resubmitted reworked "${res.templateTitle}" (rework #${res.completion.reworkCount}) for inspection`
+		});
+	} else {
+		await writeAuditLog({
+			actor,
+			eventType: 'check_completed',
+			severity: res.resolvedStatus === 'fail' ? 'warning' : 'info',
+			branch: input.branchId,
+			targetName: res.templateTitle,
+			detail: `Completed "${res.templateTitle}" on ${input.checkDate} (${res.resolvedStatus.toUpperCase()}, ${res.completion.workflowStatus})${res.numericValueStr ? ` — ${res.numericValueStr}${res.unitLabel}` : ''}`
+		});
+	}
+
+	return res.completion;
+}
+
+export interface LogColdStorageCheckTaskInput {
+	templateId: string;
+	branchId: BranchId;
+	checkDate: string;
+	weekCommencing: string;
+	dayKey: DayKey;
+	shiftSlot: 'AM' | 'PM';
+	shiftPatternId?: string | null;
+	reworkOfCompletionId?: string | null;
+	recordedTime: string;
+	initials: string;
+	notes?: string;
+	correctiveAction?: string;
+	readings: readonly Array<{
+		unitId: string;
+		code: string;
+		tempC: number;
+		status: 'pass' | 'caution' | 'critical';
+	}>[number][];
+}
+
+export async function logColdStorageCheckTask(
+	actor: StoreActor,
+	input: LogColdStorageCheckTaskInput
+): Promise<{ completion: CheckCompletionRow; readingsSummary: string }> {
+	assertStoreAccess(actor, { resource: 'checks', action: 'log', branchId: input.branchId });
+
+	if (input.readings.length === 0) {
+		error(400, 'Enter at least one unit temperature.');
+	}
+
+	const correctiveAction = (input.correctiveAction ?? '').trim();
+	const hasCritical = input.readings.some((r) => r.status === 'critical');
+	const hasCaution = input.readings.some((r) => r.status === 'caution');
+	if ((hasCritical || hasCaution) && !correctiveAction) {
+		error(400, 'Please record what action you took for the warm unit.');
+	}
+
+	const readingsSummary = input.readings
+		.map((r) => `${r.code}: ${r.tempC.toFixed(1)}°C`)
+		.join(', ');
+	const combinedNotes = [readingsSummary, (input.notes ?? '').trim()].filter(Boolean).join(' — ');
+	const overallStatus: CheckStatus = hasCritical ? 'fail' : hasCaution ? 'caution' : 'pass';
+
+	const { tempResults, checkRes } = await db.transaction(async (tx) => {
+		const savedTemps: UpsertTempReadingTxResult[] = [];
+		for (const r of input.readings) {
+			const saved = await upsertTempReadingInTx(tx, actor, {
+				branchId: input.branchId,
+				unitId: r.unitId,
+				weekCommencing: input.weekCommencing,
+				dayKey: input.dayKey,
+				shift: input.shiftSlot,
+				tempC: r.tempC,
+				recordedTime: input.recordedTime,
+				initials: input.initials,
+				actionTaken: r.status !== 'pass' ? correctiveAction : ''
+			});
+			savedTemps.push(saved);
+		}
+
+		const completed = await logCheckCompletionInTx(tx, actor, {
+			templateId: input.templateId,
+			branchId: input.branchId,
+			checkDate: input.checkDate,
+			shiftSlot: input.shiftSlot,
+			shiftPatternId: input.shiftPatternId,
+			reworkOfCompletionId: input.reworkOfCompletionId,
+			status: overallStatus,
+			notes: combinedNotes,
+			correctiveAction
+		});
+
+		return { tempResults: savedTemps, checkRes: completed };
+	});
+
+	for (const r of tempResults) {
+		await writeAuditLog({
+			actor,
+			eventType: r.status === 'pass' ? 'temp_logged' : 'corrective_action',
+			severity: r.status === 'critical' ? 'warning' : 'info',
+			branch: input.branchId,
+			targetName: `${r.unitCode} (${r.unitName})`,
+			detail: `Logged ${input.dayKey} ${input.shiftSlot} temperature ${r.tempStr}°C [${r.status.toUpperCase()}] for ${r.unitCode}${r.actionTaken ? ` — CA: ${r.actionTaken}` : ''}`
+		});
+	}
+
+	await writeAuditLog({
+		actor,
+		eventType: checkRes.isRework ? 'task_rework_resubmitted' : 'check_completed',
+		severity: checkRes.resolvedStatus === 'fail' ? 'warning' : 'info',
+		branch: input.branchId,
+		targetName: checkRes.templateTitle,
+		detail: checkRes.isRework
+			? `Resubmitted reworked "${checkRes.templateTitle}" (rework #${checkRes.completion.reworkCount}) for inspection`
+			: `Completed "${checkRes.templateTitle}" on ${input.checkDate} (${checkRes.resolvedStatus.toUpperCase()}, ${checkRes.completion.workflowStatus})`
+	});
+
+	return { completion: checkRes.completion, readingsSummary };
 }
 
 export async function inspectCheckCompletion(

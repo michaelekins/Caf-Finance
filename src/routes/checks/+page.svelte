@@ -165,8 +165,9 @@
 
 	const numericOutOfRange = $derived.by(() => {
 		if (!expandedTemplate || expandedTemplate.checkType !== 'numeric') return false;
-		const val = Number(logNumericValue);
-		if (logNumericValue.trim() === '' || !Number.isFinite(val)) return false;
+		const raw = String(logNumericValue ?? '').trim();
+		const val = Number(raw);
+		if (raw === '' || !Number.isFinite(val)) return false;
 		const min = expandedTemplate.targetMin !== null ? Number(expandedTemplate.targetMin) : null;
 		const max = expandedTemplate.targetMax !== null ? Number(expandedTemplate.targetMax) : null;
 		return (min !== null && val < min) || (max !== null && val > max);
@@ -186,7 +187,7 @@
 	const coldStorageHasIssue = $derived.by(() => {
 		if (!expandedTemplate || expandedTemplate.checkType !== 'cold_storage') return false;
 		for (const unit of data.coldUnits) {
-			const raw = (logColdTemps[unit.id] ?? '').trim();
+			const raw = String(logColdTemps[unit.id] ?? '').trim();
 			if (!raw) continue;
 			const val = Number(raw);
 			if (!Number.isFinite(val)) continue;
@@ -791,7 +792,12 @@
 								{#if !data.permissions.canLog}
 									<p class="text-xs text-ink-muted">Read-only view of task criteria.</p>
 								{:else if tpl.checkType === 'cold_storage'}
-									<form method="POST" action="?/logColdStorageTask" use:enhance class="space-y-4">
+									<form
+										method="POST"
+										action={`?/logColdStorageTask&date=${encodeURIComponent(data.checkDate)}`}
+										use:enhance
+										class="space-y-4"
+									>
 										<input type="hidden" name="templateId" value={tpl.id} />
 										<input type="hidden" name="checkDate" value={data.checkDate} />
 										<input type="hidden" name="shiftPatternId" value={logShiftPatternId} />
@@ -802,7 +808,7 @@
 
 										<div class="space-y-2">
 											{#each data.coldUnits as unit (unit.id)}
-												{@const rawVal = (logColdTemps[unit.id] ?? '').trim()}
+												{@const rawVal = String(logColdTemps[unit.id] ?? '').trim()}
 												{@const numVal = rawVal !== '' ? Number(rawVal) : Number.NaN}
 												{@const unitStatus = Number.isFinite(numVal)
 													? evaluateTempStatus(
@@ -956,7 +962,12 @@
 										</div>
 									</form>
 								{:else}
-									<form method="POST" action="?/logCheck" use:enhance class="space-y-4">
+									<form
+										method="POST"
+										action={`?/logCheck&date=${encodeURIComponent(data.checkDate)}`}
+										use:enhance
+										class="space-y-4"
+									>
 										<input type="hidden" name="templateId" value={tpl.id} />
 										<input type="hidden" name="checkDate" value={data.checkDate} />
 										<input type="hidden" name="shiftPatternId" value={logShiftPatternId} />
@@ -1017,7 +1028,7 @@
 													bind:value={logNumericValue}
 													class="h-11 bg-white text-base"
 												/>
-												{#if logNumericValue.trim() !== ''}
+												{#if String(logNumericValue ?? '').trim() !== ''}
 													<p
 														class="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-primary"
 													>

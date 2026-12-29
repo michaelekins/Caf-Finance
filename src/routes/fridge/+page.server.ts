@@ -81,20 +81,17 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		tabParam === 'sheet' || tabParam === 'actions' ? tabParam : 'checkin';
 
 	const dayParam = url.searchParams.get('day');
-	const initialDay: DayKey =
-		dayParam && DAY_KEY_SET.has(dayParam) ? (dayParam as DayKey) : getTodayDayKey();
+	const initialDay: DayKey | null =
+		dayParam && DAY_KEY_SET.has(dayParam) ? (dayParam as DayKey) : null;
 
 	const shiftParam = url.searchParams.get('shift');
-	const initialShift: ShiftSlot =
-		shiftParam === 'AM' || shiftParam === 'PM'
-			? shiftParam
-			: new Date().getHours() < 13
-				? 'AM'
-				: 'PM';
+	const initialShift: ShiftSlot | null =
+		shiftParam === 'AM' || shiftParam === 'PM' ? shiftParam : null;
 
 	return {
 		branchId,
 		branch,
+		serverNowUtc: new Date().toISOString(),
 		weekCommencing: weekData.weekCommencing,
 		currentWeekMonday,
 		todayDayKey: getTodayDayKey(),

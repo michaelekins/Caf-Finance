@@ -49,20 +49,30 @@
 	type ColdUnit = PageProps['data']['units'][number];
 	type TempReading = PageProps['data']['readings'][number];
 
+	// Presentation-only local timezone helpers (server operates strictly in UTC)
+	function getLocalDayKey(date = new Date()): DayKey {
+		const map: readonly DayKey[] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+		return map[date.getDay()] ?? 'Mon';
+	}
+
+	function getLocalShiftSlot(date = new Date()): ShiftSlot {
+		return date.getHours() < 13 ? 'AM' : 'PM';
+	}
+
 	// Active UI tab and Phone Check-In day/shift selectors
 	let activeTab = $state<'checkin' | 'sheet' | 'actions'>('checkin');
 	let selectedDay = $state<DayKey>('Mon');
 	let selectedShift = $state<ShiftSlot>('AM');
 
-	// Track initial navigation query params cleanly when week changes
-	let syncedWeekKey = $state('');
+	// Reactively sync ?tab, ?day, and ?shift across navigations while preserving local selections on form submits
+	let syncedNavKey = $state('');
 	$effect(() => {
-		const key = `${data.branchId}:${data.weekCommencing}:${data.initialTab}:${data.initialDay}:${data.initialShift}`;
-		if (syncedWeekKey === '') {
+		const key = `${data.branchId}:${data.weekCommencing}:${data.initialTab}:${data.initialDay ?? ''}:${data.initialShift ?? ''}`;
+		if (key !== syncedNavKey) {
+			syncedNavKey = key;
 			activeTab = data.initialTab;
-			selectedDay = data.initialDay;
-			selectedShift = data.initialShift;
-			syncedWeekKey = key;
+			selectedDay = data.initialDay ?? getLocalDayKey();
+			selectedShift = data.initialShift ?? getLocalShiftSlot();
 		}
 	});
 
@@ -108,6 +118,7 @@
 	let modalRecheckTime = $state('');
 	let modalFoodDiscarded = $state(false);
 	let modalSubmitting = $state(false);
+	let modalError = $state<string | null>(null);
 
 	// ============================================================================
 	// Modal 2: Customise Unit Names Modal (Manager / Admin only)
@@ -125,6 +136,7 @@
 	let unitsModalOpen = $state(false);
 	let unitDrafts = $state<EditableUnitDraft[]>([]);
 	let unitsSubmitting = $state(false);
+	let unitsModalError = $state<string | null>(null);
 
 	// ============================================================================
 	// HACCP Principle 6 Weekly Verification State (Fixes Bug #8!)
@@ -145,13 +157,21 @@
 		verifyNotes = v ? v.notes : '';
 	});
 
-	// Close modals automatically when their form action succeeds
+	// Close modals automatically when their form action succeeds, or surface errors inside open modals
 	$effect(() => {
 		if (form?.success) {
 			if (form.action === 'logReading') {
+				modalError = null;
 				modalSlot = null;
 			} else if (form.action === 'updateUnits') {
+				unitsModalError = null;
 				unitsModalOpen = false;
+			}
+		} else if (form?.error) {
+			if (form.action === 'logReading') {
+				modalError = form.error;
+			} else if (form.action === 'updateUnits') {
+				unitsModalError = form.error;
 			}
 		}
 	});
@@ -160,6 +180,10 @@
 	// Lookups & Computed Metrics (pure $derived, no fabricated readings - Bug #7)
 	// ============================================================================
 	const branchName = $derived(data.branch?.name ?? data.branchId);
+
+	function fridgeActionUrl(actionName: string): string {
+		return `?/${actionName}&week=${encodeURIComponent(data.weekCommencing)}&tab=${encodeURIComponent(activeTab)}&day=${encodeURIComponent(selectedDay)}&shift=${encodeURIComponent(selectedShift)}`;
+	}
 
 	const readingsBySlot = $derived.by(() => {
 		const map: Record<string, TempReading> = {};
@@ -268,6 +292,7 @@
 		const existingCa = existing ? caByReadingId[existing.id] : undefined;
 
 		modalSlot = { day, shift, unit };
+		modalError = null;
 		modalTempStr = existing
 			? parseNumeric(existing.tempC).toFixed(1)
 			: getDefaultTempForType(unit.type);
@@ -290,8 +315,9 @@
 	}
 
 	const parsedModalTemp = $derived.by(() => {
-		if (modalTempStr.trim() === '') return null;
-		const n = Number(modalTempStr);
+		const raw = String(modalTempStr ?? '').trim();
+		if (raw === '') return null;
+		const n = Number(raw);
 		return Number.isFinite(n) ? n : null;
 	});
 
@@ -327,6 +353,7 @@
 	] as const;
 
 	function openUnitsModal() {
+		unitsModalError = null;
 		unitDrafts = data.units.map((u) => ({
 			id: u.id,
 			code: u.code,
@@ -890,7 +917,7 @@
 				{#if data.permissions.canVerify}
 					<form
 						method="POST"
-						action="?/verifyWeek"
+						action={fridgeActionUrl('verifyWeek')}
 						use:enhance={() => {
 							verifySubmitting = true;
 							return async ({ update }) => {
@@ -1127,9 +1154,10 @@
 
 			<form
 				method="POST"
-				action="?/logReading"
+				action={fridgeActionUrl('logReading')}
 				use:enhance={() => {
 					modalSubmitting = true;
+					modalError = null;
 					return async ({ update }) => {
 						modalSubmitting = false;
 						await update({ reset: false });
@@ -1137,6 +1165,16 @@
 				}}
 				class="mt-2 space-y-4"
 			>
+				{#if modalError}
+					<div
+						role="alert"
+						data-testid="log-reading-modal-error"
+						class="flex items-start gap-2.5 rounded-xl border border-status-danger/50 bg-status-danger-soft px-3.5 py-2.5 text-xs font-medium text-ink-primary"
+					>
+						<AlertCircle class="mt-0.5 size-4 shrink-0 text-status-danger" />
+						<p>{modalError}</p>
+					</div>
+				{/if}
 				<input type="hidden" name="unitId" value={slot.unit.id} />
 				<input type="hidden" name="weekCommencing" value={data.weekCommencing} />
 				<input type="hidden" name="dayKey" value={slot.day} />
@@ -1379,9 +1417,10 @@
 
 			<form
 				method="POST"
-				action="?/updateUnits"
+				action={fridgeActionUrl('updateUnits')}
 				use:enhance={() => {
 					unitsSubmitting = true;
+					unitsModalError = null;
 					return async ({ update }) => {
 						unitsSubmitting = false;
 						await update({ reset: false });
@@ -1389,6 +1428,16 @@
 				}}
 				class="mt-2 space-y-3"
 			>
+				{#if unitsModalError}
+					<div
+						role="alert"
+						data-testid="update-units-modal-error"
+						class="flex items-start gap-2.5 rounded-xl border border-status-danger/50 bg-status-danger-soft px-3.5 py-2.5 text-xs font-medium text-ink-primary"
+					>
+						<AlertCircle class="mt-0.5 size-4 shrink-0 text-status-danger" />
+						<p>{unitsModalError}</p>
+					</div>
+				{/if}
 				<input type="hidden" name="unitsJson" value={unitsPayloadJson} />
 
 				<div class="space-y-2.5">

@@ -60,10 +60,10 @@ export function snapToMondayISO(input?: string | Date): string {
 		typeof input === 'string'
 			? parseIsoDateUTC(input)
 			: input instanceof Date
-				? new Date(Date.UTC(input.getFullYear(), input.getMonth(), input.getDate()))
+				? new Date(Date.UTC(input.getUTCFullYear(), input.getUTCMonth(), input.getUTCDate()))
 				: (() => {
 						const now = new Date();
-						return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+						return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
 					})();
 	const day = d.getUTCDay(); // 0=Sun..6=Sat
 	const diff = day === 0 ? -6 : 1 - day;
@@ -92,7 +92,7 @@ export function getReadingDateForDay(weekCommencingMonday: string, dayKey: DayKe
 
 export function getTodayDayKey(date = new Date()): DayKey {
 	const map: readonly DayKey[] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-	return map[date.getDay()] ?? 'Mon';
+	return map[date.getUTCDay()] ?? 'Mon';
 }
 
 // ============================================================================

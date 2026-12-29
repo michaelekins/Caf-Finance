@@ -153,12 +153,57 @@ export async function getTodayFridgeSummary(
 	};
 }
 
-export async function logTempReading(
-	actor: StoreActor,
-	input: LogTempReadingInput
-): Promise<TempReadingResult> {
-	assertStoreAccess(actor, { resource: 'fridge', action: 'log', branchId: input.branchId });
+export type FridgeDbExecutor = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+export interface UpsertTempReadingTxResult extends TempReadingResult {
+	unitCode: string;
+	unitName: string;
+	tempStr: string;
+	actionTaken: string;
+}
+
+export async function getColdUnitsForChecks(
+	actor: StoreActor,
+	branchId: BranchId,
+	weekCommencingInput?: string
+): Promise<{ weekCommencing: string; units: ColdUnitRow[]; readings: TempReadingRow[] }> {
+	assertStoreAccess(actor, { resource: 'checks', action: 'read', branchId });
+	const weekCommencing = snapToMondayISO(weekCommencingInput);
+
+	const [units, readings] = await Promise.all([
+		db
+			.select()
+			.from(schema.coldUnits)
+			.where(and(eq(schema.coldUnits.branchId, branchId), eq(schema.coldUnits.active, true)))
+			.orderBy(asc(schema.coldUnits.sortOrder)),
+		db
+			.select()
+			.from(schema.tempReadings)
+			.where(
+				and(
+					eq(schema.tempReadings.branchId, branchId),
+					eq(schema.tempReadings.weekCommencing, weekCommencing)
+				)
+			)
+	]);
+
+	return { weekCommencing, units, readings };
+}
+
+interface PreparedTempReading {
+	unit: ColdUnitRow;
+	initials: string;
+	status: TempReadingResult['status'];
+	actionTaken: string;
+	weekCommencing: string;
+	readingDate: string;
+	tempStr: string;
+}
+
+async function prepareTempReading(
+	executor: FridgeDbExecutor,
+	input: LogTempReadingInput
+): Promise<PreparedTempReading> {
 	if (!Number.isFinite(input.tempC)) {
 		error(400, 'A valid numeric temperature is required');
 	}
@@ -167,7 +212,7 @@ export async function logTempReading(
 		error(400, 'Staff initials are required');
 	}
 
-	const [unit] = await db
+	const [unit] = await executor
 		.select()
 		.from(schema.coldUnits)
 		.where(
@@ -200,45 +245,81 @@ export async function logTempReading(
 	const readingDate = getReadingDateForDay(weekCommencing, input.dayKey);
 	const tempStr = toNumericString(input.tempC, 1);
 
-	const result = await db.transaction(async (tx) => {
-		const [reading] = await tx
-			.insert(schema.tempReadings)
-			.values({
-				branchId: input.branchId,
-				unitId: unit.id,
-				weekCommencing,
-				dayKey: input.dayKey,
-				readingDate,
-				shift: input.shift,
+	return { unit, initials, status, actionTaken, weekCommencing, readingDate, tempStr };
+}
+
+export async function upsertTempReadingInTx(
+	tx: FridgeDbExecutor,
+	actor: StoreActor,
+	input: LogTempReadingInput,
+	prepared?: PreparedTempReading
+): Promise<UpsertTempReadingTxResult> {
+	const { unit, initials, status, actionTaken, weekCommencing, readingDate, tempStr } =
+		prepared ?? (await prepareTempReading(tx, input));
+
+	const [reading] = await tx
+		.insert(schema.tempReadings)
+		.values({
+			branchId: input.branchId,
+			unitId: unit.id,
+			weekCommencing,
+			dayKey: input.dayKey,
+			readingDate,
+			shift: input.shift,
+			tempC: tempStr,
+			status,
+			recordedTime: input.recordedTime.trim() || '08:00',
+			initials,
+			loggedByUserId: actor.id,
+			loggedAt: new Date()
+		})
+		.onConflictDoUpdate({
+			target: [
+				schema.tempReadings.branchId,
+				schema.tempReadings.weekCommencing,
+				schema.tempReadings.dayKey,
+				schema.tempReadings.shift,
+				schema.tempReadings.unitId
+			],
+			set: {
 				tempC: tempStr,
 				status,
 				recordedTime: input.recordedTime.trim() || '08:00',
 				initials,
 				loggedByUserId: actor.id,
 				loggedAt: new Date()
-			})
-			.onConflictDoUpdate({
-				target: [
-					schema.tempReadings.branchId,
-					schema.tempReadings.weekCommencing,
-					schema.tempReadings.dayKey,
-					schema.tempReadings.shift,
-					schema.tempReadings.unitId
-				],
-				set: {
-					tempC: tempStr,
-					status,
-					recordedTime: input.recordedTime.trim() || '08:00',
-					initials,
-					loggedByUserId: actor.id,
-					loggedAt: new Date()
-				}
-			})
-			.returning();
+			}
+		})
+		.returning();
 
-		let correctiveActionId: string | null = null;
-		if (!reading) throw new Error('Failed to record temperature reading.');
-		if (status !== 'pass') {
+	if (!reading) throw new Error('Failed to record temperature reading.');
+
+	let correctiveActionId: string | null = null;
+	if (status !== 'pass') {
+		const [existingCa] = await tx
+			.select({ id: schema.correctiveActions.id })
+			.from(schema.correctiveActions)
+			.where(eq(schema.correctiveActions.tempReadingId, reading.id))
+			.orderBy(desc(schema.correctiveActions.createdAt))
+			.limit(1);
+
+		if (existingCa) {
+			const [updatedCa] = await tx
+				.update(schema.correctiveActions)
+				.set({
+					unitNameSnapshot: `${unit.code} — ${unit.name}`,
+					recordedTempC: tempStr,
+					actionTaken,
+					recheckTempC: (input.recheckTempC ?? '').trim(),
+					recheckTime: (input.recheckTime ?? '').trim(),
+					foodDiscarded: Boolean(input.foodDiscarded),
+					signedByInitials: initials,
+					loggedByUserId: actor.id
+				})
+				.where(eq(schema.correctiveActions.id, existingCa.id))
+				.returning();
+			correctiveActionId = updatedCa?.id ?? existingCa.id;
+		} else {
 			const [ca] = await tx
 				.insert(schema.correctiveActions)
 				.values({
@@ -261,20 +342,42 @@ export async function logTempReading(
 				.returning();
 			correctiveActionId = ca?.id ?? null;
 		}
+	}
 
-		return { id: reading.id, status, correctiveActionId };
-	});
+	return {
+		id: reading.id,
+		status,
+		correctiveActionId,
+		unitCode: unit.code,
+		unitName: unit.name,
+		tempStr,
+		actionTaken
+	};
+}
+
+export async function logTempReading(
+	actor: StoreActor,
+	input: LogTempReadingInput
+): Promise<TempReadingResult> {
+	assertStoreAccess(actor, { resource: 'fridge', action: 'log', branchId: input.branchId });
+
+	const prepared = await prepareTempReading(db, input);
+	const result = await db.transaction((tx) => upsertTempReadingInTx(tx, actor, input, prepared));
 
 	await writeAuditLog({
 		actor,
-		eventType: status === 'pass' ? 'temp_logged' : 'corrective_action',
-		severity: status === 'critical' ? 'warning' : 'info',
+		eventType: result.status === 'pass' ? 'temp_logged' : 'corrective_action',
+		severity: result.status === 'critical' ? 'warning' : 'info',
 		branch: input.branchId,
-		targetName: `${unit.code} (${unit.name})`,
-		detail: `Logged ${input.dayKey} ${input.shift} temperature ${tempStr}°C [${status.toUpperCase()}] for ${unit.code}${actionTaken ? ` — CA: ${actionTaken}` : ''}`
+		targetName: `${result.unitCode} (${result.unitName})`,
+		detail: `Logged ${input.dayKey} ${input.shift} temperature ${result.tempStr}°C [${result.status.toUpperCase()}] for ${result.unitCode}${result.actionTaken ? ` — CA: ${result.actionTaken}` : ''}`
 	});
 
-	return result;
+	return {
+		id: result.id,
+		status: result.status,
+		correctiveActionId: result.correctiveActionId
+	};
 }
 
 export async function updateColdUnits(
