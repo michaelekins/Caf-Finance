@@ -549,7 +549,7 @@
 			{#if canEdit}
 				<form
 					method="POST"
-					action="?/addPettyCash"
+					action={`?/addPettyCash&week=${encodeURIComponent(weekEnding)}&tab=close`}
 					use:enhance={() => {
 						pcSubmitting = true;
 						return async ({ result, update }) => {

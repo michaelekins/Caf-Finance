@@ -107,6 +107,10 @@ export interface WdbPettyCashCreateInput {
 	cost: number;
 }
 
+export interface WdbPettyCashUpdateInput extends WdbPettyCashCreateInput {
+	id: string;
+}
+
 export interface WdbWastageCreateInput {
 	branchId: BranchId;
 	weekEnding: string;

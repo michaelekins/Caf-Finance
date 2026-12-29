@@ -98,7 +98,7 @@
 	{#if canEdit}
 		<form
 			method="POST"
-			action="?/addRefund"
+			action={`?/addRefund&week=${encodeURIComponent(weekEnding)}&tab=refunds`}
 			use:enhance={() => {
 				submitting = true;
 				return async ({ result, update }) => {
@@ -267,7 +267,11 @@
 								</td>
 								{#if canEdit}
 									<td class="no-print px-3 py-2.5 text-right">
-										<form method="POST" action="?/deleteRefund" use:enhance>
+										<form
+											method="POST"
+											action={`?/deleteRefund&week=${encodeURIComponent(weekEnding)}&tab=refunds`}
+											use:enhance
+										>
 											<input type="hidden" name="id" value={item.id} />
 											<button
 												type="submit"

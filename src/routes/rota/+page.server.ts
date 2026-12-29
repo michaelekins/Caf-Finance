@@ -219,6 +219,7 @@ export const actions: Actions = {
 			}
 
 			entries.push({
+				id: row.id?.trim() || undefined,
 				staffUserId: row.staffUserId ?? null,
 				staffName: trimmedName,
 				roleLabel: row.roleLabel.trim() || 'Server',

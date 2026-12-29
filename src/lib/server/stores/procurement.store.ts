@@ -1,5 +1,10 @@
 import { and, desc, eq, gte, inArray, sql } from 'drizzle-orm';
-import { parseNumeric, round2 } from '#lib/domain/calculations';
+import {
+	emptyWdbDailyFigures,
+	getWeekStartFromEndingISO,
+	parseNumeric,
+	round2
+} from '#lib/domain/calculations';
 import {
 	computeBaseUnitPrice,
 	computeDemandSuggestion,
@@ -614,419 +619,464 @@ export async function verifyAndPostInvoice(
 ) {
 	assertStoreAccess(actor, { resource: 'procurement', action: 'verifyInvoice' });
 
-	const [existing] = await db
-		.select()
-		.from(supplierInvoices)
-		.where(eq(supplierInvoices.id, input.invoiceId))
-		.limit(1);
-
-	if (!existing) {
-		throw new Error('Invoice not found.');
-	}
-	assertStoreAccess(actor, {
-		resource: 'procurement',
-		action: 'verifyInvoice',
-		branchId: existing.branchId
-	});
-
-	const supplierId = input.supplierId;
-	let supplierRecord: OrgSupplierRow | null = null;
-	if (supplierId) {
-		const [sup] = await db
-			.select()
-			.from(orgSuppliers)
-			.where(eq(orgSuppliers.id, supplierId))
-			.limit(1);
-		supplierRecord = sup ?? null;
-	}
-
-	// Learn supplier alias if raw OCR name differs from canonical supplier name
-	if (supplierRecord && input.supplierNameRaw.trim()) {
-		const normAlias = normalizeSupplierName(input.supplierNameRaw);
-		const normCanonical = normalizeSupplierName(supplierRecord.name);
-		if (normAlias && normAlias !== normCanonical) {
-			await db
-				.insert(supplierAliases)
-				.values({
-					supplierId: supplierRecord.id,
-					aliasName: input.supplierNameRaw.trim(),
-					normalizedAlias: normAlias,
-					source: existing.source
-				})
-				.onConflictDoNothing();
-		}
-	}
-
-	// Replace lines cleanly & auto-bootstrap catalogue + SKU aliases + stock + price observations
-	await db.delete(supplierInvoiceLines).where(eq(supplierInvoiceLines.invoiceId, existing.id));
-
-	const branchItems = await db
-		.select()
-		.from(inventoryItems)
-		.where(eq(inventoryItems.branchId, existing.branchId));
-	const itemByNameNorm = new Map(branchItems.map((i) => [normalizeSupplierName(i.name), i]));
-
-	const hasDiscrepancy =
-		input.creditNoteNeededGbp > 0 ||
-		input.lines.some((l) => l.shortDeliveredQty > 0 || l.damagedQty > 0) ||
-		input.cooksafeStatus === 'rejected';
-
-	for (let idx = 0; idx < input.lines.length; idx++) {
-		const line = input.lines[idx];
-		if (!line) continue;
-		let invItemId = line.inventoryItemId;
-
-		// Auto-create canonical inventory item if requested and unmapped
-		if (!invItemId && input.autoCreateCatalogueItems && line.rawDescription.trim()) {
-			const normName = normalizeSupplierName(line.rawDescription);
-			const existingByName = itemByNameNorm.get(normName);
-			if (existingByName) {
-				invItemId = existingByName.id;
-			} else {
-				const [createdItem] = await db
-					.insert(inventoryItems)
-					.values({
-						branchId: existing.branchId,
-						supplierId: supplierRecord?.id ?? null,
-						sku: line.supplierSku,
-						name: line.rawDescription.trim().slice(0, 120),
-						category:
-							supplierRecord?.supplierGroup === 'nonfood' ? 'Non-Food & Packaging' : 'Food & Drink',
-						unitOfMeasure: line.baseUnit || 'unit',
-						currentQty: '0',
-						parLevel: Math.max(1, Math.ceil(line.quantity)).toFixed(2),
-						reorderPoint: Math.max(0, Math.floor(line.quantity * 0.5)).toFixed(2),
-						unitCostGbp: line.unitPriceGbp.toFixed(2)
-					})
-					.onConflictDoNothing()
-					.returning();
-
-				if (createdItem) {
-					invItemId = createdItem.id;
-					itemByNameNorm.set(normName, createdItem);
-				}
-			}
-		}
-
-		const baseUnitPrice = computeBaseUnitPrice(line.unitPriceGbp, line.packUnits);
-		let supProductId: string | null = null;
-
-		if (supplierRecord) {
-			// Upsert supplier product & SKU alias
-			const normKey = normalizeSkuKey(line.supplierSku, line.rawDescription);
-			const [existingAlias] = await db
+	const { updated, hasDiscrepancy, postedToWdbAt, matchedBankTxnId, supplierDisplayName } =
+		await db.transaction(async (tx) => {
+			const [existing] = await tx
 				.select()
-				.from(supplierSkuAliases)
-				.where(
-					and(
-						eq(supplierSkuAliases.supplierId, supplierRecord.id),
-						eq(supplierSkuAliases.normalizedKey, normKey)
-					)
-				)
+				.from(supplierInvoices)
+				.where(eq(supplierInvoices.id, input.invoiceId))
 				.limit(1);
 
-			if (existingAlias) {
-				supProductId = existingAlias.supplierProductId;
-				await db
-					.update(supplierProducts)
-					.set({
-						inventoryItemId: invItemId ?? undefined,
-						lastUnitPriceGbp: line.unitPriceGbp.toFixed(4),
-						lastBaseUnitPriceGbp: baseUnitPrice.toFixed(4),
-						vatRatePct: line.vatRatePct.toFixed(2),
-						packDescription: line.packDescription,
-						packUnits: line.packUnits.toFixed(3),
-						baseUnit: line.baseUnit,
-						updatedAt: new Date()
-					})
-					.where(eq(supplierProducts.id, supProductId));
+			if (!existing) {
+				throw new Error('Invoice not found.');
+			}
+			assertStoreAccess(actor, {
+				resource: 'procurement',
+				action: 'verifyInvoice',
+				branchId: existing.branchId
+			});
 
-				await db
-					.update(supplierSkuAliases)
-					.set({ confirmedCount: sql`${supplierSkuAliases.confirmedCount} + 1` })
-					.where(eq(supplierSkuAliases.id, existingAlias.id));
-			} else {
-				const [newProd] = await db
-					.insert(supplierProducts)
-					.values({
-						supplierId: supplierRecord.id,
-						inventoryItemId: invItemId,
-						supplierSku: line.supplierSku,
-						productName: line.rawDescription.trim().slice(0, 140),
-						packDescription: line.packDescription,
-						packUnits: line.packUnits.toFixed(3),
-						baseUnit: line.baseUnit || 'unit',
-						lastUnitPriceGbp: line.unitPriceGbp.toFixed(4),
-						lastBaseUnitPriceGbp: baseUnitPrice.toFixed(4),
-						vatRatePct: line.vatRatePct.toFixed(2)
-					})
-					.returning();
+			const supplierId = input.supplierId;
+			let supplierRecord: OrgSupplierRow | null = null;
+			if (supplierId) {
+				const [sup] = await tx
+					.select()
+					.from(orgSuppliers)
+					.where(eq(orgSuppliers.id, supplierId))
+					.limit(1);
+				supplierRecord = sup ?? null;
+			}
 
-				if (newProd) {
-					supProductId = newProd.id;
-
-					await db
-						.insert(supplierSkuAliases)
+			// Learn supplier alias if raw OCR name differs from canonical supplier name
+			if (supplierRecord && input.supplierNameRaw.trim()) {
+				const normAlias = normalizeSupplierName(input.supplierNameRaw);
+				const normCanonical = normalizeSupplierName(supplierRecord.name);
+				if (normAlias && normAlias !== normCanonical) {
+					await tx
+						.insert(supplierAliases)
 						.values({
 							supplierId: supplierRecord.id,
-							supplierProductId: newProd.id,
-							rawDescription: line.rawDescription.trim(),
-							normalizedKey: normKey
+							aliasName: input.supplierNameRaw.trim(),
+							normalizedAlias: normAlias,
+							source: existing.source
 						})
 						.onConflictDoNothing();
 				}
 			}
-		}
 
-		// Insert verified invoice line
-		await db.insert(supplierInvoiceLines).values({
-			invoiceId: existing.id,
-			lineNumber: idx + 1,
-			supplierSku: line.supplierSku,
-			rawDescription: line.rawDescription,
-			inventoryItemId: invItemId,
-			supplierProductId: supProductId,
-			quantity: line.quantity.toFixed(3),
-			packDescription: line.packDescription,
-			packUnits: line.packUnits.toFixed(3),
-			baseUnit: line.baseUnit || 'unit',
-			unitPriceGbp: line.unitPriceGbp.toFixed(4),
-			baseUnitPriceGbp: baseUnitPrice.toFixed(4),
-			vatRatePct: line.vatRatePct.toFixed(2),
-			lineTotalGbp: line.lineTotalGbp.toFixed(2),
-			shortDeliveredQty: line.shortDeliveredQty.toFixed(3),
-			damagedQty: line.damagedQty.toFixed(3),
-			verified: true,
-			notes: line.notes
-		});
+			// Replace lines cleanly & auto-bootstrap catalogue + SKU aliases + stock + price observations
+			await tx
+				.delete(supplierInvoiceLines)
+				.where(eq(supplierInvoiceLines.invoiceId, existing.id));
 
-		// Record price observation & stock movement (only on first verification)
-		if (!existing.verifiedAt && line.unitPriceGbp > 0) {
-			await db.insert(priceObservations).values({
-				source: 'supplier_invoice',
-				inventoryItemId: invItemId,
-				supplierId: supplierRecord?.id ?? null,
-				entityName: supplierRecord?.name ?? input.supplierNameRaw,
-				itemLabel: line.rawDescription.trim().slice(0, 140),
-				observedPriceGbp: line.unitPriceGbp.toFixed(2),
-				unitLabel: line.packDescription || line.baseUnit || 'unit',
-				observedAt: new Date(`${input.invoiceDate}T12:00:00Z`)
-			});
-		}
-
-		const netReceivedQty = Math.max(0, line.quantity - line.shortDeliveredQty - line.damagedQty);
-		if (!existing.verifiedAt && invItemId && netReceivedQty > 0 && !input.isCreditNote) {
-			const [curItem] = await db
+			const branchItems = await tx
 				.select()
 				.from(inventoryItems)
-				.where(eq(inventoryItems.id, invItemId))
-				.limit(1);
-			if (curItem) {
-				const newQty = round2(parseNumeric(curItem.currentQty) + netReceivedQty);
-				const prevCostPence =
-					curItem.currentUnitCostPence > 0
-						? curItem.currentUnitCostPence
-						: curItem.unitCostGbp
-							? Math.round(parseNumeric(curItem.unitCostGbp) * 100)
-							: 0;
-				const nextCostPence =
-					line.unitPriceGbp > 0
-						? Math.round(line.unitPriceGbp * 100)
-						: curItem.currentUnitCostPence;
+				.where(eq(inventoryItems.branchId, existing.branchId));
+			const itemByNameNorm = new Map(branchItems.map((i) => [normalizeSupplierName(i.name), i]));
 
-				await db
-					.update(inventoryItems)
-					.set({
-						currentQty: newQty.toFixed(2),
-						unitCostGbp: line.unitPriceGbp > 0 ? line.unitPriceGbp.toFixed(2) : curItem.unitCostGbp,
-						currentUnitCostPence: nextCostPence,
-						supplierId: curItem.supplierId ?? supplierRecord?.id ?? null,
-						updatedAt: new Date()
-					})
-					.where(eq(inventoryItems.id, invItemId));
+			const hasDiscrepancyInner =
+				input.creditNoteNeededGbp > 0 ||
+				input.lines.some((l) => l.shortDeliveredQty > 0 || l.damagedQty > 0) ||
+				input.cooksafeStatus === 'rejected';
 
-				if (line.unitPriceGbp > 0 && prevCostPence > 0 && nextCostPence !== prevCostPence) {
-					const creep = detectPriceCreep({
-						previousCostPence: prevCostPence,
-						newCostPence: nextCostPence,
-						avgWeeklyPacks: 1
-					});
-					await db.insert(inventoryPriceHistory).values({
-						branchId: existing.branchId,
-						itemId: invItemId,
-						supplierId: curItem.supplierId ?? supplierRecord?.id ?? null,
-						unitCostPence: nextCostPence,
-						previousCostPence: prevCostPence,
-						pctChange: creep.pctChange.toFixed(2),
+			for (let idx = 0; idx < input.lines.length; idx++) {
+				const line = input.lines[idx];
+				if (!line) continue;
+				let invItemId = line.inventoryItemId;
+
+				// Auto-create canonical inventory item if requested and unmapped
+				if (!invItemId && input.autoCreateCatalogueItems && line.rawDescription.trim()) {
+					const normName = normalizeSupplierName(line.rawDescription);
+					const existingByName = itemByNameNorm.get(normName);
+					if (existingByName) {
+						invItemId = existingByName.id;
+					} else {
+						const [createdItem] = await tx
+							.insert(inventoryItems)
+							.values({
+								branchId: existing.branchId,
+								supplierId: supplierRecord?.id ?? null,
+								sku: line.supplierSku,
+								name: line.rawDescription.trim().slice(0, 120),
+								category:
+									supplierRecord?.supplierGroup === 'nonfood'
+										? 'Non-Food & Packaging'
+										: 'Food & Drink',
+								unitOfMeasure: line.baseUnit || 'unit',
+								currentQty: '0',
+								parLevel: Math.max(1, Math.ceil(line.quantity)).toFixed(2),
+								reorderPoint: Math.max(0, Math.floor(line.quantity * 0.5)).toFixed(2),
+								unitCostGbp: line.unitPriceGbp.toFixed(2)
+							})
+							.onConflictDoNothing()
+							.returning();
+
+						if (createdItem) {
+							invItemId = createdItem.id;
+							itemByNameNorm.set(normName, createdItem);
+						}
+					}
+				}
+
+				const baseUnitPrice = computeBaseUnitPrice(line.unitPriceGbp, line.packUnits);
+				let supProductId: string | null = null;
+
+				if (supplierRecord) {
+					// Upsert supplier product & SKU alias
+					const normKey = normalizeSkuKey(line.supplierSku, line.rawDescription);
+					const [existingAlias] = await tx
+						.select()
+						.from(supplierSkuAliases)
+						.where(
+							and(
+								eq(supplierSkuAliases.supplierId, supplierRecord.id),
+								eq(supplierSkuAliases.normalizedKey, normKey)
+							)
+						)
+						.limit(1);
+
+					if (existingAlias) {
+						supProductId = existingAlias.supplierProductId;
+						await tx
+							.update(supplierProducts)
+							.set({
+								inventoryItemId: invItemId ?? undefined,
+								lastUnitPriceGbp: line.unitPriceGbp.toFixed(4),
+								lastBaseUnitPriceGbp: baseUnitPrice.toFixed(4),
+								vatRatePct: line.vatRatePct.toFixed(2),
+								packDescription: line.packDescription,
+								packUnits: line.packUnits.toFixed(3),
+								baseUnit: line.baseUnit,
+								updatedAt: new Date()
+							})
+							.where(eq(supplierProducts.id, supProductId));
+
+						await tx
+							.update(supplierSkuAliases)
+							.set({ confirmedCount: sql`${supplierSkuAliases.confirmedCount} + 1` })
+							.where(eq(supplierSkuAliases.id, existingAlias.id));
+					} else {
+						const [newProd] = await tx
+							.insert(supplierProducts)
+							.values({
+								supplierId: supplierRecord.id,
+								inventoryItemId: invItemId,
+								supplierSku: line.supplierSku,
+								productName: line.rawDescription.trim().slice(0, 140),
+								packDescription: line.packDescription,
+								packUnits: line.packUnits.toFixed(3),
+								baseUnit: line.baseUnit || 'unit',
+								lastUnitPriceGbp: line.unitPriceGbp.toFixed(4),
+								lastBaseUnitPriceGbp: baseUnitPrice.toFixed(4),
+								vatRatePct: line.vatRatePct.toFixed(2)
+							})
+							.returning();
+
+						if (newProd) {
+							supProductId = newProd.id;
+
+							await tx
+								.insert(supplierSkuAliases)
+								.values({
+									supplierId: supplierRecord.id,
+									supplierProductId: newProd.id,
+									rawDescription: line.rawDescription.trim(),
+									normalizedKey: normKey
+								})
+								.onConflictDoNothing();
+						}
+					}
+				}
+
+				// Insert verified invoice line
+				await tx.insert(supplierInvoiceLines).values({
+					invoiceId: existing.id,
+					lineNumber: idx + 1,
+					supplierSku: line.supplierSku,
+					rawDescription: line.rawDescription,
+					inventoryItemId: invItemId,
+					supplierProductId: supProductId,
+					quantity: line.quantity.toFixed(3),
+					packDescription: line.packDescription,
+					packUnits: line.packUnits.toFixed(3),
+					baseUnit: line.baseUnit || 'unit',
+					unitPriceGbp: line.unitPriceGbp.toFixed(4),
+					baseUnitPriceGbp: baseUnitPrice.toFixed(4),
+					vatRatePct: line.vatRatePct.toFixed(2),
+					lineTotalGbp: line.lineTotalGbp.toFixed(2),
+					shortDeliveredQty: line.shortDeliveredQty.toFixed(3),
+					damagedQty: line.damagedQty.toFixed(3),
+					verified: true,
+					notes: line.notes
+				});
+
+				// Record price observation & stock movement (only on first verification)
+				if (!existing.verifiedAt && line.unitPriceGbp > 0) {
+					await tx.insert(priceObservations).values({
 						source: 'supplier_invoice',
-						recordedBy: actor.id,
-						recordedAt: input.invoiceDate ? new Date(`${input.invoiceDate}T12:00:00Z`) : new Date()
+						inventoryItemId: invItemId,
+						supplierId: supplierRecord?.id ?? null,
+						entityName: supplierRecord?.name ?? input.supplierNameRaw,
+						itemLabel: line.rawDescription.trim().slice(0, 140),
+						observedPriceGbp: line.unitPriceGbp.toFixed(2),
+						unitLabel: line.packDescription || line.baseUnit || 'unit',
+						observedAt: new Date(`${input.invoiceDate}T12:00:00Z`)
 					});
 				}
 
-				await db.insert(stockMovements).values({
-					branchId: existing.branchId,
-					inventoryItemId: invItemId,
-					movementType: 'delivery_in',
-					quantityDelta: netReceivedQty.toFixed(3),
-					resultingQty: newQty.toFixed(3),
-					unitCostGbp: line.unitPriceGbp.toFixed(4),
-					referenceType: 'supplier_invoice',
-					referenceId: existing.id,
-					notes: `Invoice ${input.invoiceNumber || existing.id.slice(0, 8)}`,
-					loggedByUserId: actor.id,
-					loggedByName: actor.displayName || actor.name
-				});
+				const netReceivedQty = Math.max(0, line.quantity - line.shortDeliveredQty - line.damagedQty);
+				if (!existing.verifiedAt && invItemId && netReceivedQty > 0 && !input.isCreditNote) {
+					const [curItem] = await tx
+						.select()
+						.from(inventoryItems)
+						.where(eq(inventoryItems.id, invItemId))
+						.limit(1);
+					if (curItem) {
+						const newQty = round2(parseNumeric(curItem.currentQty) + netReceivedQty);
+						const prevCostPence =
+							curItem.currentUnitCostPence > 0
+								? curItem.currentUnitCostPence
+								: curItem.unitCostGbp
+									? Math.round(parseNumeric(curItem.unitCostGbp) * 100)
+									: 0;
+						const nextCostPence =
+							line.unitPriceGbp > 0
+								? Math.round(line.unitPriceGbp * 100)
+								: curItem.currentUnitCostPence;
+
+						await tx
+							.update(inventoryItems)
+							.set({
+								currentQty: newQty.toFixed(2),
+								unitCostGbp:
+									line.unitPriceGbp > 0 ? line.unitPriceGbp.toFixed(2) : curItem.unitCostGbp,
+								currentUnitCostPence: nextCostPence,
+								supplierId: curItem.supplierId ?? supplierRecord?.id ?? null,
+								updatedAt: new Date()
+							})
+							.where(eq(inventoryItems.id, invItemId));
+
+						if (line.unitPriceGbp > 0 && prevCostPence > 0 && nextCostPence !== prevCostPence) {
+							const creep = detectPriceCreep({
+								previousCostPence: prevCostPence,
+								newCostPence: nextCostPence,
+								avgWeeklyPacks: 1
+							});
+							await tx.insert(inventoryPriceHistory).values({
+								branchId: existing.branchId,
+								itemId: invItemId,
+								supplierId: curItem.supplierId ?? supplierRecord?.id ?? null,
+								unitCostPence: nextCostPence,
+								previousCostPence: prevCostPence,
+								pctChange: creep.pctChange.toFixed(2),
+								source: 'supplier_invoice',
+								recordedBy: actor.id,
+								recordedAt: input.invoiceDate
+									? new Date(`${input.invoiceDate}T12:00:00Z`)
+									: new Date()
+							});
+						}
+
+						await tx.insert(stockMovements).values({
+							branchId: existing.branchId,
+							inventoryItemId: invItemId,
+							movementType: 'delivery_in',
+							quantityDelta: netReceivedQty.toFixed(3),
+							resultingQty: newQty.toFixed(3),
+							unitCostGbp: line.unitPriceGbp.toFixed(4),
+							referenceType: 'supplier_invoice',
+							referenceId: existing.id,
+							notes: `Invoice ${input.invoiceNumber || existing.id.slice(0, 8)}`,
+							loggedByUserId: actor.id,
+							loggedByName: actor.displayName || actor.name
+						});
+					}
+				}
 			}
-		}
-	}
 
-	// Auto-post to WDB Goods Received if requested and not already posted
-	let postedToWdbAt = existing.postedToWdbAt;
-	if (input.postToWdb && !postedToWdbAt && input.invoiceDate && input.netTotalGbp > 0) {
-		const weekEnding = getWeekEndingSunday(input.invoiceDate);
-		const dayKey = toDayKey(input.invoiceDate);
-		const supplierDisplayName = supplierRecord?.name ?? input.supplierNameRaw.trim();
-		const supplierGroup = supplierRecord?.supplierGroup ?? 'food';
-		const signedAmount = input.isCreditNote
-			? -Math.abs(input.netTotalGbp)
-			: Math.abs(input.netTotalGbp);
+			// Auto-post to WDB Goods Received if requested and not already posted
+			// Auto-ensure wdb_weeks inside this transaction so WDB posting is always honest and atomic
+			let postedToWdbAtInner = existing.postedToWdbAt;
+			const resolvedSupplierName = supplierRecord?.name ?? input.supplierNameRaw.trim();
+			if (input.postToWdb && !postedToWdbAtInner && input.invoiceDate && input.netTotalGbp > 0) {
+				const weekEnding = getWeekEndingSunday(input.invoiceDate);
+				const weekStart = getWeekStartFromEndingISO(weekEnding);
+				const month = weekEnding.slice(0, 7);
+				const dayKey = toDayKey(input.invoiceDate);
+				const supplierGroup = supplierRecord?.supplierGroup ?? 'food';
+				const signedAmount = input.isCreditNote
+					? -Math.abs(input.netTotalGbp)
+					: Math.abs(input.netTotalGbp);
 
-		const [existingGoods] = await db
-			.select()
-			.from(wdbGoodsReceived)
-			.where(
-				and(
-					eq(wdbGoodsReceived.branchId, existing.branchId),
-					eq(wdbGoodsReceived.weekEnding, weekEnding),
-					eq(wdbGoodsReceived.supplier, supplierDisplayName)
-				)
-			)
-			.limit(1);
+				await tx
+					.insert(wdbWeeks)
+					.values({
+						branchId: existing.branchId,
+						weekStart,
+						weekEnding,
+						month,
+						source: 'app',
+						completedBy: actor.displayName || actor.name,
+						dailyFigures: emptyWdbDailyFigures(),
+						updatedByUserId: actor.id,
+						updatedAt: new Date()
+					})
+					.onConflictDoNothing();
 
-		if (existingGoods) {
-			const deliveries: DayNumberMap = { ...(existingGoods.deliveries ?? {}) };
-			deliveries[dayKey] = round2((deliveries[dayKey] ?? 0) + signedAmount);
-			const newTotal = round2(
-				Object.values(deliveries).reduce((sum, v) => sum + (Number(v) || 0), 0)
-			);
-			await db
-				.update(wdbGoodsReceived)
+				const [weekRow] = await tx
+					.select({ id: wdbWeeks.id })
+					.from(wdbWeeks)
+					.where(and(eq(wdbWeeks.branchId, existing.branchId), eq(wdbWeeks.weekEnding, weekEnding)))
+					.for('update');
+
+				if (!weekRow) {
+					throw new Error(`Could not create or load WDB week ending ${weekEnding} for posting.`);
+				}
+
+				const [existingGoods] = await tx
+					.select()
+					.from(wdbGoodsReceived)
+					.where(
+						and(
+							eq(wdbGoodsReceived.wdbWeekId, weekRow.id),
+							eq(wdbGoodsReceived.supplier, resolvedSupplierName),
+							eq(wdbGoodsReceived.supplierGroup, supplierGroup)
+						)
+					)
+					.limit(1);
+
+				if (existingGoods) {
+					const deliveries: DayNumberMap = { ...(existingGoods.deliveries ?? {}) };
+					deliveries[dayKey] = round2((deliveries[dayKey] ?? 0) + signedAmount);
+					const newTotal = round2(
+						Object.values(deliveries).reduce((sum, v) => sum + (Number(v) || 0), 0)
+					);
+					await tx
+						.update(wdbGoodsReceived)
+						.set({
+							deliveries,
+							totalAmount: newTotal.toFixed(2)
+						})
+						.where(eq(wdbGoodsReceived.id, existingGoods.id));
+				} else {
+					const deliveries: DayNumberMap = {
+						Mon: 0,
+						Tue: 0,
+						Wed: 0,
+						Thu: 0,
+						Fri: 0,
+						Sat: 0,
+						Sun: 0,
+						[dayKey]: round2(signedAmount)
+					};
+					await tx.insert(wdbGoodsReceived).values({
+						wdbWeekId: weekRow.id,
+						branchId: existing.branchId,
+						weekEnding,
+						supplierGroup,
+						supplier: resolvedSupplierName,
+						deliveries,
+						totalAmount: round2(signedAmount).toFixed(2)
+					});
+				}
+
+				await tx
+					.update(wdbWeeks)
+					.set({ updatedByUserId: actor.id, updatedAt: new Date() })
+					.where(eq(wdbWeeks.id, weekRow.id));
+
+				postedToWdbAtInner = new Date();
+			}
+
+			// Attempt automatic bank transaction match (within -5..+45 days & ±£0.05 of gross)
+			let matchedBankTxnIdInner = existing.matchedBankTxnId;
+			let paymentStatus = existing.paymentStatus;
+			if (!matchedBankTxnIdInner && input.grossTotalGbp > 0 && input.invoiceDate) {
+				const startD = new Date(`${input.invoiceDate}T12:00:00Z`);
+				startD.setUTCDate(startD.getUTCDate() - 5);
+				const endD = new Date(`${input.invoiceDate}T12:00:00Z`);
+				endD.setUTCDate(endD.getUTCDate() + 45);
+				const candidates = await tx
+					.select()
+					.from(bankTransactions)
+					.where(
+						and(
+							gte(bankTransactions.txnDate, startD.toISOString().slice(0, 10)),
+							sql`${bankTransactions.txnDate} <= ${endD.toISOString().slice(0, 10)}`
+						)
+					)
+					.limit(200);
+
+				const exactBank = candidates.find(
+					(btx) => Math.abs(parseNumeric(btx.withdrawn) - input.grossTotalGbp) <= 0.05
+				);
+				if (exactBank) {
+					matchedBankTxnIdInner = exactBank.id;
+					paymentStatus = 'paid';
+				}
+			}
+
+			if (input.creditNoteNeededGbp > 0 && paymentStatus === 'unpaid') {
+				paymentStatus = 'credit_pending';
+			}
+
+			const [updatedInvoice] = await tx
+				.update(supplierInvoices)
 				.set({
-					deliveries,
-					totalAmount: newTotal.toFixed(2)
+					supplierId: supplierRecord?.id ?? null,
+					supplierNameRaw: input.supplierNameRaw.trim(),
+					invoiceNumber: input.invoiceNumber.trim(),
+					invoiceDate: input.invoiceDate,
+					dueDate: input.dueDate || null,
+					isCreditNote: input.isCreditNote,
+					status: postedToWdbAtInner ? 'posted' : 'verified',
+					netTotalGbp: input.netTotalGbp.toFixed(2),
+					vatTotalGbp: input.vatTotalGbp.toFixed(2),
+					grossTotalGbp: input.grossTotalGbp.toFixed(2),
+					cooksafeTempC: input.cooksafeTempC !== null ? input.cooksafeTempC.toFixed(1) : null,
+					cooksafeStatus: input.cooksafeStatus,
+					cooksafeNotes: input.cooksafeNotes,
+					hasDiscrepancy: hasDiscrepancyInner,
+					creditNoteNeededGbp: input.creditNoteNeededGbp.toFixed(2),
+					creditNoteNotes: input.creditNoteNotes,
+					postedToWdbAt: postedToWdbAtInner,
+					matchedBankTxnId: matchedBankTxnIdInner,
+					paymentStatus,
+					verifiedByUserId: actor.id,
+					verifiedByName: actor.displayName || actor.name,
+					verifiedAt: existing.verifiedAt ?? new Date(),
+					updatedAt: new Date()
 				})
-				.where(eq(wdbGoodsReceived.id, existingGoods.id));
-		} else {
-			const deliveries: DayNumberMap = {
-				Mon: 0,
-				Tue: 0,
-				Wed: 0,
-				Thu: 0,
-				Fri: 0,
-				Sat: 0,
-				Sun: 0,
-				[dayKey]: round2(signedAmount)
-			};
-			const [weekRow] = await db
-				.select({ id: wdbWeeks.id })
-				.from(wdbWeeks)
-				.where(and(eq(wdbWeeks.branchId, existing.branchId), eq(wdbWeeks.weekEnding, weekEnding)))
-				.limit(1);
-			if (weekRow) {
-				await db.insert(wdbGoodsReceived).values({
-					wdbWeekId: weekRow.id,
-					branchId: existing.branchId,
-					weekEnding,
-					supplierGroup,
-					supplier: supplierDisplayName,
-					deliveries,
-					totalAmount: round2(signedAmount).toFixed(2)
-				});
+				.where(eq(supplierInvoices.id, existing.id))
+				.returning();
+
+			// If linked to a Purchase Order, mark PO received
+			if (existing.purchaseOrderId) {
+				await tx
+					.update(purchaseOrders)
+					.set({
+						status: hasDiscrepancyInner ? 'partially_received' : 'received',
+						updatedAt: new Date()
+					})
+					.where(eq(purchaseOrders.id, existing.purchaseOrderId));
 			}
-		}
-		postedToWdbAt = new Date();
-	}
 
-	// Attempt automatic bank transaction match (within ±7 days & ±£0.05 of gross)
-	let matchedBankTxnId = existing.matchedBankTxnId;
-	let paymentStatus = existing.paymentStatus;
-	if (!matchedBankTxnId && input.grossTotalGbp > 0 && input.invoiceDate) {
-		const startD = new Date(`${input.invoiceDate}T12:00:00Z`);
-		startD.setDate(startD.getDate() - 5);
-		const endD = new Date(`${input.invoiceDate}T12:00:00Z`);
-		endD.setDate(endD.getDate() + 45);
-		const candidates = await db
-			.select()
-			.from(bankTransactions)
-			.where(
-				and(
-					gte(bankTransactions.txnDate, startD.toISOString().slice(0, 10)),
-					sql`${bankTransactions.txnDate} <= ${endD.toISOString().slice(0, 10)}`
-				)
-			)
-			.limit(200);
-
-		const exactBank = candidates.find(
-			(tx) => Math.abs(parseNumeric(tx.withdrawn) - input.grossTotalGbp) <= 0.05
-		);
-		if (exactBank) {
-			matchedBankTxnId = exactBank.id;
-			paymentStatus = 'paid';
-		}
-	}
-
-	if (input.creditNoteNeededGbp > 0 && paymentStatus === 'unpaid') {
-		paymentStatus = 'credit_pending';
-	}
-
-	const [updated] = await db
-		.update(supplierInvoices)
-		.set({
-			supplierId: supplierRecord?.id ?? null,
-			supplierNameRaw: input.supplierNameRaw.trim(),
-			invoiceNumber: input.invoiceNumber.trim(),
-			invoiceDate: input.invoiceDate,
-			dueDate: input.dueDate || null,
-			isCreditNote: input.isCreditNote,
-			status: postedToWdbAt ? 'posted' : 'verified',
-			netTotalGbp: input.netTotalGbp.toFixed(2),
-			vatTotalGbp: input.vatTotalGbp.toFixed(2),
-			grossTotalGbp: input.grossTotalGbp.toFixed(2),
-			cooksafeTempC: input.cooksafeTempC !== null ? input.cooksafeTempC.toFixed(1) : null,
-			cooksafeStatus: input.cooksafeStatus,
-			cooksafeNotes: input.cooksafeNotes,
-			hasDiscrepancy,
-			creditNoteNeededGbp: input.creditNoteNeededGbp.toFixed(2),
-			creditNoteNotes: input.creditNoteNotes,
-			postedToWdbAt,
-			matchedBankTxnId,
-			paymentStatus,
-			verifiedByUserId: actor.id,
-			verifiedByName: actor.displayName || actor.name,
-			verifiedAt: existing.verifiedAt ?? new Date(),
-			updatedAt: new Date()
-		})
-		.where(eq(supplierInvoices.id, existing.id))
-		.returning();
-
-	// If linked to a Purchase Order, mark PO received
-	if (existing.purchaseOrderId) {
-		await db
-			.update(purchaseOrders)
-			.set({
-				status: hasDiscrepancy ? 'partially_received' : 'received',
-				updatedAt: new Date()
-			})
-			.where(eq(purchaseOrders.id, existing.purchaseOrderId));
-	}
+			return {
+				updated: updatedInvoice,
+				hasDiscrepancy: hasDiscrepancyInner,
+				postedToWdbAt: postedToWdbAtInner,
+				matchedBankTxnId: matchedBankTxnIdInner,
+				supplierDisplayName: resolvedSupplierName
+			};
+		});
 
 	await writeAuditLog({
 		eventType: 'procurement.invoice_verified',
 		severity: hasDiscrepancy ? 'warning' : 'info',
 		actor,
-		branch: existing.branchId,
-		targetName: `${supplierRecord?.name ?? input.supplierNameRaw} ${input.invoiceNumber}`.trim(),
+		branch: updated?.branchId ?? 'battlefield',
+		targetName: `${supplierDisplayName} ${input.invoiceNumber}`.trim(),
 		detail: `Verified £${input.grossTotalGbp.toFixed(2)} (${input.lines.length} lines)${postedToWdbAt ? ' · Posted to WDB' : ''}${matchedBankTxnId ? ' · Bank matched' : ''}.`
 	});
 

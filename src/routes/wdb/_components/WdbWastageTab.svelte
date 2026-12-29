@@ -96,7 +96,7 @@
 	{#if canEdit}
 		<form
 			method="POST"
-			action="?/addWastage"
+			action={`?/addWastage&week=${encodeURIComponent(weekEnding)}&tab=wastage`}
 			use:enhance={() => {
 				submitting = true;
 				return async ({ result, update }) => {
@@ -298,7 +298,11 @@
 								</td>
 								{#if canEdit}
 									<td class="no-print px-3 py-2.5 text-right">
-										<form method="POST" action="?/deleteWastage" use:enhance>
+										<form
+											method="POST"
+											action={`?/deleteWastage&week=${encodeURIComponent(weekEnding)}&tab=wastage`}
+											use:enhance
+										>
 											<input type="hidden" name="id" value={item.id} />
 											<button
 												type="submit"

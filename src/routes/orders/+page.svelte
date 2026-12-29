@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { deserialize } from '$app/forms';
 	import { invalidateAll } from '$app/navigation';
 	import {
 		AlertTriangle,
@@ -163,6 +164,8 @@
 	>([]);
 	let savingOrder = $state(false);
 	let orderFeedback = $state('');
+	let orderError = $state('');
+	let spotCountError = $state('');
 	let copyNotice = $state('');
 
 	const activeSupplier = $derived(
@@ -267,21 +270,47 @@
 		movTarget > 0 ? Math.min(100, Math.round((draftNetTotal / movTarget) * 100)) : 100
 	);
 
+	function extractActionError(result: ReturnType<typeof deserialize>, fallback: string): string {
+		if (result.type === 'failure') {
+			const errData = result.data as { error?: string } | undefined;
+			return errData?.error || fallback;
+		}
+		if (result.type === 'error') {
+			return result.error?.message || fallback;
+		}
+		return fallback;
+	}
+
 	async function saveSpotCount(inventoryItemId: string) {
 		const raw = spotCountInputs[inventoryItemId];
-		if (!raw || !Number.isFinite(Number(raw))) return;
-		const fd = new FormData();
-		fd.set('branchId', data.branchId);
-		fd.set('inventoryItemId', inventoryItemId);
-		fd.set('countedQty', raw);
-		await fetch('?/spotCount', { method: 'POST', body: fd });
-		await invalidateAll();
+		if (raw === undefined || raw.trim() === '') return;
+		if (!Number.isFinite(Number(raw)) || Number(raw) < 0) {
+			spotCountError = 'Enter a valid non-negative count.';
+			return;
+		}
+		spotCountError = '';
+		try {
+			const fd = new FormData();
+			fd.set('branchId', data.branchId);
+			fd.set('inventoryItemId', inventoryItemId);
+			fd.set('countedQty', raw);
+			const res = await fetch('?/spotCount', { method: 'POST', body: fd });
+			const result = deserialize(await res.text());
+			if (!res.ok || result.type === 'failure' || result.type === 'error') {
+				spotCountError = extractActionError(result, 'Could not save spot count.');
+				return;
+			}
+			await invalidateAll();
+		} catch (err) {
+			spotCountError = err instanceof Error ? err.message : 'Network error saving spot count.';
+		}
 	}
 
 	async function createOrder(markAsSent: boolean) {
 		if (!activeSupplier || draftOrderLines.length === 0) return;
 		savingOrder = true;
 		orderFeedback = '';
+		orderError = '';
 		try {
 			const fd = new FormData();
 			fd.set(
@@ -297,9 +326,9 @@
 				})
 			);
 			const res = await fetch('?/createOrder', { method: 'POST', body: fd });
-			const json = await res.json();
-			if (!res.ok || json.type === 'failure') {
-				orderFeedback = json?.data?.error || 'Could not create order.';
+			const result = deserialize(await res.text());
+			if (!res.ok || result.type === 'failure' || result.type === 'error') {
+				orderError = extractActionError(result, 'Could not create order.');
 				return;
 			}
 			orderFeedback = `Order created (${markAsSent ? 'Sent' : 'Draft'}).`;
@@ -307,6 +336,8 @@
 			orderQtyOverrides = {};
 			orderNotes = '';
 			await invalidateAll();
+		} catch (err) {
+			orderError = err instanceof Error ? err.message : 'Network error creating order.';
 		} finally {
 			savingOrder = false;
 		}
@@ -443,6 +474,8 @@
 	let supNotes = $state('');
 	let newAliasText = $state('');
 	let savingSupplier = $state(false);
+	let supplierError = $state('');
+	let supplierFeedback = $state('');
 
 	function startEditSupplier(s: (typeof data.dashboard.suppliers)[number]) {
 		editingSupplierId = s.id;
@@ -458,6 +491,8 @@
 		supAccountRef = s.accountRefs?.[data.branchId] || '';
 		supNotes = s.notes || '';
 		newAliasText = '';
+		supplierError = '';
+		supplierFeedback = '';
 	}
 
 	function toggleDeliveryDay(day: DayKey) {
@@ -470,6 +505,8 @@
 		if (!editingSupplierId) return;
 		const existing = data.dashboard.suppliers.find((s) => s.id === editingSupplierId);
 		savingSupplier = true;
+		supplierError = '';
+		supplierFeedback = '';
 		try {
 			const fd = new FormData();
 			fd.set('supplierId', editingSupplierId);
@@ -487,22 +524,45 @@
 				JSON.stringify({ ...(existing?.accountRefs ?? {}), [data.branchId]: supAccountRef.trim() })
 			);
 			fd.set('notes', supNotes);
-			await fetch('?/updateSupplier', { method: 'POST', body: fd });
+			const res = await fetch('?/updateSupplier', { method: 'POST', body: fd });
+			const result = deserialize(await res.text());
+			if (!res.ok || result.type === 'failure' || result.type === 'error') {
+				supplierError = extractActionError(result, 'Could not update supplier profile.');
+				return;
+			}
 			editingSupplierId = null;
+			supplierFeedback = 'Supplier profile saved.';
 			await invalidateAll();
+		} catch (err) {
+			supplierError = err instanceof Error ? err.message : 'Network error saving supplier profile.';
 		} finally {
 			savingSupplier = false;
 		}
 	}
 
 	async function addAlias(supplierId: string) {
-		if (!newAliasText.trim()) return;
-		const fd = new FormData();
-		fd.set('supplierId', supplierId);
-		fd.set('aliasName', newAliasText.trim());
-		await fetch('?/addSupplierAlias', { method: 'POST', body: fd });
-		newAliasText = '';
-		await invalidateAll();
+		supplierError = '';
+		supplierFeedback = '';
+		if (!newAliasText.trim()) {
+			supplierError = 'Alias cannot be empty.';
+			return;
+		}
+		try {
+			const fd = new FormData();
+			fd.set('supplierId', supplierId);
+			fd.set('aliasName', newAliasText.trim());
+			const res = await fetch('?/addSupplierAlias', { method: 'POST', body: fd });
+			const result = deserialize(await res.text());
+			if (!res.ok || result.type === 'failure' || result.type === 'error') {
+				supplierError = extractActionError(result, 'Could not add supplier alias.');
+				return;
+			}
+			newAliasText = '';
+			supplierFeedback = 'Supplier alias added.';
+			await invalidateAll();
+		} catch (err) {
+			supplierError = err instanceof Error ? err.message : 'Network error adding supplier alias.';
+		}
 	}
 </script>
 
@@ -1183,6 +1243,16 @@
 					</div>
 				</div>
 
+				{#if spotCountError}
+					<p role="alert" class="mt-2 rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs font-semibold text-[#C0322B]">
+						{spotCountError}
+					</p>
+				{/if}
+				{#if orderError}
+					<p role="alert" class="mt-2 rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs font-semibold text-[#C0322B]">
+						{orderError}
+					</p>
+				{/if}
 				{#if copyNotice || orderFeedback}
 					<p class="mt-2 text-xs font-semibold text-[#147852]">{copyNotice || orderFeedback}</p>
 				{/if}
@@ -1521,6 +1591,17 @@
 									Add Alias
 								</button>
 							</div>
+
+							{#if supplierError}
+								<p role="alert" class="rounded-lg bg-[#FCEBEC] px-3 py-2 text-xs font-semibold text-[#C0322B]">
+									{supplierError}
+								</p>
+							{/if}
+							{#if supplierFeedback}
+								<p class="rounded-lg bg-[#E6F5EE] px-3 py-2 text-xs font-semibold text-[#147852]">
+									{supplierFeedback}
+								</p>
+							{/if}
 
 							<button
 								type="button"

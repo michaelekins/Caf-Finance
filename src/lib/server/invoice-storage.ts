@@ -11,6 +11,15 @@ export interface StoredInvoiceFile {
 	fileSizeBytes: number;
 }
 
+export class InvoiceStorageError extends Error {
+	readonly status: number;
+	constructor(message: string, status = 413) {
+		super(message);
+		this.name = 'InvoiceStorageError';
+		this.status = status;
+	}
+}
+
 const MAX_INLINE_BYTES = 2_500_000;
 
 function sanitizeFileName(name: string): string {
@@ -81,15 +90,10 @@ export async function storeInvoiceFile(input: {
 		};
 	}
 
-	return {
-		storageProvider: 'none',
-		storagePath: null,
-		fileDataBase64: null,
-		sha256,
-		fileName: cleanName,
-		mimeType: input.mimeType || 'application/octet-stream',
-		fileSizeBytes: input.buffer.length
-	};
+	throw new InvoiceStorageError(
+		`Invoice file "${cleanName}" (${(input.buffer.length / (1024 * 1024)).toFixed(2)} MB) exceeds the 2.5 MB inline storage limit and Supabase Storage is unavailable. Please compress or split the document and try again.`,
+		413
+	);
 }
 
 export async function loadInvoiceFileBytes(input: {

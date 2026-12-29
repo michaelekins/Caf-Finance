@@ -172,6 +172,7 @@ export interface EditableGoodsRow {
 	stockTransfer: number;
 	closingStock: number;
 	persisted: boolean;
+	renamable?: boolean;
 }
 
 export interface SerializedPettyCashItem {
@@ -359,7 +360,8 @@ export function buildEditableGoodsRows(
 				deliveries: emptyDayNumbers(),
 				stockTransfer: 0,
 				closingStock: 0,
-				persisted: false
+				persisted: false,
+				renamable: name.startsWith('Other ')
 			}
 		);
 	}
@@ -380,7 +382,8 @@ export function buildEditableGoodsRows(
 				deliveries: emptyDayNumbers(),
 				stockTransfer: 0,
 				closingStock: 0,
-				persisted: false
+				persisted: false,
+				renamable: name.startsWith('Other ')
 			}
 		);
 	}

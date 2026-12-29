@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { goto } from '$app/navigation';
+	import { goto, replaceState } from '$app/navigation';
 	import {
 		AlertCircle,
 		BarChart3,
@@ -63,7 +63,13 @@
 	let hourlySlots = $state<string[]>([]);
 	let hourlySales = $state<WdbHourlySales>({});
 	let goodsRows = $state<EditableGoodsRow[]>([]);
-	let hasUnsavedMatrixChanges = $state(false);
+	let dirtyWbd = $state(false);
+	let dirtyHourly = $state(false);
+	let dirtyGoods = $state(false);
+	let dirtyCompletedBy = $state(false);
+	const hasUnsavedMatrixChanges = $derived(
+		dirtyWbd || dirtyHourly || dirtyGoods || dirtyCompletedBy
+	);
 	let savingMatrix = $state(false);
 	let resetDialogOpen = $state(false);
 
@@ -72,29 +78,85 @@
 	let hourlyFormEl = $state<HTMLFormElement | null>(null);
 	let goodsFormEl = $state<HTMLFormElement | null>(null);
 
-	let lastSyncKey = $state('');
+	let lastContextKey = $state('');
+	let lastUpdatedAt = $state('');
 
 	$effect(() => {
-		const key = `${data.activeBranch}|${data.weekEnding}|${data.weekMeta.updatedAt}`;
-		if (key === lastSyncKey) return;
-		lastSyncKey = key;
-		activeTab = data.initialTab;
-		completedBy = data.weekMeta.completedBy || data.user?.displayName || data.user?.name || '';
-		dailyFigures = normalizeDailyFigures(data.dailyFigures);
-		categorySales = normalizeCategorySales(data.categorySales);
-		hourlySlots = [...data.hourlySlots];
+		const contextKey = `${data.activeBranch}|${data.weekEnding}`;
+		const updatedAt = data.weekMeta.updatedAt;
+		const isContextChange = contextKey !== lastContextKey;
+		const isServerUpdate = updatedAt !== lastUpdatedAt;
+
+		if (!isContextChange && !isServerUpdate) return;
+		lastContextKey = contextKey;
+		lastUpdatedAt = updatedAt;
+
 		const clonedHourly: WdbHourlySales = {};
 		for (const slot of data.hourlySlots) {
 			clonedHourly[slot] = { ...(data.hourlySales[slot] ?? emptyDayNumbers()) };
 		}
-		hourlySales = clonedHourly;
-		goodsRows = buildEditableGoodsRows(data.goodsReceived, data.orgSuppliers);
-		hasUnsavedMatrixChanges = false;
+
+		if (isContextChange) {
+			activeTab = data.initialTab;
+			completedBy = data.weekMeta.completedBy || data.user?.displayName || data.user?.name || '';
+			dailyFigures = normalizeDailyFigures(data.dailyFigures);
+			categorySales = normalizeCategorySales(data.categorySales);
+			hourlySlots = [...data.hourlySlots];
+			hourlySales = clonedHourly;
+			goodsRows = buildEditableGoodsRows(data.goodsReceived, data.orgSuppliers);
+			dirtyWbd = false;
+			dirtyHourly = false;
+			dirtyGoods = false;
+			dirtyCompletedBy = false;
+			return;
+		}
+
+		// Same branch + week updated via a form action: never jump tabs and never wipe unsaved edits
+		const action = form?.success ? form.action : null;
+		const isReset = action === 'resetWeek';
+		const savedWbd = action === 'saveWbd';
+		const savedHourly = action === 'saveHourly';
+		const savedGoods = action === 'saveGoods';
+
+		if (isReset || savedWbd || savedHourly || savedGoods || !dirtyCompletedBy) {
+			completedBy = data.weekMeta.completedBy || data.user?.displayName || data.user?.name || '';
+			if (isReset || savedWbd || savedHourly || savedGoods) dirtyCompletedBy = false;
+		}
+		if (isReset || savedWbd || !dirtyWbd) {
+			dailyFigures = normalizeDailyFigures(data.dailyFigures);
+			categorySales = normalizeCategorySales(data.categorySales);
+			if (isReset || savedWbd) dirtyWbd = false;
+		}
+		if (isReset || savedHourly || !dirtyHourly) {
+			hourlySlots = [...data.hourlySlots];
+			hourlySales = clonedHourly;
+			if (isReset || savedHourly) dirtyHourly = false;
+		}
+		if (isReset || savedGoods || !dirtyGoods) {
+			goodsRows = buildEditableGoodsRows(data.goodsReceived, data.orgSuppliers);
+			if (isReset || savedGoods) dirtyGoods = false;
+		}
+		if (isReset) {
+			resetDialogOpen = false;
+		}
 	});
 
 	$effect(() => {
-		if (form?.success) {
-			hasUnsavedMatrixChanges = false;
+		if (!form?.success) return;
+		if (form.action === 'saveWbd') {
+			dirtyWbd = false;
+			dirtyCompletedBy = false;
+		} else if (form.action === 'saveHourly') {
+			dirtyHourly = false;
+			dirtyCompletedBy = false;
+		} else if (form.action === 'saveGoods') {
+			dirtyGoods = false;
+			dirtyCompletedBy = false;
+		} else if (form.action === 'resetWeek') {
+			dirtyWbd = false;
+			dirtyHourly = false;
+			dirtyGoods = false;
+			dirtyCompletedBy = false;
 			resetDialogOpen = false;
 		}
 	});
@@ -157,6 +219,15 @@
 
 	function handleSelectTab(tab: WdbTabId) {
 		activeTab = tab;
+		if (typeof window !== 'undefined') {
+			try {
+				const url = new URL(window.location.href);
+				url.searchParams.set('tab', tab);
+				replaceState(url, {});
+			} catch {
+				// Ignore if router isn't ready
+			}
+		}
 	}
 
 	function handleUpdateDailyField(field: keyof WdbDailyFigures, day: DayKey, value: number) {
@@ -167,7 +238,7 @@
 				[day]: round2(value)
 			}
 		};
-		hasUnsavedMatrixChanges = true;
+		dirtyWbd = true;
 	}
 
 	function handleUpdateCategory(catId: string, day: DayKey, value: number) {
@@ -179,7 +250,7 @@
 				[day]: round2(value)
 			}
 		};
-		hasUnsavedMatrixChanges = true;
+		dirtyWbd = true;
 	}
 
 	function handleUpdateHourly(slot: string, day: DayKey, value: number) {
@@ -191,18 +262,25 @@
 				[day]: round2(value)
 			}
 		};
-		hasUnsavedMatrixChanges = true;
+		dirtyHourly = true;
 	}
 
 	function handleUpdateForecast(day: DayKey, value: number) {
-		handleUpdateDailyField('forecastSales', day, value);
+		dailyFigures = {
+			...dailyFigures,
+			forecastSales: {
+				...dailyFigures.forecastSales,
+				[day]: round2(value)
+			}
+		};
+		dirtyHourly = true;
 	}
 
 	function handleUpdateGoodsDelivery(rowId: string, day: DayKey, value: number) {
 		goodsRows = goodsRows.map((row) =>
 			row.id === rowId ? { ...row, deliveries: { ...row.deliveries, [day]: round2(value) } } : row
 		);
-		hasUnsavedMatrixChanges = true;
+		dirtyGoods = true;
 	}
 
 	function handleUpdateGoodsStock(
@@ -213,12 +291,12 @@
 		goodsRows = goodsRows.map((row) =>
 			row.id === rowId ? { ...row, [field]: round2(value) } : row
 		);
-		hasUnsavedMatrixChanges = true;
+		dirtyGoods = true;
 	}
 
 	function handleUpdateSupplierName(rowId: string, name: string) {
 		goodsRows = goodsRows.map((row) => (row.id === rowId ? { ...row, supplier: name } : row));
-		hasUnsavedMatrixChanges = true;
+		dirtyGoods = true;
 	}
 
 	function handleAddSupplierRow(group: SupplierGroup, name: string) {
@@ -233,7 +311,11 @@
 			persisted: true
 		};
 		goodsRows = [...goodsRows, newRow];
-		hasUnsavedMatrixChanges = true;
+		dirtyGoods = true;
+	}
+
+	function wdbActionUrl(actionName: string): string {
+		return `?/${actionName}&week=${encodeURIComponent(data.weekEnding)}&tab=${encodeURIComponent(activeTab)}`;
 	}
 
 	function triggerSaveCurrentTab() {
@@ -292,7 +374,7 @@
 	<form
 		bind:this={wbdFormEl}
 		method="POST"
-		action="?/saveWbd"
+		action={wdbActionUrl('saveWbd')}
 		use:enhance={() => {
 			savingMatrix = true;
 			return async ({ update }) => {
@@ -311,7 +393,7 @@
 	<form
 		bind:this={hourlyFormEl}
 		method="POST"
-		action="?/saveHourly"
+		action={wdbActionUrl('saveHourly')}
 		use:enhance={() => {
 			savingMatrix = true;
 			return async ({ update }) => {
@@ -322,6 +404,7 @@
 		class="hidden"
 	>
 		<input type="hidden" name="weekEnding" value={data.weekEnding} />
+		<input type="hidden" name="completedBy" value={completedBy} />
 		<input type="hidden" name="hourlySales" value={JSON.stringify(hourlySales)} />
 		<input type="hidden" name="forecastSales" value={JSON.stringify(dailyFigures.forecastSales)} />
 	</form>
@@ -329,7 +412,7 @@
 	<form
 		bind:this={goodsFormEl}
 		method="POST"
-		action="?/saveGoods"
+		action={wdbActionUrl('saveGoods')}
 		use:enhance={() => {
 			savingMatrix = true;
 			return async ({ update }) => {
@@ -340,6 +423,7 @@
 		class="hidden"
 	>
 		<input type="hidden" name="weekEnding" value={data.weekEnding} />
+		<input type="hidden" name="completedBy" value={completedBy} />
 		<input type="hidden" name="goodsRows" value={JSON.stringify(serializableGoodsPayload)} />
 	</form>
 
@@ -392,7 +476,7 @@
 						disabled={!data.permissions.canEdit}
 						bind:value={completedBy}
 						oninput={() => {
-							hasUnsavedMatrixChanges = true;
+							dirtyCompletedBy = true;
 						}}
 						placeholder="Manager name"
 						class="h-8 w-40 rounded-md border border-sage-bright/50 bg-white/10 px-2.5 text-xs text-white placeholder:text-mint-soft/60 focus:border-mint-light focus:outline-none"
@@ -790,7 +874,7 @@
 			>
 				Cancel
 			</Button>
-			<form method="POST" action="?/resetWeek" use:enhance>
+			<form method="POST" action={wdbActionUrl('resetWeek')} use:enhance>
 				<input type="hidden" name="weekEnding" value={data.weekEnding} />
 				<Button type="submit" class="bg-status-danger text-white hover:bg-status-danger/90">
 					Yes, Reset Week

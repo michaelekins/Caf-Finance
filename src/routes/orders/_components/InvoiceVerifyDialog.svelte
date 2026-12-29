@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { deserialize } from '$app/forms';
 	import { AlertTriangle, CheckCircle2, FileText, Plus, Trash2, X } from '@lucide/svelte';
 	import { parseNumeric, round2 } from '#lib/domain/calculations';
 	import { validateInvoiceTotals } from '#lib/domain/procurement';
@@ -198,9 +199,18 @@
 				})
 			);
 			const res = await fetch('?/verifyInvoice', { method: 'POST', body: fd });
-			const json = await res.json();
-			if (!res.ok || json.type === 'failure') {
-				errorMsg = json?.data?.error || 'Failed to verify invoice.';
+			const result = deserialize(await res.text());
+			if (result.type === 'failure') {
+				const errData = result.data as { error?: string } | undefined;
+				errorMsg = errData?.error || 'Failed to verify invoice.';
+				return;
+			}
+			if (result.type === 'error') {
+				errorMsg = result.error?.message || 'Failed to verify invoice.';
+				return;
+			}
+			if (!res.ok) {
+				errorMsg = 'Failed to verify invoice.';
 				return;
 			}
 			onVerified();

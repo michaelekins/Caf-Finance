@@ -1,6 +1,7 @@
 import { json } from '@sveltejs/kit';
 import { requirePermission, toStoreActor } from '#lib/server/auth/guards';
 import { DocumentScannerError } from '#lib/server/document-scanner';
+import { InvoiceStorageError } from '#lib/server/invoice-storage';
 import { procurementStore } from '#lib/server/stores';
 import type { RequestHandler } from './$types';
 
@@ -62,7 +63,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 
 		return json({ ok: true, ...result });
 	} catch (err) {
-		if (err instanceof DocumentScannerError) {
+		if (err instanceof DocumentScannerError || err instanceof InvoiceStorageError) {
 			return json({ error: err.message }, { status: err.status });
 		}
 		return json(

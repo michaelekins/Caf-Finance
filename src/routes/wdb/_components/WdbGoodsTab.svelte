@@ -236,7 +236,7 @@
 						)}
 						<tr>
 							<td class="p-1.5">
-								{#if canEdit && !row.persisted && row.supplier.startsWith('Other ')}
+								{#if canEdit && !row.persisted && row.renamable}
 									<input
 										type="text"
 										value={row.supplier}
@@ -411,7 +411,7 @@
 						)}
 						<tr>
 							<td class="p-1.5">
-								{#if canEdit && !row.persisted && row.supplier.startsWith('Other ')}
+								{#if canEdit && !row.persisted && row.renamable}
 									<input
 										type="text"
 										value={row.supplier}

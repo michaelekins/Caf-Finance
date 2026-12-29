@@ -361,14 +361,30 @@ export const actions: Actions = {
 			hourlySales[slot] = normalizeDayMap(dayMap);
 		}
 
+		const completedBy = formData.has('completedBy')
+			? String(formData.get('completedBy') ?? '').trim()
+			: undefined;
+
 		const currentDetail = await wdbStore.getWdbWeekDetail(actor, ctx.activeBranch, weekEnding);
 		const mergedDaily: WdbDailyFigures = {
 			...normalizeDailyFigures(currentDetail.week.dailyFigures),
 			forecastSales: normalizeDayMap(parsedForecast.data)
 		};
 
-		await wdbStore.saveWdbDailyFigures(actor, ctx.activeBranch, weekEnding, mergedDaily);
-		await wdbStore.saveWdbHourlySales(actor, ctx.activeBranch, weekEnding, hourlySales);
+		await wdbStore.saveWdbDailyFigures(
+			actor,
+			ctx.activeBranch,
+			weekEnding,
+			mergedDaily,
+			completedBy
+		);
+		await wdbStore.saveWdbHourlySales(
+			actor,
+			ctx.activeBranch,
+			weekEnding,
+			hourlySales,
+			completedBy
+		);
 
 		return {
 			success: true,
@@ -449,7 +465,8 @@ export const actions: Actions = {
 		}
 
 		const v = parsed.data;
-		await wdbStore.addPettyCashItem(actor, {
+		await wdbStore.updatePettyCashItem(actor, {
+			id: itemId,
 			branchId: ctx.activeBranch,
 			weekEnding: snapToSundayISO(v.weekEnding),
 			dayKey: v.dayKey,
@@ -460,7 +477,6 @@ export const actions: Actions = {
 			foodStock: v.foodStock,
 			cost: round2(v.cost)
 		});
-		await wdbStore.deletePettyCashItem(actor, ctx.activeBranch, itemId);
 
 		return {
 			success: true,
@@ -637,7 +653,17 @@ export const actions: Actions = {
 			closingStock: round2(r.closingStock)
 		}));
 
-		const computed = await wdbStore.saveGoodsReceived(actor, ctx.activeBranch, weekEnding, rows);
+		const completedBy = formData.has('completedBy')
+			? String(formData.get('completedBy') ?? '').trim()
+			: undefined;
+
+		const computed = await wdbStore.saveGoodsReceived(
+			actor,
+			ctx.activeBranch,
+			weekEnding,
+			rows,
+			completedBy
+		);
 
 		return {
 			success: true,

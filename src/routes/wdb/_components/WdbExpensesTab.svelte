@@ -104,7 +104,7 @@
 	{#if canEdit}
 		<form
 			method="POST"
-			action="?/addPettyCash"
+			action={`?/addPettyCash&week=${encodeURIComponent(weekEnding)}&tab=expenses`}
 			use:enhance={() => {
 				submitting = true;
 				return async ({ result, update }) => {
@@ -268,7 +268,7 @@
 									<td colspan={7} class="p-3">
 										<form
 											method="POST"
-											action="?/updatePettyCash"
+											action={`?/updatePettyCash&week=${encodeURIComponent(weekEnding)}&tab=expenses`}
 											use:enhance={() => {
 												return async ({ result, update }) => {
 													if (result.type === 'success') editingId = null;
@@ -372,7 +372,11 @@
 											<div class="no-print inline-flex items-center gap-1">
 												{#each ['Yes', 'No'] as flag (flag)}
 													{@const active = item.foodStock === flag}
-													<form method="POST" action="?/updatePettyCash" use:enhance>
+													<form
+														method="POST"
+														action={`?/updatePettyCash&week=${encodeURIComponent(weekEnding)}&tab=expenses`}
+														use:enhance
+													>
 														<input type="hidden" name="id" value={item.id} />
 														<input type="hidden" name="weekEnding" value={weekEnding} />
 														<input type="hidden" name="dayKey" value={item.dayKey} />
@@ -431,7 +435,11 @@
 												>
 													<Pencil class="size-3.5" />
 												</button>
-												<form method="POST" action="?/deletePettyCash" use:enhance>
+												<form
+													method="POST"
+													action={`?/deletePettyCash&week=${encodeURIComponent(weekEnding)}&tab=expenses`}
+													use:enhance
+												>
 													<input type="hidden" name="id" value={item.id} />
 													<button
 														type="submit"

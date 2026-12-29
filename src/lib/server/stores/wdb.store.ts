@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { and, asc, desc, eq, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, lt } from 'drizzle-orm';
 import {
 	computeWdbTotals,
 	emptyWdbDailyFigures,
@@ -34,6 +34,7 @@ import type {
 	StoreActor,
 	WdbGoodsRowInput,
 	WdbPettyCashCreateInput,
+	WdbPettyCashUpdateInput,
 	WdbRefundCreateInput,
 	WdbWastageCreateInput
 } from './types';
@@ -100,18 +101,19 @@ async function ensureWeekRecord(
 
 async function recomputeAndPersistWeekRollups(
 	wdbWeekId: string,
-	actorId: string | null
+	actorId: string | null,
+	executor: Pick<typeof db, 'select' | 'update'> = db
 ): Promise<WdbComputedTotals> {
 	const [weekRows, pettyCash, wastage, refunds, goodsReceived, rotaRows] = await Promise.all([
-		db.select().from(schema.wdbWeeks).where(eq(schema.wdbWeeks.id, wdbWeekId)).limit(1),
-		db.select().from(schema.wdbPettyCash).where(eq(schema.wdbPettyCash.wdbWeekId, wdbWeekId)),
-		db.select().from(schema.wdbWastage).where(eq(schema.wdbWastage.wdbWeekId, wdbWeekId)),
-		db.select().from(schema.wdbRefunds).where(eq(schema.wdbRefunds.wdbWeekId, wdbWeekId)),
-		db
+		executor.select().from(schema.wdbWeeks).where(eq(schema.wdbWeeks.id, wdbWeekId)).limit(1),
+		executor.select().from(schema.wdbPettyCash).where(eq(schema.wdbPettyCash.wdbWeekId, wdbWeekId)),
+		executor.select().from(schema.wdbWastage).where(eq(schema.wdbWastage.wdbWeekId, wdbWeekId)),
+		executor.select().from(schema.wdbRefunds).where(eq(schema.wdbRefunds.wdbWeekId, wdbWeekId)),
+		executor
 			.select()
 			.from(schema.wdbGoodsReceived)
 			.where(eq(schema.wdbGoodsReceived.wdbWeekId, wdbWeekId)),
-		db.select().from(schema.rotaEntries).where(eq(schema.rotaEntries.wdbWeekId, wdbWeekId))
+		executor.select().from(schema.rotaEntries).where(eq(schema.rotaEntries.wdbWeekId, wdbWeekId))
 	]);
 
 	const week = weekRows[0];
@@ -150,7 +152,7 @@ async function recomputeAndPersistWeekRollups(
 	const hasHourlyData =
 		week.hourlySales && Object.values(week.hourlySales).some((dayMap) => sumDayNumbers(dayMap) > 0);
 
-	await db
+	await executor
 		.update(schema.wdbWeeks)
 		.set({
 			hasSales: computed.grossSales > 0,
@@ -286,17 +288,26 @@ export async function saveWdbDailyFigures(
 	assertStoreAccess(actor, { resource: 'wdb', action: 'edit', branchId });
 	const week = await ensureWeekRecord(branchId, weekEndingInput, actor);
 
-	await db
-		.update(schema.wdbWeeks)
-		.set({
-			dailyFigures,
-			...(completedBy !== undefined ? { completedBy: completedBy.trim() } : {}),
-			updatedByUserId: actor.id,
-			updatedAt: new Date()
-		})
-		.where(eq(schema.wdbWeeks.id, week.id));
+	const computed = await db.transaction(async (tx) => {
+		const [lockedWeek] = await tx
+			.select({ id: schema.wdbWeeks.id })
+			.from(schema.wdbWeeks)
+			.where(eq(schema.wdbWeeks.id, week.id))
+			.for('update');
+		if (!lockedWeek) error(404, 'WDB week not found');
 
-	const computed = await recomputeAndPersistWeekRollups(week.id, actor.id);
+		await tx
+			.update(schema.wdbWeeks)
+			.set({
+				dailyFigures,
+				...(completedBy !== undefined ? { completedBy: completedBy.trim() } : {}),
+				updatedByUserId: actor.id,
+				updatedAt: new Date()
+			})
+			.where(eq(schema.wdbWeeks.id, week.id));
+
+		return recomputeAndPersistWeekRollups(week.id, actor.id, tx);
+	});
 
 	await writeAuditLog({
 		actor,
@@ -331,14 +342,20 @@ export async function saveWdbHourlySales(
 	actor: StoreActor,
 	branchId: BranchId,
 	weekEndingInput: string,
-	hourlySales: WdbHourlySales
+	hourlySales: WdbHourlySales,
+	completedBy?: string
 ): Promise<WdbComputedTotals> {
 	assertStoreAccess(actor, { resource: 'wdb', action: 'edit', branchId });
 	const week = await ensureWeekRecord(branchId, weekEndingInput, actor);
 
 	await db
 		.update(schema.wdbWeeks)
-		.set({ hourlySales, updatedByUserId: actor.id, updatedAt: new Date() })
+		.set({
+			hourlySales,
+			...(completedBy !== undefined ? { completedBy: completedBy.trim() } : {}),
+			updatedByUserId: actor.id,
+			updatedAt: new Date()
+		})
 		.where(eq(schema.wdbWeeks.id, week.id));
 
 	return recomputeAndPersistWeekRollups(week.id, actor.id);
@@ -379,6 +396,58 @@ export async function addPettyCashItem(
 	});
 
 	return row;
+}
+
+export async function updatePettyCashItem(
+	actor: StoreActor,
+	input: WdbPettyCashUpdateInput
+): Promise<WdbPettyCashRow> {
+	assertStoreAccess(actor, { resource: 'wdb', action: 'edit', branchId: input.branchId });
+
+	const updated = await db.transaction(async (tx) => {
+		const [existing] = await tx
+			.select()
+			.from(schema.wdbPettyCash)
+			.where(
+				and(eq(schema.wdbPettyCash.id, input.id), eq(schema.wdbPettyCash.branchId, input.branchId))
+			)
+			.limit(1);
+
+		if (!existing) {
+			error(404, 'Petty cash item not found');
+		}
+
+		const [row] = await tx
+			.update(schema.wdbPettyCash)
+			.set({
+				entryDate: input.entryDate ?? null,
+				dayKey: input.dayKey,
+				receiptNo: (input.receiptNo ?? '').trim(),
+				description: input.description.trim(),
+				category: (input.category ?? '').trim(),
+				foodStock: input.foodStock ?? '',
+				cost: toNumericString(input.cost)
+			})
+			.where(
+				and(eq(schema.wdbPettyCash.id, input.id), eq(schema.wdbPettyCash.branchId, input.branchId))
+			)
+			.returning();
+
+		if (!row) throw new Error('Failed to update petty cash item.');
+		await recomputeAndPersistWeekRollups(existing.wdbWeekId, actor.id, tx);
+		return row;
+	});
+
+	await writeAuditLog({
+		actor,
+		eventType: 'wdb_updated',
+		severity: 'info',
+		branch: input.branchId,
+		targetName: `WE ${updated.weekEnding}`,
+		detail: `Updated petty cash expense: ${updated.description} (£${updated.cost})`
+	});
+
+	return updated;
 }
 
 export async function deletePettyCashItem(
@@ -489,12 +558,24 @@ export async function saveGoodsReceived(
 	actor: StoreActor,
 	branchId: BranchId,
 	weekEndingInput: string,
-	rows: readonly WdbGoodsRowInput[]
+	rows: readonly WdbGoodsRowInput[],
+	completedBy?: string
 ): Promise<WdbComputedTotals> {
 	assertStoreAccess(actor, { resource: 'wdb', action: 'edit', branchId });
 	const week = await ensureWeekRecord(branchId, weekEndingInput, actor);
 
-	await db.transaction(async (tx) => {
+	const computed = await db.transaction(async (tx) => {
+		if (completedBy !== undefined) {
+			await tx
+				.update(schema.wdbWeeks)
+				.set({
+					completedBy: completedBy.trim(),
+					updatedByUserId: actor.id,
+					updatedAt: new Date()
+				})
+				.where(eq(schema.wdbWeeks.id, week.id));
+		}
+
 		for (const r of rows) {
 			const supplier = r.supplier.trim();
 			if (!supplier) continue;
@@ -528,9 +609,10 @@ export async function saveGoodsReceived(
 					}
 				});
 		}
+
+		return recomputeAndPersistWeekRollups(week.id, actor.id, tx);
 	});
 
-	const computed = await recomputeAndPersistWeekRollups(week.id, actor.id);
 	await writeAuditLog({
 		actor,
 		eventType: 'wdb_updated',
@@ -625,50 +707,110 @@ export async function saveRotaEntries(
 	assertStoreAccess(actor, { resource: 'rota', action: 'manage', branchId });
 	const week = await ensureWeekRecord(branchId, weekEndingInput, actor);
 
+	const normalizedEntries = entries
+		.map((e, i) => ({
+			id: e.id?.trim() || undefined,
+			staffUserId: e.staffUserId ?? null,
+			staffName: e.staffName.trim(),
+			roleLabel: e.roleLabel.trim() || 'Server',
+			contractHrs: toNumericString(e.contractHrs),
+			shifts: e.shifts,
+			forecastHrs: e.forecastHrs,
+			actualHrs: e.actualHrs,
+			sortOrder: e.sortOrder ?? i + 1
+		}))
+		.filter((e) => e.staffName.length > 0);
+
 	await db.transaction(async (tx) => {
-		for (let i = 0; i < entries.length; i++) {
-			const e = entries[i];
-			if (!e) continue;
-			const staffName = e.staffName.trim();
-			if (!staffName) continue;
+		const existingRows = await tx
+			.select()
+			.from(schema.rotaEntries)
+			.where(eq(schema.rotaEntries.wdbWeekId, week.id))
+			.for('update');
+
+		const existingById = new Map(existingRows.map((r) => [r.id, r]));
+		const existingByName = new Map(existingRows.map((r) => [r.staffName.toLowerCase(), r]));
+		const claimedIds = new Set<string>();
+
+		const resolved = normalizedEntries.map((entry) => {
+			let matched: RotaEntryRow | undefined;
+			if (entry.id && existingById.has(entry.id) && !claimedIds.has(entry.id)) {
+				matched = existingById.get(entry.id);
+			} else {
+				const byName = existingByName.get(entry.staffName.toLowerCase());
+				if (byName && !claimedIds.has(byName.id)) {
+					matched = byName;
+				}
+			}
+			if (matched) claimedIds.add(matched.id);
+			return { entry, matched };
+		});
+
+		// Remove any orphaned rows that were deleted or replaced
+		const idsToDelete = existingRows.filter((r) => !claimedIds.has(r.id)).map((r) => r.id);
+		if (idsToDelete.length > 0) {
 			await tx
-				.insert(schema.rotaEntries)
-				.values({
+				.delete(schema.rotaEntries)
+				.where(
+					and(eq(schema.rotaEntries.wdbWeekId, week.id), inArray(schema.rotaEntries.id, idsToDelete))
+				);
+		}
+
+		// Temporarily stage renamed rows to avoid (wdb_week_id, staff_name) unique conflicts on swaps
+		const renamedRows = resolved.filter(
+			(r): r is { entry: (typeof normalizedEntries)[number]; matched: RotaEntryRow } =>
+				Boolean(r.matched && r.matched.staffName !== r.entry.staffName)
+		);
+		for (const { matched } of renamedRows) {
+			await tx
+				.update(schema.rotaEntries)
+				.set({ staffName: `__renaming__${matched.id}` })
+				.where(eq(schema.rotaEntries.id, matched.id));
+		}
+
+		// Update matched existing rows in-place (preserving UUID) and insert new rows
+		for (const { entry, matched } of resolved) {
+			if (matched) {
+				await tx
+					.update(schema.rotaEntries)
+					.set({
+						staffUserId: entry.staffUserId,
+						staffName: entry.staffName,
+						roleLabel: entry.roleLabel,
+						contractHrs: entry.contractHrs,
+						shifts: entry.shifts,
+						forecastHrs: entry.forecastHrs,
+						actualHrs: entry.actualHrs,
+						sortOrder: entry.sortOrder
+					})
+					.where(eq(schema.rotaEntries.id, matched.id));
+			} else {
+				await tx.insert(schema.rotaEntries).values({
 					wdbWeekId: week.id,
 					branchId,
 					weekEnding: week.weekEnding,
-					staffUserId: e.staffUserId ?? null,
-					staffName,
-					roleLabel: e.roleLabel.trim() || 'Server',
-					contractHrs: toNumericString(e.contractHrs),
-					shifts: e.shifts,
-					forecastHrs: e.forecastHrs,
-					actualHrs: e.actualHrs,
-					sortOrder: e.sortOrder ?? i + 1
-				})
-				.onConflictDoUpdate({
-					target: [schema.rotaEntries.wdbWeekId, schema.rotaEntries.staffName],
-					set: {
-						staffUserId: e.staffUserId ?? null,
-						roleLabel: e.roleLabel.trim() || 'Server',
-						contractHrs: toNumericString(e.contractHrs),
-						shifts: e.shifts,
-						forecastHrs: e.forecastHrs,
-						actualHrs: e.actualHrs,
-						sortOrder: e.sortOrder ?? i + 1
-					}
+					staffUserId: entry.staffUserId,
+					staffName: entry.staffName,
+					roleLabel: entry.roleLabel,
+					contractHrs: entry.contractHrs,
+					shifts: entry.shifts,
+					forecastHrs: entry.forecastHrs,
+					actualHrs: entry.actualHrs,
+					sortOrder: entry.sortOrder
 				});
+			}
 		}
+
+		await recomputeAndPersistWeekRollups(week.id, actor.id, tx);
 	});
 
-	await recomputeAndPersistWeekRollups(week.id, actor.id);
 	await writeAuditLog({
 		actor,
 		eventType: 'rota_updated',
 		severity: 'info',
 		branch: branchId,
 		targetName: `WE ${week.weekEnding}`,
-		detail: `Saved ${entries.length} rota entries for WE ${week.weekEnding}`
+		detail: `Saved ${normalizedEntries.length} rota entries for WE ${week.weekEnding}`
 	});
 
 	return db
@@ -778,22 +920,35 @@ export async function applyTillZReportDay(params: {
 	tillName: string;
 	mergeFn: (existing: WdbDailyFigures | null | undefined) => WdbDailyFigures;
 }): Promise<{ weekEnding: string; computed: WdbComputedTotals }> {
-	const week = await ensureWeekRecord(params.branchId, params.weekEnding, {
+	const ensuredWeek = await ensureWeekRecord(params.branchId, params.weekEnding, {
 		id: null,
 		name: `Till Sync (${params.tillName})`
 	});
 
-	const updatedFigures = params.mergeFn(week.dailyFigures);
+	const computed = await db.transaction(async (tx) => {
+		const [lockedWeek] = await tx
+			.select()
+			.from(schema.wdbWeeks)
+			.where(eq(schema.wdbWeeks.id, ensuredWeek.id))
+			.for('update');
 
-	await db
-		.update(schema.wdbWeeks)
-		.set({
-			dailyFigures: updatedFigures,
-			updatedByUserId: null,
-			updatedAt: new Date()
-		})
-		.where(eq(schema.wdbWeeks.id, week.id));
+		if (!lockedWeek) {
+			error(404, 'WDB week not found');
+		}
 
-	const computed = await recomputeAndPersistWeekRollups(week.id, null);
-	return { weekEnding: week.weekEnding, computed };
+		const updatedFigures = params.mergeFn(lockedWeek.dailyFigures);
+
+		await tx
+			.update(schema.wdbWeeks)
+			.set({
+				dailyFigures: updatedFigures,
+				updatedByUserId: null,
+				updatedAt: new Date()
+			})
+			.where(eq(schema.wdbWeeks.id, lockedWeek.id));
+
+		return recomputeAndPersistWeekRollups(lockedWeek.id, null, tx);
+	});
+
+	return { weekEnding: ensuredWeek.weekEnding, computed };
 }

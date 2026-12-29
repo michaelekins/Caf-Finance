@@ -52,13 +52,19 @@
 	let removeFormEl = $state<HTMLFormElement | null>(null);
 	let pendingRemoveId = $state('');
 
+	let lastContextKey = $state('');
 	let lastSyncKey = $state('');
 
 	$effect(() => {
-		const key = `${data.activeBranch}|${data.weekEnding}|${data.linkedWdb.updatedAt}|${data.entries.length}`;
+		const contextKey = `${data.activeBranch}|${data.weekEnding}`;
+		const key = `${contextKey}|${data.linkedWdb.updatedAt}|${data.entries.length}`;
 		if (key === lastSyncKey) return;
+		const isContextChange = contextKey !== lastContextKey;
+		lastContextKey = contextKey;
 		lastSyncKey = key;
-		viewMode = data.permissions.canManage ? data.initialMode : 'board';
+		if (isContextChange) {
+			viewMode = data.permissions.canManage ? data.initialMode : 'board';
+		}
 		if (data.entries.length > 0) {
 			rows = data.entries.map((e, idx) => ({
 				id: e.id,
@@ -253,6 +259,7 @@
 
 	const serializableEntries = $derived(
 		rows.map((r, idx) => ({
+			id: r.persisted ? r.id : undefined,
 			staffUserId: r.staffUserId,
 			staffName: r.staffName,
 			roleLabel: r.roleLabel,
