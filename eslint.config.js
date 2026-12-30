@@ -12,7 +12,14 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
 	{
-		ignores: ['docs/**', 'drizzle/**']
+		ignores: [
+			'docs/**',
+			'drizzle/**',
+			'data/**',
+			'2025-2026/**',
+			'2026-2027/**',
+			'98_Automation/**'
+		]
 	},
 	js.configs.recommended,
 	...ts.configs.recommended,
@@ -46,7 +53,6 @@ export default defineConfig(
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
 		languageOptions: {
 			parserOptions: {
-				projectService: true,
 				extraFileExtensions: ['.svelte'],
 				parser: ts.parser
 			}
