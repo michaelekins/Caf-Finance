@@ -21,13 +21,11 @@ export interface MonthlyDriverPoint {
 	rentUtilPct: number;
 }
 
-const PARTIAL_MONTHS = ['2025-10', '2026-11'];
-
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const ctx = requirePermission(locals, 'finance', 'drivers', url.pathname + url.search);
 	const actor = toStoreActor(ctx.user);
 
-	const { transactions, payrollRuns } = await financeStore.getCostDriversData(actor);
+	const { transactions, payrollRuns, partialMonths } = await financeStore.getCostDriversData(actor);
 
 	const availableMonths = [...new Set(transactions.map((t) => t.month))].sort((a, b) =>
 		a.localeCompare(b)
@@ -35,10 +33,10 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const selection = parsePeriodFromSearchParams(
 		url.searchParams,
 		availableMonths,
-		PARTIAL_MONTHS,
+		partialMonths,
 		'ttm'
 	);
-	const resolvedPeriod = resolvePeriodMonths(selection, availableMonths, PARTIAL_MONTHS);
+	const resolvedPeriod = resolvePeriodMonths(selection, availableMonths, partialMonths);
 	const selectedMonthSet = new Set(resolvedPeriod.months);
 
 	const scopedTxns = transactions.filter((t) => selectedMonthSet.has(t.month));
@@ -140,7 +138,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 
 	return {
 		availableMonths,
-		partialMonths: PARTIAL_MONTHS,
+		partialMonths,
 		resolvedPeriod,
 		totalRevenue: round2(totalRevenue),
 		totalOpOutflows: round2(totalOpOutflows),

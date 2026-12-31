@@ -295,6 +295,13 @@
 			>
 				<Receipt class="h-4 w-4" />
 				<span>Receipts & Invoices</span>
+				<span
+					class="rounded-full px-2 py-0.5 text-[10px] font-bold {activeTab === 'daily'
+						? 'bg-[#23372F] text-white'
+						: 'bg-[#FEF4E2] text-[#17221D]'}"
+				>
+					Preview Only
+				</span>
 			</button>
 		{/if}
 		{#if data.canPayroll}
@@ -308,6 +315,13 @@
 			>
 				<Users class="h-4 w-4" />
 				<span>Payroll Summary</span>
+				<span
+					class="rounded-full px-2 py-0.5 text-[10px] font-bold {activeTab === 'payroll'
+						? 'bg-[#23372F] text-white'
+						: 'bg-[#FEF4E2] text-[#17221D]'}"
+				>
+					Preview Only
+				</span>
 			</button>
 		{/if}
 		{#if data.canMenu}
@@ -481,6 +495,14 @@
 
 	<!-- TAB 2: DAILY OPS SCANNERS -->
 	{#if activeTab === 'daily' && data.canWdbEdit}
+		<div
+			class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B86E08]/40 bg-[#FEF4E2] px-4 py-2.5 text-xs text-[#17221D]"
+		>
+			<span>
+				<strong class="font-bold">Preview Only — Save coming soon:</strong>
+				These scanners extract figures for review only and do not save to the database yet.
+			</span>
+		</div>
 		<div class="grid gap-6 md:grid-cols-2">
 			<!-- Petty Cash Receipt Scanner -->
 			<section class="space-y-4 rounded-2xl border border-[#D5E2DC] bg-white p-6 shadow-xs">
@@ -644,6 +666,15 @@
 
 	<!-- TAB 3: PAYROLL SUMMARY -->
 	{#if activeTab === 'payroll' && data.canPayroll}
+		<div
+			class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#B86E08]/40 bg-[#FEF4E2] px-4 py-2.5 text-xs text-[#17221D]"
+		>
+			<span>
+				<strong class="font-bold">Preview Only — Save coming soon:</strong>
+				Scanning extracts payroll totals and staff lines for review only and does not write to the payroll
+				ledger yet.
+			</span>
+		</div>
 		<section class="space-y-4 rounded-2xl border border-[#D5E2DC] bg-white p-6 shadow-xs">
 			<div class="flex flex-wrap items-start justify-between gap-3">
 				<div class="flex items-center gap-3">

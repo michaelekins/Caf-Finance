@@ -108,6 +108,7 @@
 
 				<form
 					method="POST"
+					data-surface="auth.sign-in-form"
 					use:enhance={() => {
 						submitting = true;
 						return async ({ update }) => {
@@ -155,6 +156,7 @@
 							/>
 							<button
 								type="button"
+								data-surface="auth.toggle-password"
 								onclick={() => {
 									showPassword = !showPassword;
 								}}
@@ -172,6 +174,7 @@
 
 					<Button
 						type="submit"
+						data-surface="auth.submit-sign-in"
 						disabled={submitting}
 						class="mt-2 h-11 w-full bg-sage-accent text-sm font-semibold text-white hover:bg-sage-hover"
 					>

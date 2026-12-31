@@ -1,5 +1,105 @@
 import { round2 } from './calculations';
 
+/**
+ * Derive partial calendar months dynamically from transaction dates and optional bank statement bounds.
+ * - First covered month is partial if coverage starts after day 3.
+ * - Last covered month is partial if coverage ends more than 2 days before month-end.
+ */
+export function derivePartialMonths(
+	transactions: ReadonlyArray<{ txnDate: string; month: string }>,
+	statements?: ReadonlyArray<{ periodStart: string; periodEnd: string }>
+): string[] {
+	if (transactions.length === 0) return [];
+
+	const months = [...new Set(transactions.map((t) => t.month))].sort((a, b) => a.localeCompare(b));
+	if (months.length === 0) return [];
+
+	const sortedTxnDates = transactions.map((t) => t.txnDate).sort((a, b) => a.localeCompare(b));
+	const earliestDate =
+		statements && statements.length > 0
+			? [...statements.map((s) => s.periodStart), sortedTxnDates[0]!]
+					.filter(Boolean)
+					.sort((a, b) => a.localeCompare(b))[0]!
+			: sortedTxnDates[0]!;
+	const latestDate =
+		statements && statements.length > 0
+			? [...statements.map((s) => s.periodEnd), sortedTxnDates[sortedTxnDates.length - 1]!]
+					.filter(Boolean)
+					.sort((a, b) => a.localeCompare(b))
+					.at(-1)!
+			: sortedTxnDates[sortedTxnDates.length - 1]!;
+
+	const partial: string[] = [];
+	const firstMonth = months[0]!;
+	const lastMonth = months[months.length - 1]!;
+
+	const firstDay = Number(earliestDate.slice(8, 10));
+	if (earliestDate.startsWith(firstMonth) && Number.isFinite(firstDay) && firstDay > 3) {
+		partial.push(firstMonth);
+	}
+
+	const [lastY, lastM] = lastMonth.split('-').map(Number);
+	const lastDayOfCalMonth =
+		Number.isFinite(lastY) && Number.isFinite(lastM) ? new Date(lastY!, lastM!, 0).getDate() : 30;
+	const latestDay = Number(latestDate.slice(8, 10));
+	if (
+		latestDate.startsWith(lastMonth) &&
+		Number.isFinite(latestDay) &&
+		latestDay < lastDayOfCalMonth - 2 &&
+		!partial.includes(lastMonth)
+	) {
+		partial.push(lastMonth);
+	}
+
+	return partial;
+}
+
+export type FreshnessTone = 'ok' | 'caution' | 'critical';
+
+export interface DataFreshnessFeedItem {
+	id: 'bank' | 'payroll' | 'wdb';
+	label: string;
+	latestDate: string | null;
+	daysStale: number | null;
+	tone: FreshnessTone;
+	href: string;
+}
+
+export function computeDataFreshnessFeeds(
+	input: {
+		latestBankDate: string | null;
+		latestPayrollDate: string | null;
+		latestWdbDate: string | null;
+	},
+	todayIso: string
+): DataFreshnessFeedItem[] {
+	const todayMs = Date.parse(`${todayIso}T00:00:00Z`);
+
+	function evaluate(
+		id: DataFreshnessFeedItem['id'],
+		label: string,
+		latestDate: string | null,
+		href: string
+	): DataFreshnessFeedItem {
+		if (!latestDate || Number.isNaN(todayMs)) {
+			return { id, label, latestDate: null, daysStale: null, tone: 'critical', href };
+		}
+		const dateMs = Date.parse(`${latestDate}T00:00:00Z`);
+		if (Number.isNaN(dateMs)) {
+			return { id, label, latestDate, daysStale: null, tone: 'critical', href };
+		}
+		const daysStale = Math.max(0, Math.floor((todayMs - dateMs) / 86_400_000));
+		const tone: FreshnessTone = daysStale > 21 ? 'critical' : daysStale > 10 ? 'caution' : 'ok';
+		return { id, label, latestDate, daysStale, tone, href };
+	}
+
+	return [
+		evaluate('bank', 'Bank', input.latestBankDate, '/import?tab=bank'),
+		evaluate('payroll', 'Payroll', input.latestPayrollDate, '/finance/payroll'),
+		evaluate('wdb', 'Trading / WDB', input.latestWdbDate, '/wdb')
+	];
+}
+
 export type FinancePeriodMode = 'month' | 'quarter' | 'taxYear' | 'ttm' | 'all' | 'range';
 
 export interface FinancePeriodSelection {

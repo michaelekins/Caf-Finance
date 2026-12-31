@@ -5,6 +5,7 @@
 		AlertCircle,
 		BarChart3,
 		Calendar,
+		Camera,
 		CheckCircle2,
 		ChevronLeft,
 		ChevronRight,
@@ -72,6 +73,12 @@
 	);
 	let savingMatrix = $state(false);
 	let resetDialogOpen = $state(false);
+	let scanPromptRequested = $state(false);
+
+	function openZReadScanner() {
+		scanPromptRequested = true;
+		handleSelectTab('close');
+	}
 
 	// Hidden form references for matrix saves
 	let wbdFormEl = $state<HTMLFormElement | null>(null);
@@ -98,6 +105,7 @@
 
 		if (isContextChange) {
 			activeTab = data.initialTab;
+			scanPromptRequested = false;
 			completedBy = data.weekMeta.completedBy || data.user?.displayName || data.user?.name || '';
 			dailyFigures = normalizeDailyFigures(data.dailyFigures);
 			categorySales = normalizeCategorySales(data.categorySales);
@@ -192,6 +200,8 @@
 			}))
 		})
 	);
+
+	const isEmptyWeek = $derived(!data.weekMeta.hasSales && computed.grossSales === 0);
 
 	const serializableGoodsPayload = $derived(
 		goodsRows
@@ -487,6 +497,7 @@
 					<Button
 						type="button"
 						size="sm"
+						data-surface="wdb.save-tab"
 						disabled={savingMatrix}
 						onclick={triggerSaveCurrentTab}
 						class="h-8 bg-sage-accent text-white hover:bg-sage-hover"
@@ -501,6 +512,7 @@
 						type="button"
 						size="sm"
 						variant="outline"
+						data-surface="wdb.export-backup"
 						onclick={handleExportJson}
 						class="h-8 border-sage-bright/50 bg-white/10 text-white hover:bg-white/20 hover:text-white"
 					>
@@ -513,6 +525,7 @@
 					type="button"
 					size="sm"
 					variant="outline"
+					data-surface="wdb.print-sheet"
 					onclick={handlePrint}
 					class="h-8 border-sage-bright/50 bg-white/10 text-white hover:bg-white/20 hover:text-white"
 				>
@@ -547,6 +560,7 @@
 				type="button"
 				size="sm"
 				variant="outline"
+				data-surface="wdb.prev-week"
 				onclick={() => navigateToWeek(shiftSundayISO(data.weekEnding, -1))}
 				class="h-8 border-border-sage px-2.5 text-xs"
 			>
@@ -590,6 +604,14 @@
 					This Week
 				</Button>
 			{/if}
+
+			{#if data.defaultedToLatestSales}
+				<span
+					class="inline-flex items-center rounded-full border border-border-sage bg-surface-tint px-2.5 py-1 text-[11px] font-medium text-ink-primary"
+				>
+					Showing latest trading week (current week has no sales yet)
+				</span>
+			{/if}
 		</div>
 
 		<!-- Saved / Historical Weeks Dropdown -->
@@ -611,6 +633,55 @@
 			</select>
 		</div>
 	</section>
+
+	<!-- Empty-Week Prompt Banner -->
+	{#if isEmptyWeek}
+		<section
+			aria-label="Empty trading week notice"
+			class="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-status-warn/60 bg-status-warn-soft px-4 py-3.5 text-ink-primary shadow-xs"
+		>
+			<div class="flex min-w-0 items-center gap-3">
+				<AlertCircle class="size-5 shrink-0 text-status-warn" />
+				<div class="min-w-0">
+					<p class="text-sm font-bold text-ink-primary">No trading data logged for this week yet</p>
+					<p class="text-xs text-ink-muted">
+						Week ending {formatUKDate(data.weekEnding)} has £0.00 recorded. Scan a Z-Read slip to populate
+						figures automatically{data.latestSalesWeekEnding &&
+						data.latestSalesWeekEnding !== data.weekEnding
+							? `, or jump to the latest trading week (${formatUKDate(data.latestSalesWeekEnding)}).`
+							: '.'}
+					</p>
+				</div>
+			</div>
+
+			<div class="flex flex-wrap items-center gap-2">
+				{#if data.permissions.canEdit}
+					<Button
+						type="button"
+						size="sm"
+						data-surface="wdb.empty-scan-zread"
+						onclick={openZReadScanner}
+						class="h-8 bg-sage-accent text-xs font-semibold text-white hover:bg-sage-hover"
+					>
+						<Camera class="size-3.5" />
+						Scan Z-Read
+					</Button>
+				{/if}
+				{#if data.latestSalesWeekEnding && data.latestSalesWeekEnding !== data.weekEnding}
+					<Button
+						type="button"
+						size="sm"
+						variant="outline"
+						data-surface="wdb.jump-latest-sales"
+						onclick={() => navigateToWeek(data.latestSalesWeekEnding!)}
+						class="h-8 border-border-strong bg-white text-xs font-semibold text-ink-primary hover:bg-surface-subtle"
+					>
+						Latest Trading Week
+					</Button>
+				{/if}
+			</div>
+		</section>
+	{/if}
 
 	<!-- Form Action Feedback Banner -->
 	{#if form?.message || form?.error}
@@ -743,7 +814,7 @@
 		<WdbDailyCloseTab
 			weekEnding={data.weekEnding}
 			initialDate={data.initialDate}
-			autoOpenScan={data.autoOpenScan}
+			autoOpenScan={data.autoOpenScan || scanPromptRequested}
 			{dayDates}
 			{dailyFigures}
 			{computed}

@@ -210,6 +210,8 @@ describe('SSR query budget & waterfall prevention', () => {
 		const finSnapSpy = vi.spyOn(financeStore, 'getFinanceHomeSnapshot').mockResolvedValueOnce({
 			closingBalance: 12000,
 			latestStatementPeriod: '2026-12-01',
+			latestBankTxnDate: '2026-12-01',
+			latestVerifiedPayrollDate: '2026-12-01',
 			statementCount: 12
 		});
 		const pnlFullSpy = vi.spyOn(financeStore, 'getPnlOverview');

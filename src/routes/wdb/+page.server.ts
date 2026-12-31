@@ -144,9 +144,20 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const initialDate = /^\d{4}-\d{2}-\d{2}$/.test(dateParamRaw) ? dateParamRaw : null;
 	const weekParam = url.searchParams.get('week') ?? initialDate;
 	const latestWithSales = savedWeekRows.find((w) => w.hasSales);
+	const currentWeekRow = savedWeekRows.find((w) => w.weekEnding === currentSunday);
+	const currentWeekHasSales = Boolean(
+		currentWeekRow && currentWeekRow.hasSales && parseNumeric(currentWeekRow.grossSales) > 0
+	);
+	const defaultedToLatestSales =
+		!weekParam &&
+		!currentWeekHasSales &&
+		Boolean(latestWithSales) &&
+		latestWithSales?.weekEnding !== currentSunday;
 	const selectedWeekEnding = weekParam
 		? snapToSundayISO(weekParam)
-		: (latestWithSales?.weekEnding ?? currentSunday);
+		: currentWeekHasSales
+			? currentSunday
+			: (latestWithSales?.weekEnding ?? currentSunday);
 
 	const detail = await wdbStore.getWdbWeekDetail(actor, branchId, selectedWeekEnding);
 
@@ -205,6 +216,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		weekEnding: detail.week.weekEnding,
 		weekStart: getWeekStartFromEndingISO(detail.week.weekEnding),
 		currentSunday,
+		latestSalesWeekEnding: latestWithSales?.weekEnding ?? null,
+		defaultedToLatestSales,
 		initialTab,
 		initialDate,
 		autoOpenScan,
@@ -219,6 +232,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			source: detail.week.source,
 			sourceFile: detail.week.sourceFile,
 			completedBy: detail.week.completedBy,
+			hasSales: detail.week.hasSales,
 			updatedAt: detail.week.updatedAt.toISOString()
 		},
 		dailyFigures,

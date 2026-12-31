@@ -75,6 +75,7 @@
 				{#if data.workspace.canManagePar}
 					<button
 						type="button"
+						data-surface="inventory.open-setup-wizard"
 						onclick={() => (showWizard = true)}
 						class="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-sage-bright/60 bg-sage-accent px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-sage-hover"
 					>
@@ -156,6 +157,7 @@
 	>
 		<button
 			type="button"
+			data-surface="inventory.tab-walk"
 			aria-current={activeTab === 'walk' ? 'page' : undefined}
 			onclick={() => setTab('walk')}
 			class={cn(
@@ -171,6 +173,7 @@
 
 		<button
 			type="button"
+			data-surface="inventory.tab-setup"
 			aria-current={activeTab === 'setup' ? 'page' : undefined}
 			onclick={() => setTab('setup')}
 			class={cn(
@@ -186,6 +189,7 @@
 
 		<button
 			type="button"
+			data-surface="inventory.tab-till"
 			aria-current={activeTab === 'till' ? 'page' : undefined}
 			onclick={() => setTab('till')}
 			class={cn(
@@ -208,6 +212,7 @@
 
 		<button
 			type="button"
+			data-surface="inventory.tab-insights"
 			aria-current={activeTab === 'insights' ? 'page' : undefined}
 			onclick={() => setTab('insights')}
 			class={cn(

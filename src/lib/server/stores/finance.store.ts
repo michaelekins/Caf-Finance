@@ -7,6 +7,7 @@ import {
 	toNumericString,
 	validateBalancedJournalLines
 } from '#lib/domain/calculations';
+import { derivePartialMonths } from '#lib/domain/finance-periods';
 import type { RecurringCadence, RecurringRuleStatus } from '#lib/domain/recurring-bills';
 import type { BranchId } from '#lib/domain/types';
 import { assertStoreAccess } from '#lib/server/auth/guards';
@@ -56,27 +57,40 @@ export interface PnlOverviewData {
 export interface FinanceHomeSnapshot {
 	closingBalance: number;
 	latestStatementPeriod: string | null;
+	latestBankTxnDate: string | null;
+	latestVerifiedPayrollDate: string | null;
 	statementCount: number;
 }
 
 /**
- * Lightweight 1-query closing balance snapshot for Home Overview (avoids scanning `bank_transactions`).
+ * Lightweight closing balance + feed freshness snapshot for Home Overview.
  */
 export async function getFinanceHomeSnapshot(actor: StoreActor): Promise<FinanceHomeSnapshot> {
 	assertStoreAccess(actor, { resource: 'finance', action: 'pnl' });
 
-	const statements = await db
-		.select({
-			periodEnd: schema.bankStatements.periodEnd,
-			newBalance: schema.bankStatements.newBalance
-		})
-		.from(schema.bankStatements)
-		.orderBy(asc(schema.bankStatements.periodStart));
+	const [statements, latestBankRow, latestPayrollRow] = await Promise.all([
+		db
+			.select({
+				periodEnd: schema.bankStatements.periodEnd,
+				newBalance: schema.bankStatements.newBalance
+			})
+			.from(schema.bankStatements)
+			.orderBy(asc(schema.bankStatements.periodStart)),
+		db
+			.select({ latestDate: sql<string | null>`max(${schema.bankTransactions.txnDate})::text` })
+			.from(schema.bankTransactions),
+		db
+			.select({ latestDate: sql<string | null>`max(${schema.payrollRuns.payDate})::text` })
+			.from(schema.payrollRuns)
+			.where(eq(schema.payrollRuns.status, 'VERIFIED'))
+	]);
 
 	const lastStatement = statements.at(-1);
 	return {
 		closingBalance: lastStatement ? parseNumeric(lastStatement.newBalance) : 0,
 		latestStatementPeriod: lastStatement?.periodEnd ?? null,
+		latestBankTxnDate: latestBankRow[0]?.latestDate ?? lastStatement?.periodEnd ?? null,
+		latestVerifiedPayrollDate: latestPayrollRow[0]?.latestDate ?? null,
 		statementCount: statements.length
 	};
 }
@@ -104,7 +118,7 @@ export async function getPnlOverview(actor: StoreActor): Promise<PnlOverviewData
 		transactions,
 		statements,
 		closingBalance,
-		partialMonths: ['2025-10', '2026-11']
+		partialMonths: derivePartialMonths(transactions, statements)
 	};
 }
 
@@ -540,13 +554,25 @@ export async function deleteCompanyDebt(actor: StoreActor, debtId: string): Prom
 export async function getCostDriversData(actor: StoreActor): Promise<{
 	transactions: BankTransactionRow[];
 	payrollRuns: PayrollRunRow[];
+	partialMonths: string[];
 }> {
 	assertStoreAccess(actor, { resource: 'finance', action: 'drivers' });
-	const [transactions, payrollRuns] = await Promise.all([
+	const [transactions, payrollRuns, statements] = await Promise.all([
 		db.select().from(schema.bankTransactions).orderBy(asc(schema.bankTransactions.txnDate)),
-		db.select().from(schema.payrollRuns).orderBy(asc(schema.payrollRuns.payDate))
+		db.select().from(schema.payrollRuns).orderBy(asc(schema.payrollRuns.payDate)),
+		db
+			.select({
+				periodStart: schema.bankStatements.periodStart,
+				periodEnd: schema.bankStatements.periodEnd
+			})
+			.from(schema.bankStatements)
+			.orderBy(asc(schema.bankStatements.periodStart))
 	]);
-	return { transactions, payrollRuns };
+	return {
+		transactions,
+		payrollRuns,
+		partialMonths: derivePartialMonths(transactions, statements)
+	};
 }
 
 export interface PayrollOverviewData {

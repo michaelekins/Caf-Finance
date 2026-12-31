@@ -1,4 +1,5 @@
 import { parseNumeric } from '#lib/domain/calculations';
+import { computeDataFreshnessFeeds } from '#lib/domain/finance-periods';
 import { buildRoleFocusQueue, evaluateStockLevelSignal } from '#lib/domain/focus';
 import { getAllowedFinanceTabs, hasPermission } from '#lib/permissions';
 import { requireActiveBranch, requireAuth, toStoreActor } from '#lib/server/auth/guards';
@@ -72,6 +73,17 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			: null;
 
 	const focusQueue = buildRoleFocusQueue(stockSignal ? [stockSignal] : [], ctx.user.role);
+	const dataFreshness =
+		canFinancePnl || canWdb
+			? computeDataFreshnessFeeds(
+					{
+						latestBankDate: financeSnapshot?.latestBankTxnDate ?? null,
+						latestPayrollDate: financeSnapshot?.latestVerifiedPayrollDate ?? null,
+						latestWdbDate: latestWdb?.weekEnding ?? null
+					},
+					todayIso
+				)
+			: [];
 
 	return {
 		branch,
@@ -90,6 +102,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				}
 			: null,
 		financeSnapshot,
+		dataFreshness,
 		signoffStats,
 		handbookStats,
 		checksSummary: checksSnap?.summary ?? null,

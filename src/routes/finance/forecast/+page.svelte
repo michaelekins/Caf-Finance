@@ -282,6 +282,7 @@
 				{#each PRESETS as p (p.id)}
 					<button
 						type="button"
+						data-surface="forecast.apply-preset"
 						onclick={() => applyPreset(p)}
 						title={p.desc}
 						class={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors ${
@@ -308,6 +309,7 @@
 				{/if}
 				<button
 					type="button"
+					data-surface="forecast.export-csv"
 					onclick={exportForecastCsv}
 					class="inline-flex items-center gap-1.5 rounded-xl border border-border-strong bg-surface-tint px-3.5 py-1.5 text-xs font-semibold text-pine-dark hover:bg-surface-banner"
 				>
@@ -378,6 +380,7 @@
 			<form
 				method="POST"
 				action="?/saveScenario"
+				data-surface="forecast.save-scenario-form"
 				use:enhance
 				class="flex flex-wrap items-center gap-2"
 			>
@@ -391,6 +394,7 @@
 				<input type="hidden" name="overridesJson" value={JSON.stringify(overrides)} />
 				<button
 					type="submit"
+					data-surface="forecast.save-scenario"
 					class="inline-flex items-center gap-1.5 rounded-xl bg-sage-accent px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-sage-hover"
 				>
 					<Save class="size-3.5" />

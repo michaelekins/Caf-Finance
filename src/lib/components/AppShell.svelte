@@ -7,6 +7,7 @@
 		Bell,
 		Building2,
 		CalendarDays,
+		ChevronDown,
 		ClipboardCheck,
 		ClipboardList,
 		FileSpreadsheet,
@@ -17,6 +18,7 @@
 		MapPin,
 		Menu,
 		Settings,
+		Thermometer,
 		Truck,
 		Upload,
 		Users,
@@ -90,7 +92,8 @@
 	const canSeeIssuesInbox = $derived(user.role === 'admin' || user.role === 'manager');
 	const branchNamesById = $derived(new Map(branches.map((b) => [b.id, b.name])));
 
-	type NavSection = 'My Shift' | 'Daily Operations' | 'Overview' | 'Administration';
+	type NavSection =
+		'My Shift' | 'Daily Operations' | 'Overview' | 'Administration' | 'Setup / Not Active Yet';
 
 	interface SubNavItem {
 		label: string;
@@ -257,7 +260,8 @@
 			];
 		}
 
-		// 3. Owner / Admin ("Dashboard & Drill") — 4 narrow top-level pillars + compact Admin tools
+		// 3. Owner / Admin ("Dashboard & Drill") — live financial & trading core up front,
+		//    0-row operational modules tucked into a collapsed "Setup / Not Active Yet" drawer
 		return [
 			{
 				id: 'dashboard',
@@ -282,57 +286,38 @@
 				mobilePriority: true
 			},
 			{
-				id: 'people_ops',
+				id: 'wdb',
 				section: 'Overview',
-				label: 'Team & Shifts',
-				shortLabel: 'Team',
-				href: '/rota',
-				matchPrefixes: ['/rota', '/checks', '/fridge', '/training', '/manual', '/signoff'],
-				subNav: [
-					{ label: 'Staff Rota', href: '/rota', visible: navPermissions.canRota },
-					{ label: 'Tasks & Checks', href: '/checks', visible: navPermissions.canChecks },
-					{ label: 'Fridge Temps', href: '/fridge', visible: navPermissions.canFridge },
-					{
-						label: 'Training & Manual',
-						href: '/training',
-						matchPrefixes: ['/training', '/manual', '/signoff'],
-						visible: navPermissions.canTraining
-					}
-				],
-				icon: CalendarDays,
-				visible: navPermissions.canRota || navPermissions.canChecks,
-				...sectionBadge('checks'),
+				label: 'Weekly Day Book',
+				shortLabel: 'Trading',
+				href: '/wdb',
+				matchPrefixes: ['/wdb'],
+				icon: FileSpreadsheet,
+				visible: navPermissions.canWdb,
+				...sectionBadge('wdb'),
 				mobilePriority: true
 			},
 			{
-				id: 'trading_resources',
+				id: 'rota',
 				section: 'Overview',
-				label: 'Resources & Stock',
-				shortLabel: 'Resources',
-				href: '/inventory',
-				matchPrefixes: ['/inventory', '/orders', '/resources', '/wdb'],
-				subNav: [
-					{
-						label: 'Walk & Order',
-						href: '/inventory',
-						matchPrefixes: ['/inventory'],
-						visible: Boolean(navPermissions.canInventory)
-					},
-					{
-						label: 'Deliveries & Orders',
-						href: '/orders',
-						matchPrefixes: ['/orders'],
-						visible: Boolean(navPermissions.canProcurement)
-					},
-					{ label: 'Stock & Contracts', href: '/resources', visible: navPermissions.canWdb },
-					{ label: 'Weekly Day Book', href: '/wdb', visible: navPermissions.canWdb }
-				],
-				icon: FileSpreadsheet,
-				visible:
-					navPermissions.canWdb ||
-					Boolean(navPermissions.canProcurement) ||
-					Boolean(navPermissions.canInventory),
-				...sectionBadge('wdb'),
+				label: 'Staff Rota',
+				shortLabel: 'Rota',
+				href: '/rota',
+				matchPrefixes: ['/rota'],
+				icon: CalendarDays,
+				visible: navPermissions.canRota,
+				...sectionBadge('rota'),
+				mobilePriority: true
+			},
+			{
+				id: 'import',
+				section: 'Administration',
+				label: 'Import Data',
+				shortLabel: 'Import',
+				href: '/import',
+				matchPrefixes: ['/import'],
+				icon: Upload,
+				visible: navPermissions.canWdb || navPermissions.canFinance,
 				mobilePriority: true
 			},
 			{
@@ -343,16 +328,6 @@
 				href: '/team',
 				icon: Users,
 				visible: navPermissions.canTeam
-			},
-			{
-				id: 'import',
-				section: 'Administration',
-				label: 'Import Data',
-				shortLabel: 'Import',
-				href: '/import',
-				matchPrefixes: ['/import'],
-				icon: Upload,
-				visible: navPermissions.canWdb || navPermissions.canFinance
 			},
 			{
 				id: 'branches',
@@ -371,12 +346,72 @@
 				href: '/settings',
 				icon: Settings,
 				visible: navPermissions.canSettings
+			},
+			{
+				id: 'setup_inventory',
+				section: 'Setup / Not Active Yet',
+				label: 'Walk & Order',
+				shortLabel: 'Par Sheet',
+				href: '/inventory',
+				matchPrefixes: ['/inventory'],
+				icon: ClipboardList,
+				visible: Boolean(navPermissions.canInventory)
+			},
+			{
+				id: 'setup_orders',
+				section: 'Setup / Not Active Yet',
+				label: 'Deliveries & Orders',
+				shortLabel: 'Orders',
+				href: '/orders',
+				matchPrefixes: ['/orders'],
+				icon: Truck,
+				visible: Boolean(navPermissions.canProcurement)
+			},
+			{
+				id: 'setup_resources',
+				section: 'Setup / Not Active Yet',
+				label: 'Stock & Contracts',
+				shortLabel: 'Stock',
+				href: '/resources',
+				matchPrefixes: ['/resources'],
+				icon: FileSpreadsheet,
+				visible: navPermissions.canWdb
+			},
+			{
+				id: 'setup_fridge',
+				section: 'Setup / Not Active Yet',
+				label: 'Fridge Temps',
+				shortLabel: 'Fridge',
+				href: '/fridge',
+				matchPrefixes: ['/fridge'],
+				icon: Thermometer,
+				visible: navPermissions.canFridge
+			},
+			{
+				id: 'setup_checks',
+				section: 'Setup / Not Active Yet',
+				label: 'Tasks & Checks',
+				shortLabel: 'Checks',
+				href: '/checks',
+				matchPrefixes: ['/checks'],
+				icon: ClipboardCheck,
+				visible: navPermissions.canChecks
+			},
+			{
+				id: 'setup_training',
+				section: 'Setup / Not Active Yet',
+				label: 'Training & Manual',
+				shortLabel: 'Training',
+				href: '/training',
+				matchPrefixes: ['/training', '/manual', '/signoff'],
+				icon: Award,
+				visible: navPermissions.canTraining
 			}
 		];
 	});
 
 	const visibleNavItems = $derived(navItems.filter((item) => item.visible));
-	const navSections = $derived.by(() => {
+	const primaryNavSections = $derived.by(() => {
 		const order: NavSection[] = ['My Shift', 'Overview', 'Daily Operations', 'Administration'];
 		return order
 			.map((section) => ({
@@ -385,9 +420,19 @@
 			}))
 			.filter((g) => g.items.length > 0);
 	});
+	const inactiveNavItems = $derived(
+		visibleNavItems.filter((i) => i.section === 'Setup / Not Active Yet')
+	);
+	const isInactiveRouteActive = $derived(inactiveNavItems.some((item) => isActiveRoute(item)));
 	const mobileBottomItems = $derived(
 		visibleNavItems.filter((item) => item.mobilePriority).slice(0, 5)
 	);
+
+	function formatBranchLabel(branch: ShellBranch): string {
+		return branch.id === 'shawlands' ? `${branch.name} (Setup pending)` : branch.name;
+	}
+
+	const isPendingBranch = $derived(activeBranch === 'shawlands');
 
 	const activeBranchMeta = $derived(
 		branches.find((b) => b.id === activeBranch) ?? {
@@ -519,6 +564,7 @@
 				<div class="mb-2 flex items-center justify-end">
 					<a
 						href="/branches"
+						data-surface="nav.manage-branches"
 						class="text-[11px] font-semibold text-mint-mid transition-colors hover:text-white"
 					>
 						Manage
@@ -539,18 +585,25 @@
 						{@const isSelected = activeBranch === branch.id}
 						<button
 							type="button"
+							data-surface="nav.switch-branch"
 							disabled={switchingBranch}
+							title={formatBranchLabel(branch)}
 							onclick={() => switchBranch(branch.id)}
 							class={cn(
-								'flex min-w-0 items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition-all',
+								'flex min-w-0 flex-col items-center justify-center rounded-lg px-2 py-1.5 text-xs font-semibold transition-all',
 								isSelected
 									? 'bg-sage-accent text-white shadow-xs'
 									: 'text-mint-soft hover:bg-white/10 hover:text-white',
 								switchingBranch && 'cursor-wait opacity-70'
 							)}
 						>
-							<MapPin class="size-3.5 shrink-0" />
-							<span class="truncate">{branch.name}</span>
+							<span class="flex min-w-0 items-center gap-1">
+								<MapPin class="size-3 shrink-0" />
+								<span class="truncate">{branch.name}</span>
+							</span>
+							{#if branch.id === 'shawlands'}
+								<span class="text-[9px] font-medium opacity-80">Setup pending</span>
+							{/if}
 						</button>
 					{/each}
 				</div>
@@ -569,7 +622,7 @@
 
 		<!-- Primary Navigation -->
 		<nav class="flex-1 space-y-4 overflow-y-auto px-3 py-4" aria-label="Primary navigation">
-			{#each navSections as group (group.section)}
+			{#each primaryNavSections as group (group.section)}
 				<div>
 					{#if group.section !== 'Overview'}
 						<p class="mb-1.5 px-3 text-[10px] font-bold tracking-wider text-mint-soft uppercase">
@@ -618,6 +671,39 @@
 					</div>
 				</div>
 			{/each}
+
+			{#if inactiveNavItems.length > 0}
+				<details
+					open={isInactiveRouteActive}
+					class="group rounded-xl border border-white/10 bg-pine-dark/35 px-1.5 py-1.5"
+				>
+					<summary
+						class="flex cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[10px] font-bold tracking-wider text-mint-soft uppercase transition hover:bg-white/10 hover:text-white"
+					>
+						<span>Setup / Not Active Yet</span>
+						<ChevronDown class="size-3.5 shrink-0 transition-transform group-open:rotate-180" />
+					</summary>
+					<div class="mt-1 space-y-0.5">
+						{#each inactiveNavItems as item (item.id)}
+							{@const Icon = item.icon}
+							{@const active = isActiveRoute(item)}
+							<a
+								href={item.href}
+								aria-current={active ? 'page' : undefined}
+								class={cn(
+									'flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all',
+									active
+										? 'bg-sage-accent text-white shadow-xs'
+										: 'text-mint-soft hover:bg-white/10 hover:text-white'
+								)}
+							>
+								<Icon class="size-3.5 shrink-0" />
+								<span class="truncate">{item.label}</span>
+							</a>
+						{/each}
+					</div>
+				</details>
+			{/if}
 		</nav>
 
 		<!-- User Footer Card -->
@@ -644,6 +730,7 @@
 			<form method="POST" action="/auth/sign-out" class="mt-3">
 				<button
 					type="submit"
+					data-surface="auth.sign-out"
 					class="flex w-full items-center justify-center gap-2 rounded-lg border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-mint-soft transition-colors hover:bg-white/15 hover:text-white"
 				>
 					<LogOut class="size-3.5" />
@@ -708,7 +795,7 @@
 									type="button"
 									disabled={switchingBranch}
 									onclick={() => switchBranch(branch.id)}
-									title={branch.name}
+									title={formatBranchLabel(branch)}
 									class={cn(
 										'rounded-md px-2 py-1 text-[11px] font-semibold transition-colors',
 										activeBranch === branch.id
@@ -726,10 +813,10 @@
 							disabled={switchingBranch}
 							value={activeBranch}
 							onchange={(e) => switchBranch((e.currentTarget as HTMLSelectElement).value)}
-							class="h-8 max-w-36 shrink-0 rounded-lg border border-white/20 bg-pine-dark/80 px-2 text-xs font-semibold text-white"
+							class="h-8 max-w-44 shrink-0 rounded-lg border border-white/20 bg-pine-dark/80 px-2 text-xs font-semibold text-white"
 						>
 							{#each branches as branch (branch.id)}
-								<option value={branch.id}>{branch.name}</option>
+								<option value={branch.id}>{formatBranchLabel(branch)}</option>
 							{/each}
 						</select>
 					{/if}
@@ -832,6 +919,27 @@
 		<!-- Page Workspace -->
 		<main class="flex-1 px-4 py-5 pb-24 sm:px-6 md:pb-8 lg:px-8">
 			<div class="mx-auto w-full max-w-7xl">
+				{#if isPendingBranch}
+					<div
+						class="no-print mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-status-warn/50 bg-status-warn-soft px-4 py-3 text-xs text-ink-primary shadow-xs"
+					>
+						<span>
+							<strong class="font-bold">Shawlands (Setup pending):</strong>
+							No trading or operational data has been imported for this branch yet.
+						</span>
+						{#if user.branchAccess === 'all' && branches.some((b) => b.id === 'battlefield')}
+							<button
+								type="button"
+								disabled={switchingBranch}
+								onclick={() => switchBranch('battlefield')}
+								class="rounded-lg bg-sage-accent px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sage-hover"
+							>
+								Switch back to Battlefield
+							</button>
+						{/if}
+					</div>
+				{/if}
+
 				{#if activePillar}
 					{@const PillarIcon = activePillar.icon}
 					<section

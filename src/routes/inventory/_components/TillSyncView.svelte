@@ -148,6 +148,7 @@
 					<form
 						method="POST"
 						action="?/loadDemoTillData&tab=till"
+						data-surface="till.load-demo-form"
 						use:enhance={() => {
 							uploading = true;
 							return async ({ update }) => {

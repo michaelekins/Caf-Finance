@@ -468,6 +468,7 @@
 
 				<button
 					type="button"
+					data-surface="fridge.next-week"
 					onclick={() => navigateToWeek(shiftWeekIso(data.weekCommencing, 7))}
 					class="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/20"
 					title="Next week"
@@ -587,6 +588,7 @@
 						{/if}
 						<a
 							href={`/fridge/print?week=${encodeURIComponent(data.weekCommencing)}`}
+							data-surface="fridge.print-sheet"
 							class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#17221D] hover:bg-[#EAF2EE]"
 						>
 							<Printer class="size-3.5 text-[#2E6F56]" />
@@ -595,6 +597,7 @@
 						{#if data.permissions.canExport}
 							<a
 								href={`/api/export/fridge-readings?week=${encodeURIComponent(data.weekCommencing)}&branch=${encodeURIComponent(data.branchId)}`}
+								data-surface="fridge.export-csv"
 								class="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-[#17221D] hover:bg-[#EAF2EE]"
 							>
 								<Download class="size-3.5 text-[#2E6F56]" />
@@ -1155,6 +1158,7 @@
 			<form
 				method="POST"
 				action={fridgeActionUrl('logReading')}
+				data-surface="fridge.log-reading-form"
 				use:enhance={() => {
 					modalSubmitting = true;
 					modalError = null;

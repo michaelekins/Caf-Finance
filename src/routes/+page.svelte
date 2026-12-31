@@ -309,6 +309,7 @@
 		<section class="grid grid-cols-2 gap-3 sm:gap-4" aria-label="Staff quick actions">
 			<a
 				href="/fridge"
+				data-surface="dashboard.open-fridge"
 				class="group flex flex-col justify-between rounded-2xl border border-border-sage bg-white p-4 shadow-xs transition-all hover:border-sage-accent active:scale-[0.99] sm:p-5"
 			>
 				<div class="flex items-start justify-between gap-2">
@@ -333,6 +334,7 @@
 
 			<a
 				href="/checks"
+				data-surface="dashboard.open-checks"
 				class="group flex flex-col justify-between rounded-2xl border border-border-sage bg-white p-4 shadow-xs transition-all hover:border-sage-accent active:scale-[0.99] sm:p-5"
 			>
 				<div class="flex items-start justify-between gap-2">
@@ -353,6 +355,7 @@
 
 			<a
 				href="/rota"
+				data-surface="dashboard.open-rota"
 				class="group flex flex-col justify-between rounded-2xl border border-border-sage bg-white p-4 shadow-xs transition-all hover:border-sage-accent active:scale-[0.99] sm:p-5"
 			>
 				<div class="flex items-start justify-between gap-2">
@@ -459,6 +462,64 @@
 				</div>
 			</div>
 		</section>
+
+		<!-- COMPACT DATA FRESHNESS ANDON STRIP -->
+		{#if data.dataFreshness.length > 0}
+			{@const staleCount = data.dataFreshness.filter((f) => f.tone !== 'ok').length}
+			<section
+				aria-label="Data freshness status"
+				class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-sage bg-white px-4 py-3 shadow-xs"
+			>
+				<div class="flex flex-wrap items-center gap-2.5">
+					<span class="text-[11px] font-bold tracking-wider text-ink-muted uppercase">
+						Data Freshness
+					</span>
+					{#each data.dataFreshness as feed (feed.id)}
+						<a
+							href={feed.href}
+							class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition hover:opacity-90 {feed.tone ===
+							'critical'
+								? 'border-status-danger/40 bg-status-danger-soft text-ink-primary'
+								: feed.tone === 'caution'
+									? 'border-status-warn/50 bg-status-warn-soft text-ink-primary'
+									: 'border-status-pass/40 bg-status-pass-soft text-ink-primary'}"
+						>
+							<span
+								class="size-2 rounded-full {feed.tone === 'critical'
+									? 'bg-status-danger'
+									: feed.tone === 'caution'
+										? 'bg-status-warn'
+										: 'bg-status-pass'}"
+							></span>
+							<span>{feed.label}:</span>
+							<span class="tabular-nums">
+								{#if feed.latestDate}
+									{formatUKDate(feed.latestDate)}
+									{#if feed.daysStale !== null && feed.daysStale > 10}
+										({feed.daysStale}d stale)
+									{/if}
+								{:else}
+									No data
+								{/if}
+							</span>
+						</a>
+					{/each}
+				</div>
+
+				{#if data.navPermissions.canFinance || data.navPermissions.canWdb}
+					<a
+						href="/import"
+						data-surface="dashboard.freshness-import"
+						class="inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition {staleCount >
+						0
+							? 'bg-sage-accent text-white hover:bg-sage-hover'
+							: 'border border-border-sage bg-surface-subtle text-ink-primary hover:bg-surface-tint'}"
+					>
+						Import latest data →
+					</a>
+				{/if}
+			</section>
+		{/if}
 
 		<!-- PRIORITIZED FOCUS QUEUE (NARROW SURFACE) -->
 		{#if liveFocusQueue.length > 0}
